@@ -4,19 +4,13 @@ Run live programming lectures and timed coding exams from a shared browser-based
 
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/) [![Angular 22](https://img.shields.io/badge/Angular-22-DD0031)](https://angular.dev/) [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED)](compose.yaml)
 
-## Demo and screenshots
+## Screenshots
 
-[Download the recorded walkthrough](artifacts/CodeClass-Full-Demo-1920x1080.mp4) ·
-[Walkthrough guide](artifacts/CodeClass-Demo-Guide.md)
+![CodeClass live lecture code editor](docs/screenshots/live-lecture.jpg)
 
-<!-- TODO: add public live demo URL -->
+![CodeClass personal workspace and code editor](docs/screenshots/personal-workspace.jpg)
 
-| Live lecture editor | Instructor grading |
-| --- | --- |
-| ![Live lecture code editor](artifacts/screenshots/09-lecture-code.png) | ![Instructor grading view](artifacts/screenshots/07-instructor-grading.png) |
-
-See the [full screenshot gallery](artifacts/screenshots) for the admin,
-student workspace and exam workflows.
+![CodeClass exam submission and instructor evaluation panel](docs/screenshots/exam-grading.jpg)
 
 ## Key features
 
@@ -122,8 +116,7 @@ docker compose up -d --build
 ```
 
 Migrations update the security database first and then the application database.
-Once they exist, the API seeds the configured administrator at startup. The
-demo video uses prepared data.
+Once they exist, the API seeds the configured administrator at startup.
 
 | Service | Address |
 | --- | --- |
@@ -195,14 +188,6 @@ map an interactive Swagger UI.
 
 See the [hub documentation](API/StepByStepCoding.Api/Hubs/README.md) for file
 subscription and save behavior.
-
-## Known limitations and roadmap
-
-- Fresh databases require the migration service before first startup.
-- Running code requires a separately enabled execution service.
-- File edits use optimistic revisions and can conflict when multiple clients write.
-- Keep the [Docker guide](DOCKER.md) aligned with the current execution setup.
-- <!-- TODO: measure and add --> Measure committed-edit propagation across classroom clients.
 
 ## Author
 
