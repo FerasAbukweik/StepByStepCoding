@@ -1,294 +1,210 @@
-# CodeClass
+# CodeClass · Step By Step Coding
 
-A programming classroom with live code sharing, personal workspaces, and timed assessments reviewed by instructors.
+Run live programming lectures and timed coding exams from a shared browser-based classroom.
 
-![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
-![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)
-![SQL Server](https://img.shields.io/badge/SQL_Server-2022-CC2927)
-![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
-![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+[![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/) [![Angular 22](https://img.shields.io/badge/Angular-22-DD0031)](https://angular.dev/) [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED)](compose.yaml)
 
-[Features](#features) · [Run with Docker](#run-everything-with-docker-compose) · [Architecture](#architecture) · [Tests](#tests) · [Shared dialogs](#shared-dialogs)
+## Demo and screenshots
 
-[![CodeClass live classroom](artifacts/CodeClass-Demo-Cover.png)](artifacts/CodeClass-Full-Demo-1920x1080.mp4)
+[Download the recorded walkthrough](artifacts/CodeClass-Full-Demo-1920x1080.mp4) ·
+[Walkthrough guide](artifacts/CodeClass-Demo-Guide.md)
 
-**[Watch the full walkthrough](artifacts/CodeClass-Full-Demo-1920x1080.mp4)** — 1920×1080, 30 fps, with Arabic explanations. The [demo guide](artifacts/CodeClass-Demo-Guide.md) includes chapter timestamps and local demonstration account settings.
+<!-- TODO: add public live demo URL -->
 
-## Features
+| Live lecture editor | Instructor grading |
+| --- | --- |
+| ![Live lecture code editor](artifacts/screenshots/09-lecture-code.png) | ![Instructor grading view](artifacts/screenshots/07-instructor-grading.png) |
 
-| Area | What it provides |
-|---|---|
-| Accounts and roles | Administrator, instructor, and student access; account creation by authorized staff; profile and password management. |
-| Courses and sections | Course organization, instructor assignment, and student enrollment with activation controls. |
-| Lectures | Schedule a lecture, configure its code file, start the live session, and retain its code after the session ends. |
-| Live collaboration | SignalR broadcasts committed code changes to everyone in the same file group, including the instructor. |
-| Personal workspace | A code file owned by each user, automatic saving, file naming, language selection, downloads, and copying lecture code. |
-| Code editor | Shared Monaco editor with syntax highlighting, completion suggestions, line numbers, and read-only views. |
-| Code execution | Run C++, Python, and Java using Piston, with standard input, output, compilation errors, and execution limits. |
-| Exams | Draft and publish exams, write questions with optional images, start timed attempts, and submit code once per question. |
-| Grading | Instructors review submitted code and assign marks and feedback; students view their results. |
-| Shared UI | Light/dark themes, toast messages, dialogs, confirmation prompts, role guards, and paginated lists. |
+See the [full screenshot gallery](artifacts/screenshots) for the admin,
+student workspace and exam workflows.
 
-### Roles
+## Key features
 
-- **Administrator:** manages accounts, courses, sections, and academic content.
-- **Instructor:** manages assigned sections, enrollments, lectures, exams, and grading; can create student accounts.
-- **Student:** accesses enrolled sections, reads lecture code, edits their personal file, and submits exam solutions.
+**Teaching**
 
-The API enforces role and resource access independently of the frontend guards. Assessment marks are assigned by instructors.
+- Organize courses, sections and enrollments with distinct student, instructor and admin permissions.
+- Start a lecture and share committed Monaco editor changes with students in the same file group.
+- Draft and publish exams, then grade code submissions with marks and feedback.
 
-## Run everything with Docker Compose
+**Learning**
 
-### Prerequisites
-
-- Docker with Docker Compose v2.
-- Internet access for container images and the initial Piston runtime installation.
-- Available host ports `4000` for the application and `5341` for Seq, or different values in `.env`.
-
-Docker builds the frontend and backend; a local Node.js or .NET SDK installation is not required for this setup.
-
-### Create the environment file
-
-From the project root:
-
-```bash
-cp .example.env .env
-```
-
-Replace the example secrets before starting. The file contains one variable per line:
-
-```dotenv
-# Application
-ASPNETCORE_ENVIRONMENT=Development
-FRONTEND_PORT=4000
-
-# Databases
-APPLICATION_DB_NAME=StepByStepCodingApplication
-SECURITY_DB_NAME=StepByStepCodingSecurity
-SA_PASSWORD=Replace_SQL@Passw0rd1
-
-# JWT signing key: use at least 32 random characters
-JWT_KEY=replace-with-a-random-secret-of-at-least-32-characters
-
-# First administrator
-ADMIN_SEED_ENABLED=true
-ADMIN_FULL_NAME=CodeClass Admin
-ADMIN_EMAIL=admin@codeclass.local
-ADMIN_PASSWORD=Replace_Admin@Passw0rd1
-
-# Redis
-REDIS_PASSWORD=replace-with-a-long-random-redis-password
-
-# Seq
-SEQ_PORT=5341
-SEQ_ADMIN_PASSWORD=Replace_Seq@Passw0rd1
-
-# Code execution
-CODE_EXECUTION_URL=http://piston:2000
-PISTON_IMAGE=ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
-PISTON_CPP_VERSION=10.2.0
-PISTON_PYTHON_VERSION=3.10.0
-PISTON_JAVA_VERSION=15.0.2
-```
-
-SQL Server and administrator passwords must meet their password requirements. Compose injects these values into the application, including both SQL connection strings and the Redis connection string. Keep `.env` out of Git; `.example.env` contains shareable placeholders.
-
-### First startup
-
-Run these commands **from the project root**, in order:
-
-1. **Build and start the services.** The `execution` profile includes Piston and its runtime installer.
-
-   ```bash
-   docker compose --profile execution up -d --build
-   ```
-
-2. **Create or update both databases.**
-
-   ```bash
-   docker compose run --rm --build migrations
-   ```
-
-   The migration service runs EF Core `database update` for `ApplicationSecurityDbContext` first, then `ApplicationDbContext`, using the connection strings supplied by Compose. `--rm` removes the temporary container after it exits; the database data and migration files remain.
-
-3. **Stop the services after the database update.**
-
-   ```bash
-   docker compose --profile execution down
-   ```
-
-4. **Start the project with the databases ready.**
-
-   ```bash
-   docker compose --profile execution up -d
-   ```
-
-The API may restart during the initial bootstrap until the database migration step completes. On the final startup, the configured administrator is created when admin seeding is enabled and the account does not already exist.
-
-Open **[http://localhost:4000](http://localhost:4000)** and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`. The administrator can then create instructors and students and organize the courses and sections.
-
-The demonstration accounts referenced by the video are local prepared data; a fresh database starts with the configured administrator.
-
-### Services
-
-| Service | Purpose | Address or lifecycle |
-|---|---|---|
-| `frontend` | Angular production build served by Nginx; proxies API and SignalR requests. | `http://localhost:4000` |
-| `backend` | ASP.NET Core API, authentication, application handlers, and SignalR hub. | Internal port `8080`, reached through Nginx. |
-| `sqlserver` | Application and security databases. | Persistent `sqlserver_data` volume. |
-| `redis` | Server-side caching. | Internal service with password authentication. |
-| `seq` | Structured application and request logs. | `http://localhost:5341`; initial user `admin`, password `SEQ_ADMIN_PASSWORD`. |
-| `piston` | Program execution. | Enabled by the `execution` profile; no host port published. |
-| `piston-setup` | Installs the configured language runtimes. | Exits after successful installation; packages are kept in a volume. |
-| `migrations` | Applies both sets of EF Core migrations. | One-off `tools` profile service, invoked with `docker compose run`. |
-
-Piston is configured with `privileged: true` for its runtime sandbox. Resource and execution limits are defined in [compose.yaml](compose.yaml) and the API's code execution options. A privileged container is not a security boundary from the Docker host.
-
-### Useful commands
-
-```bash
-# Inspect services and first-time runtime installation
-docker compose ps --all
-docker compose logs -f piston-setup
-
-# Follow API logs
-docker compose logs -f backend
-
-# Rebuild after code changes
-docker compose --profile execution up -d --build
-
-# Apply new database migrations
-docker compose run --rm --build migrations
-
-# Stop the project while retaining its data volumes
-docker compose --profile execution down
-```
-
-The migration entry point is [migrate.sh](API/StepByStepCoding.Api/Scripts/migrate.sh). There are separate migration folders for [application data](Infrastructure/StepByStepCoding.Persistence/Migrations) and [Identity/security](Infrastructure/StepByStepCoding.Security/Migrations).
+- Work in a personal file with autosave, language selection and downloads.
+- Run C++, Python or Java with standard input and execution results when Piston is enabled.
+- Start timed attempts, submit code per question and review released feedback.
 
 ## Architecture
 
-The backend follows Clean Architecture with feature folders for commands, queries, handlers, validators, and DTOs. It uses a custom mediator and Scrutor decorators.
-
-```text
-StepByStepCoding/
-├── API/StepByStepCoding.Api/                 Controllers, SignalR, HTTP concerns
-├── Core/
-│   ├── StepByStepCoding.Domain/              Entities and business rules
-│   └── StepByStepCoding.Application/         Features, contracts, mediator, decorators
-├── Infrastructure/
-│   ├── StepByStepCoding.EntityFrameworkCore/ Shared repository and unit of work
-│   ├── StepByStepCoding.Persistence/         Academic DbContext, repositories, migrations
-│   ├── StepByStepCoding.Security/            Identity, JWT, refresh tokens, admin seeding
-│   └── StepByStepCoding.Infrastructure/      Redis and code execution integrations
-├── FrontEnd/CodeClass/                       Angular application
-├── Tests/StepByStepCoding.Security.Tests/    Backend tests
-├── Docker/Piston/                           Runtime installation script
-├── compose.yaml
-└── .example.env
-```
-
-### Academic model
-
 ```mermaid
 flowchart LR
-    Course --> Section
-    Section --> Enrollment
-    Section --> Lecture
-    Lecture --> LectureFile
-    Section --> Exam
-    Exam --> ExamQuestion
-    Exam --> ExamAttempt
-    ExamAttempt --> Submission
-    ExamQuestion --> Submission
+    WEB["Angular and Monaco"] --> NG["Nginx"]
+    NG -->|"REST and SignalR"| API["ASP.NET Core API"]
+    API --> APP["Application handlers and contracts"]
+    APP --> DOMAIN["Domain rules"]
+    ADAPT["Persistence, security and infrastructure"] --> APP
+    API --> ADAPT
+    ADAPT --> APPDB[("SQL Server application DB")]
+    ADAPT --> AUTHDB[("SQL Server security DB")]
+    ADAPT --> CACHE[("Redis")]
+    ADAPT --> PISTON["Optional Piston service"]
+    API --> SEQ["Seq"]
 ```
 
-A lecture has one code file. A student has one attempt per exam and one submission per question in that attempt. A submission stores the submitted code, mark, reviewer, and feedback. Personal workspace files are owned by user ID. Identity users live in the separate security database.
+The API dispatches feature commands and queries through a custom mediator.
+Domain rules sit below the handlers, and adapters implement persistence,
+identity and external execution contracts. Scrutor adds logging and cache
+decorators at composition time. Separate EF Core contexts own academic data
+and security data.
 
-### Request and data flow
+## Design decisions
 
-- **API:** thin controllers send commands and queries through the mediator. Role attributes protect staff operations; academic access checks enforce ownership and enrollment using loaded entities.
-- **Persistence:** repositories load untracked entities and perform database operations. The shared EF unit of work commits changes. `GetPageWithCount` returns the page and total count in one SQL command, including empty pages.
-- **Pagination:** list responses have a consistent `{ items, totalCount }` body. The frontend stores loaded pages in a map keyed by page number, reuses saved pages, and resets state when filters or cache versions change.
-- **Caching:** handler decorators use Redis for cacheable queries and invalidate shared prefixes after updates. The frontend HTTP interceptor manages its local response cache.
-- **Authentication:** access and refresh tokens use HttpOnly cookies. `Me` verifies the current session. A saved user profile supports the initial shell; failed token refresh clears the profile and local session state.
-- **Live code:** clients join a file group. The hub sends code changes through the save handler, then broadcasts committed changes to the group. Rapid editor events are sent in ordered batches within server limits.
-- **Logging:** Serilog writes to console, file, and Seq; decorators add service and handler logs.
+### Cache scope
 
-### Frontend organization
+- **Problem** · Repeated read requests can hit the same application data from multiple views.
+- **Solution** · Selected server reads use Redis decorators. The Angular GET cache shares pending requests and invalidates on relevant writes and real-time events.
+- **Trade-off** · Two cache layers require deliberate invalidation; session lookups stay outside the browser GET cache.
 
-```text
-src/app/
-├── core/
-│   ├── DTO/                       Backend response and request models
-│   ├── guards/                    Authentication, roles, unsaved changes
-│   ├── interceptors/              Authentication and response caching
-│   ├── services/
-│   │   ├── api/                   HTTP requests per resource
-│   │   ├── data/                  Resource state and write workflows
-│   │   ├── local/                 Theme, toasts, dialogs, memory cache
-│   │   └── signalr/               Real-time connection
-│   └── Utilities/                 Shared state and RxJS helpers
-├── features/                      Route and feature components
-├── shared/components/             Reusable UI and code editor
-├── shared/directives/             Visibility-based lazy loading
-└── layout/                        Main shell
+### Live file synchronization
+
+- **Problem** · Students need committed lecture code and instructors need to preserve local drafts during conflicts.
+- **Solution** · SignalR authorizes access to a file group, saves changes with revision checks and broadcasts after persistence.
+- **Trade-off** · This is revision-based synchronization. Concurrent edits require conflict handling in the editor.
+
+### Authentication and token rotation
+
+- **Problem** · Classroom actions need API-level access checks across three roles.
+- **Solution** · JWT access and rotating refresh tokens use HttpOnly cookies; API role and resource checks enforce access. A background service cleans up expired refresh tokens.
+- **Trade-off** · Identity has separate migrations, and cross-database academic references require application checks.
+
+### Exam and workspace integrity
+
+- **Problem** · Retries and concurrent writes can produce duplicate attempts, submissions or workspace files.
+- **Solution** · Unique indexes cover one attempt per exam and student, one submission per attempt and question, and one workspace per user. Concurrency tokens protect mutable records.
+- **Trade-off** · Conflicting changes need explicit outcomes and recovery in the client.
+
+### Optional code execution
+
+- **Problem** · Students need compiler and runtime output from editor drafts.
+- **Solution** · The API forwards authorized execution requests to an internal Piston service with resource limits.
+- **Trade-off** · The execution profile requires privileged Docker. Run it on a dedicated Linux VM for untrusted workloads.
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| Backend | ASP.NET Core .NET 10, mediator and feature handlers |
+| Frontend | Angular 22, Monaco, Tailwind CSS 4 |
+| Data and caching | SQL Server 2022, separate application and security databases, Redis 7 |
+| Real-time | SignalR file groups |
+| Security | ASP.NET Core Identity, cookie JWTs, role and resource checks |
+| Testing | xUnit, Moq, FluentAssertions and Vitest |
+| DevOps | Docker Compose, Nginx, Serilog and Seq |
+
+## Getting started
+
+Use Docker with Compose. For a host frontend build use Node.js 24, as in its Dockerfile.
+
+```bash
+git clone https://github.com/FerasAbukweik/StepByStepCoding.git
+cd StepByStepCoding
+cp .env.example .env
 ```
 
-Forms use `FormBuilder.nonNullable`, templates use modern Angular control flow, and colors are defined in `@theme` in [styles.css](FrontEnd/CodeClass/src/styles.css).
+Set `SA_PASSWORD`, `JWT_KEY`, `REDIS_PASSWORD` and
+`SEQ_ADMIN_PASSWORD` in the local file. Set `ADMIN_SEED_ENABLED=true` and
+fill in `ADMIN_FULL_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the
+first login. Keep the database names and execution settings populated even when
+Piston is disabled because Compose interpolates them. Generate a unique JWT
+signing key and keep `.env` out of Git.
 
-## Shared dialogs
-
-[DialogComponent](FrontEnd/CodeClass/src/app/shared/components/dialog/dialog.component.ts) owns the native `<dialog>` element, heading, close button, backdrop, keyboard cancellation, and busy state. Feature components project their own HTML into this shell:
-
-```html
-@if (editing()) {
-  <app-dialog
-    heading="Edit course"
-    [busy]="saving()"
-    (closed)="editing.set(false)"
-  >
-    <form [formGroup]="form" (ngSubmit)="save()" class="space-y-5">
-      <label class="form-label">
-        Course name
-        <input class="form-input mt-2" formControlName="name" />
-      </label>
-      <button class="button-primary" [disabled]="saving()">Save</button>
-    </form>
-  </app-dialog>
-}
+```bash
+docker compose run --rm --build migrations
+docker compose up -d --build
 ```
 
-Import `DialogComponent` in the standalone component's `imports`. Saving disables dismissal so that an in-flight operation is not interrupted by Escape, the close button, or a backdrop click.
+Migrations update the security database first and then the application database.
+Once they exist, the API seeds the configured administrator at startup. The
+demo video uses prepared data.
 
-`ConfirmDialogComponent` builds confirmation content inside the same shell. Actions such as leaving an unsaved page or replacing workspace code can await `DialogService.confirm(...)`; the root application renders these confirmations through the shared dialog.
+| Service | Address |
+| --- | --- |
+| Angular | [http://localhost:4000](http://localhost:4000), or `FRONTEND_PORT` |
+| API and hubs | `/api` and `/hubs` on the Angular origin |
+| Seq | [http://localhost:5341](http://localhost:5341), or `SEQ_PORT` |
+| SQL Server and Redis | Compose network only |
 
-## Tests
+For code execution, use the optional `execution` profile as described in the
+[Docker guide](DOCKER.md). For host development, use the .NET 10 SDK and configure SQL Server and Redis
+using `ConnectionStrings__ApplicationConnection`,
+`ConnectionStrings__SecurityConnection` and `ConnectionStrings__Redis`.
+Set the API's `Jwt` and `AdminSeed` settings and apply both EF migrations
+before starting the API on the frontend proxy's target. Install EF Core CLI
+10.x if you do not already have it.
 
-Frontend tests use **Vitest and JSDOM**. They cover the dialog shell, confirmations, draft preservation, code-save batching, editor completions, pagination, caching, and exam workflows.
+```bash
+dotnet ef database update --project Infrastructure/StepByStepCoding.Security --startup-project API/StepByStepCoding.Api --context ApplicationSecurityDbContext
+dotnet ef database update --project Infrastructure/StepByStepCoding.Persistence --startup-project API/StepByStepCoding.Api --context ApplicationDbContext
+```
+
+```bash
+dotnet run --project API/StepByStepCoding.Api --no-launch-profile -- --urls http://localhost:5080
+```
+
+In a second terminal:
 
 ```bash
 cd FrontEnd/CodeClass
 npm ci
-npm test
-npm run typecheck
-npm run build
+npm start
 ```
 
-Backend tests are **unit tests only**, using **xUnit**, **AutoFixture**, **FluentAssertions**, and **Moq**. Dependencies use `Mock<T>`; there are no custom fake services, custom fixture classes, running web hosts, database connections, or live Redis/Piston calls. With the .NET 10 SDK installed, run from the project root:
+Open [http://127.0.0.1:4200](http://127.0.0.1:4200).
+
+## Running tests
 
 ```bash
 dotnet test StepByStepCoding.sln
+cd FrontEnd/CodeClass
+npm ci
+npm test
 ```
 
-Tests follow `// Arrange`, `// Act`, and `// Assert`, with related scenarios grouped in `#region` blocks. The shared `TestBase` configures AutoFixture with `OmitOnRecursionBehavior` so circular relationships are omitted. It writes arranged inputs and operation results through xUnit's `ITestOutputHelper`. Output serialization ignores cycles and has a depth limit. AutoFixture creates test data; `TestBase` only shares its configuration and output formatting.
+Backend tests cover authentication, token rotation, cookies, authorization,
+domain entities, cache decorators, SignalR delivery and code execution service
+behavior. Frontend tests cover caching, dialogs, editor behavior, unsaved
+changes and exam work areas. One existing backend exception-response
+assertion fails against the current middleware.
 
-To display output for passing tests as well:
+## Project structure
 
-```bash
-dotnet test StepByStepCoding.sln --logger "console;verbosity=detailed"
+```text
+API/                  # Controllers, middleware, cookie handling and hubs
+Core/                 # Application handlers and domain entities
+Infrastructure/       # SQL persistence, Identity, Redis and execution adapters
+FrontEnd/CodeClass/    # Angular classroom and Monaco editor
+Tests/                # Backend test suite
+artifacts/            # Walkthrough and screenshots
+compose.yaml          # Services, migration runner and optional execution profile
 ```
 
-These tests cover domain rules, course and file handlers, exam publishing, grading, academic access, authentication, token rotation, cache keys and decorators, controller responses, cookies, SignalR group targeting, Redis operations, and code-execution request mapping. HTTP execution tests mock `HttpMessageHandler`; they do not send network requests.
+## API overview
 
-Current development note: `Invoke_MapsExceptionsWithoutExposingUnexpectedDetails` (with `unexpected = true`) fails while the API retains the temporary exception-message suffix used for debugging unexpected errors. The other backend tests pass.
+The API exposes authentication and users, courses, sections, enrollments,
+lectures and files, exams and questions, attempts and submissions. File
+execution is under `/api/files/{id}/run`. The current API startup does not
+map an interactive Swagger UI.
+
+See the [hub documentation](API/StepByStepCoding.Api/Hubs/README.md) for file
+subscription and save behavior.
+
+## Known limitations and roadmap
+
+- Fresh databases require the migration service before first startup.
+- Running code requires a separately enabled execution service.
+- File edits use optimistic revisions and can conflict when multiple clients write.
+- Keep the [Docker guide](DOCKER.md) aligned with the current execution setup.
+- <!-- TODO: measure and add --> Measure committed-edit propagation across classroom clients.
+
+## Author
+
+Firas Abukweik · [LinkedIn](https://www.linkedin.com/in/firas-abukweik/) ·
+[GitHub](https://github.com/FerasAbukweik) · [Email](mailto:firas.abukweik@gmail.com)
