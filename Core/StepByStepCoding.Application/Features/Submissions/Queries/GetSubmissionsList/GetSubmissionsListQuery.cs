@@ -1,18 +1,13 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Features.Submissions.DTOs;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionsList
+namespace StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionsList;
+
+public sealed class GetSubmissionsListQuery : PageRequestDTO, IRequest<Pagination<SubmissionListDTO>>
 {
-    public sealed class GetSubmissionsListQuery() : CacheablePageRequest<PaginatedDTO<SubmissionListDTO>>(CacheGroups.Submissions)
-    {
-        public Guid? QuestionId
-        {
-            get; set;
-        }
+    public Guid? QuestionId { get; set; }
 
-        public Guid? AttemptId
-        {
-            get; set;
-        }
-    }
+    public Guid? AttemptId { get; set; }
 }

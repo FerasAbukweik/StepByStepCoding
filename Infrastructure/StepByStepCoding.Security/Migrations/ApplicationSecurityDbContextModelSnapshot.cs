@@ -103,6 +103,9 @@ namespace StepByStepCoding.Security.Migrations
 
                     b.HasIndex("RoleId");
 
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
                     b.ToTable("AspNetUserRoles", (string)null);
                 });
 
@@ -123,38 +126,6 @@ namespace StepByStepCoding.Security.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
-                });
-
-            modelBuilder.Entity("StepByStepCoding.Domain.Entities.RefreshToken", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<DateTimeOffset>("ExpiresAt")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ExpiresAt");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique();
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("StepByStepCoding.Security.Models.ApplicationRole", b =>
@@ -183,6 +154,29 @@ namespace StepByStepCoding.Security.Migrations
                         .HasFilter("[NormalizedName] IS NOT NULL");
 
                     b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("019b532d-00d0-71f2-b381-30f868bbc233"),
+                            ConcurrencyStamp = "019b532d-00d0-71f2-b381-30f868bbc233",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN"
+                        },
+                        new
+                        {
+                            Id = new Guid("019b532d-00d0-71f2-b381-30f868bbc234"),
+                            ConcurrencyStamp = "019b532d-00d0-71f2-b381-30f868bbc234",
+                            Name = "Instructor",
+                            NormalizedName = "INSTRUCTOR"
+                        },
+                        new
+                        {
+                            Id = new Guid("019b532d-00d0-71f2-b381-30f868bbc235"),
+                            ConcurrencyStamp = "019b532d-00d0-71f2-b381-30f868bbc235",
+                            Name = "Student",
+                            NormalizedName = "STUDENT"
+                        });
                 });
 
             modelBuilder.Entity("StepByStepCoding.Security.Models.ApplicationUser", b =>
@@ -256,6 +250,38 @@ namespace StepByStepCoding.Security.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("StepByStepCoding.Security.Models.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("varchar(150)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("StepByStepCoding.Security.Models.ApplicationRole", null)
@@ -307,7 +333,7 @@ namespace StepByStepCoding.Security.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("StepByStepCoding.Domain.Entities.RefreshToken", b =>
+            modelBuilder.Entity("StepByStepCoding.Security.Models.RefreshToken", b =>
                 {
                     b.HasOne("StepByStepCoding.Security.Models.ApplicationUser", null)
                         .WithMany("RefreshTokens")

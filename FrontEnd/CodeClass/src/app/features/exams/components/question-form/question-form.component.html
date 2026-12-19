@@ -1,56 +1,92 @@
 <app-dialog
-  [heading]="question() ? 'Edit question' : 'New question'"
+  [heading]="question() ? 'Edit question' : 'Add questions'"
   [busy]="questionsData.saving()"
   (closed)="closed.emit()"
 >
   <form [formGroup]="form" (ngSubmit)="save()" class="space-y-5">
-    <label class="form-label">
-      Title
-      <input class="form-input mt-2" formControlName="title" maxlength="250" />
-    </label>
-    <label class="form-label">
-      Problem statement
-      <textarea
-        class="form-input mt-2 min-h-48 font-mono"
-        formControlName="description"
-        maxlength="20000"
-      ></textarea>
-    </label>
-    <p class="text-sm text-textMuted">
-      Line breaks and indentation are preserved. Use triple backticks around code blocks.
-    </p>
-    <label class="form-label">
-      Image URL or path
-      <span class="text-textMuted">(optional)</span>
-      <input class="form-input mt-2" formControlName="imagePath" maxlength="1024" />
-    </label>
-    <div class="grid gap-4 sm:grid-cols-2">
-      <label class="form-label">
-        Maximum mark
-        <input
-          class="form-input mt-2"
-          type="number"
-          formControlName="maxScore"
-          min="0.01"
-          max="10000"
-          step="0.01"
-        />
-      </label>
-      <label class="form-label">
-        Display order
-        <input
-          class="form-input mt-2"
-          type="number"
-          formControlName="displayOrder"
-          min="0"
-          max="1000"
-          step="1"
-        />
-      </label>
+    <div formArrayName="questions" class="space-y-6">
+      @for (row of questions.controls; track row; let i = $index) {
+        <fieldset [formGroupName]="i" [disabled]="questionsData.saving()" class="min-w-0 space-y-4">
+          @if (!question()) {
+            <div class="flex items-center justify-between border-b border-borderSubtle pb-2">
+              <h3 class="font-semibold">Question {{ i + 1 }}</h3>
+              @if (questions.length > 1) {
+                <button
+                  type="button"
+                  class="text-sm text-statusError"
+                  (click)="questions.removeAt(i)"
+                  [attr.aria-label]="'Remove question ' + (i + 1)"
+                >
+                  Remove
+                </button>
+              }
+            </div>
+          }
+          <label class="form-label">
+            Title
+            <input class="form-input mt-2" formControlName="title" maxlength="250" />
+          </label>
+          <label class="form-label">
+            Problem statement
+            <textarea
+              class="form-input mt-2 min-h-48 font-mono"
+              formControlName="description"
+              maxlength="20000"
+            ></textarea>
+          </label>
+          <p class="text-sm text-textMuted">
+            Line breaks and indentation are preserved. Use triple backticks around code blocks.
+          </p>
+          <label class="form-label">
+            Image URL or path
+            <span class="text-textMuted">(optional)</span>
+            <input class="form-input mt-2" formControlName="imagePath" maxlength="1024" />
+          </label>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="form-label">
+              Maximum mark
+              <input
+                class="form-input mt-2"
+                type="number"
+                formControlName="maxScore"
+                min="0.01"
+                max="10000"
+                step="0.01"
+              />
+            </label>
+            <label class="form-label">
+              Display order
+              <input
+                class="form-input mt-2"
+                type="number"
+                formControlName="displayOrder"
+                min="0"
+                max="1000"
+                step="1"
+              />
+            </label>
+          </div>
+          @if (row.invalid && row.touched) {
+            <p class="text-sm text-statusError" role="alert">
+              Enter a title, description, valid mark and display order.
+            </p>
+          }
+        </fieldset>
+      }
     </div>
-    @if (form.invalid && form.touched) {
+    @if (!question()) {
+      <button
+        type="button"
+        class="button-secondary"
+        (click)="appendRow()"
+        [disabled]="questionsData.saving()"
+      >
+        + Another question
+      </button>
+    }
+    @if (questions.hasError('duplicateOrder')) {
       <p class="text-sm text-statusError" role="alert">
-        Enter a title, description, valid mark and display order.
+        Each question needs a different display order.
       </p>
     }
     @if (questionsData.actionError()) {
@@ -66,7 +102,13 @@
         Cancel
       </button>
       <button class="button-primary" [disabled]="questionsData.saving()">
-        {{ questionsData.saving() ? 'Saving…' : 'Save question' }}
+        {{
+          questionsData.saving()
+            ? 'Saving…'
+            : question()
+              ? 'Save changes'
+              : 'Save questions (' + questions.length + ')'
+        }}
       </button>
     </footer>
   </form>

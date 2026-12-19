@@ -1,13 +1,12 @@
 using FluentValidation;
 
-namespace StepByStepCoding.Application.Features.Enrollments.Commands.DeleteEnrollment
+namespace StepByStepCoding.Application.Features.Enrollments.Commands.DeleteEnrollment;
+
+public sealed class DeleteEnrollmentCommandValidator : AbstractValidator<DeleteEnrollmentCommand>
 {
-    public sealed class DeleteEnrollmentCommandValidator : AbstractValidator<DeleteEnrollmentCommand>
+    public DeleteEnrollmentCommandValidator()
     {
-        public DeleteEnrollmentCommandValidator()
-        {
-            RuleFor(request => request.Id).NotEmpty();
-            RuleFor(request => request.Version).NotEmpty();
-        }
+        RuleFor(request => request.Id).NotEmpty();
+        RuleFor(request => request.Version).NotEmpty();
     }
 }

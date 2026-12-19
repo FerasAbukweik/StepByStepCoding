@@ -19,7 +19,7 @@ Content-Type: application/json
 }
 
 ### UpdateEnrollment
-PUT {{host}}/api/enrollments/{{id}}
+PATCH {{host}}/api/enrollments/{{id}}
 Content-Type: application/json
 
 {

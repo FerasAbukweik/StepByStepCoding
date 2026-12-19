@@ -1,58 +1,48 @@
-using StepByStepCoding.Application.Contracts.Academic;
-using StepByStepCoding.Application.Contracts.Persistence;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.Contracts.UnitOfWorks;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Application.Utilities;
 using StepByStepCoding.Domain.Entities;
 
-namespace StepByStepCoding.Application.Features.Files.Commands.EnsureWorkspaceFile
+namespace StepByStepCoding.Application.Features.Files.Commands.EnsureWorkspaceFile;
+
+public sealed class EnsureWorkspaceFileCommandHandler(
+    ILectureFileRepository repository,
+    IUnitOfWork unitOfWork)
+    : IHandler<EnsureWorkspaceFileCommand, Guid>
 {
-    public sealed class EnsureWorkspaceFileCommandHandler : IRequestHandler<EnsureWorkspaceFileCommand, Guid>
+    public async Task<Guid> Handle(EnsureWorkspaceFileCommand request, CancellationToken cancellationToken)
     {
-        private readonly IAcademicAccess access;
-        private readonly IWorkspaceFileRepository repository;
-        private readonly IUnitOfWork unitOfWork;
+        var userId = request.UserId;
+        var existing = await repository.GetWorkspaceFileIdAsync(userId, cancellationToken);
 
-        public EnsureWorkspaceFileCommandHandler(IAcademicAccess access, IWorkspaceFileRepository repository, IUnitOfWork unitOfWork)
+        if (existing is not null)
+            return existing.Value;
+
+        var file = new WorkspaceFile(userId);
+
+        try
         {
-            this.access = access;
-            this.repository = repository;
-            this.unitOfWork = unitOfWork;
+            repository.AddWorkspaceFile(file);
+            await unitOfWork.CommitAsync(cancellationToken);
         }
-
-        public async Task<Guid> Handle(EnsureWorkspaceFileCommand request, CancellationToken cancellationToken)
+        catch (ConflictException)
         {
-            var userId = access.CurrentScope().UserId;
-            var existing = await repository.GetByUser(userId, cancellationToken);
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+            // Concurrent token requests can create the same user's file; the unique index decides the winner.
+            existing = await repository.GetWorkspaceFileIdAsync(userId, cancellationToken);
 
             if (existing is not null)
-                return existing.Id;
+                return existing.Value;
 
-            var file = new WorkspaceFile(userId);
-
-            try
-            {
-                await repository.Add(file);
-                await unitOfWork.Commit(cancellationToken);
-            }
-            catch (ConflictException)
-            {
-                await unitOfWork.Rollback(CancellationToken.None);
-                // Concurrent Me requests can create the same user's file; the unique index decides the winner.
-                existing = await repository.GetByUser(userId, cancellationToken);
-
-                if (existing is not null)
-                    return existing.Id;
-
-                throw;
-            }
-            catch
-            {
-                await unitOfWork.Rollback(CancellationToken.None);
-                throw;
-            }
-
-            return file.Id;
+            throw;
         }
+        catch
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+
+        return file.Id;
     }
 }

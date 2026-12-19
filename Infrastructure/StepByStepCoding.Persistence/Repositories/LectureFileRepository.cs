@@ -1,62 +1,102 @@
-using StepByStepCoding.Application.Models.Pagination;
-using StepByStepCoding.EntityFrameworkCore.Repositories;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Features.Files.DTOs;
 using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
-using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Infrastructure.ExtensionMethods;
+using StepByStepCoding.Infrastructure.Repositories;
+using StepByStepCoding.Persistence.ExtensionMethods;
 
-namespace StepByStepCoding.Persistence.Repositories
+namespace StepByStepCoding.Persistence.Repositories;
+
+public sealed class LectureFileRepository(ApplicationDbContext context) : Repository<LectureFile>(context), ILectureFileRepository
 {
-    public sealed class LectureFileRepository : Repository<LectureFile, ApplicationDbContext>, ILectureFileRepository
+    public void AddWorkspaceFile(WorkspaceFile file) => context.WorkspaceFiles.Add(file);
+
+    public Task<Guid?> GetWorkspaceFileIdAsync(Guid userId, CancellationToken ct = default)
     {
-        public LectureFileRepository(ApplicationDbContext context) : base(context) { }
+        return context.WorkspaceFiles
+            .Where(file => file.UserId == userId)
+            .Select(file => (Guid?)file.Id)
+            .SingleOrDefaultAsync(ct);
+    }
 
-        public Task<PaginatedDTO<LectureFile>> GetPage(AcademicReadScope scope, Guid? parentId, int page,
-            int recordsPerPage, CancellationToken cancellationToken = default)
-        {
-            return GetPageWithCount(Visible(scope, parentId).OrderBy(entity => entity.FileName).ThenBy(entity => entity.Id),
-                page, recordsPerPage, cancellationToken);
-        }
+    public async Task<CodeFile?> GetWorkspaceFileAsync(Guid id, AcademicReadScope scope, bool forEdit, CancellationToken ct = default)
+    {
+        var query = context.WorkspaceFiles.VisibleTo(scope);
 
-        public Task<LectureFile?> GetWithEnrollment(Guid fileId, Guid userId, CancellationToken cancellationToken = default)
-        {
-            return GetById(fileId,
-                [
-                    entity => entity.Lecture!.Section!.Enrollments
-                        .Where(enrollment => enrollment.StudentId == userId && enrollment.Status == EnrollmentStatus.Active)
-                ], cancellationToken);
-        }
+        if (!forEdit)
+            query = query.AsNoTracking();
 
-        public Task<LectureFile?> GetByLecture(Guid lectureId, CancellationToken cancellationToken = default)
-        {
-            return context.LectureFiles.AsNoTracking()
-                .SingleOrDefaultAsync(entity => entity.LectureId == lectureId, cancellationToken);
-        }
+        return await query.SingleOrDefaultAsync(file => file.Id == id, ct);
+    }
 
-        public Task<bool> HasDependents(Guid id, CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(false);
-        }
+    public Task<LectureFile?> GetAccessibleAsync(Guid id, AcademicReadScope scope, bool forEdit, CancellationToken ct = default)
+    {
+        if (forEdit)
+            return GetForManagementAsync(id, scope, tracking: true, include: [file => file.Lecture], ct: ct);
 
-        private IQueryable<LectureFile> Visible(AcademicReadScope scope, Guid? parentId)
-        {
-            var query = context.LectureFiles.AsNoTracking()
-                .Where(entity => ((scope.IsAdmin
-                    || (scope.IsInstructor
-                    && entity.Lecture!.Section!.InstructorId == scope.UserId))
-                    || ((scope.IsAdmin
-                    || (scope.IsInstructor
-                    && entity.Lecture!.Section!.InstructorId == scope.UserId)
-                    || (scope.IsStudent
-                    && entity.Lecture!.Section!.Enrollments.Any(e => e.StudentId == scope.UserId
-                    && e.Status == EnrollmentStatus.Active)))
-                    && entity.Lecture!.Status != LectureStatus.Scheduled)));
+        return Visible(scope).SingleOrDefaultAsync(file => file.Id == id, ct);
+    }
 
-            if (parentId.HasValue)
-                query = query.Where(entity => entity.LectureId == parentId.Value);
+    public Task<Guid?> GetVisibleVersionAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
+    {
+        var versions = id == scope.WorkspaceFileId
+            ? context.WorkspaceFiles.VisibleTo(scope).Where(file => file.Id == id).Select(file => (Guid?)file.Version)
+            : Visible(scope).Where(file => file.Id == id).Select(file => (Guid?)file.Version);
 
-            return query;
-        }
+        return versions.SingleOrDefaultAsync(ct);
+    }
+
+    public Task<LectureFile?> GetForManagementAsync(
+        Guid id,
+        AcademicReadScope scope,
+        bool tracking,
+        Expression<Func<LectureFile, object?>>?[]? include = null,
+        CancellationToken ct = default)
+    {
+        var query = context.LectureFiles.VisibleTo(scope, forManagement: true)
+            .ApplyIncludes(include);
+
+        if (!tracking)
+            query = query.AsNoTracking();
+
+        return query.SingleOrDefaultAsync(entity => entity.Id == id, ct);
+    }
+
+    public Task<Guid?> GetIdByLectureAsync(Guid lectureId, AcademicReadScope scope, CancellationToken ct = default)
+        => Visible(scope, lectureId).Select(file => (Guid?)file.Id).SingleOrDefaultAsync(ct);
+
+    public Task<LectureFile?> GetByLectureAsync(Guid lectureId, AcademicReadScope scope, CancellationToken ct = default)
+        => Visible(scope, lectureId).SingleOrDefaultAsync(ct);
+
+    public Task<Pagination<LectureFileListDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
+    {
+        return Visible(scope, parentId)
+            .Select(entity => new LectureFileListDTO
+            {
+                Id = entity.Id,
+                Version = entity.Version,
+                LectureId = entity.LectureId,
+                FileName = entity.FileName,
+                Language = entity.Language,
+                SavedRevision = entity.SavedRevision
+            })
+            .OrderBy(entity => entity.FileName)
+            .ThenBy(entity => entity.Id)
+            .ToPaginationAsync(page, cancellationToken);
+    }
+
+    private IQueryable<LectureFile> Visible(AcademicReadScope scope, Guid? parentId = null)
+    {
+        var query = context.LectureFiles.AsNoTracking().VisibleTo(scope);
+
+        if (parentId.HasValue)
+            query = query.Where(entity => entity.LectureId == parentId.Value);
+
+        return query;
     }
 }

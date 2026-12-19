@@ -1,13 +1,12 @@
 using FluentValidation;
 
-namespace StepByStepCoding.Application.Features.Lectures.Commands.StartLecture
+namespace StepByStepCoding.Application.Features.Lectures.Commands.StartLecture;
+
+public sealed class StartLectureCommandValidator : AbstractValidator<StartLectureCommand>
 {
-    public sealed class StartLectureCommandValidator : AbstractValidator<StartLectureCommand>
+    public StartLectureCommandValidator()
     {
-        public StartLectureCommandValidator()
-        {
-            RuleFor(request => request.Id).NotEmpty();
-            RuleFor(request => request.Version).NotEmpty();
-        }
+        RuleFor(request => request.Id).NotEmpty();
+        RuleFor(request => request.Version).NotEmpty();
     }
 }

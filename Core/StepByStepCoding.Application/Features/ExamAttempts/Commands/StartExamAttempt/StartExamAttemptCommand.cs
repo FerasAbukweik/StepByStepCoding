@@ -1,13 +1,10 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.ExamAttempts.Commands.StartExamAttempt
+namespace StepByStepCoding.Application.Features.ExamAttempts.Commands.StartExamAttempt;
+
+public sealed class StartExamAttemptCommand : IRequest<Guid>
 {
-    public sealed class StartExamAttemptCommand() : CacheInvalidatingRequest<Guid>(CacheGroups.Academic)
-    {
-        public required Guid ExamId
-        {
-            get; set;
-        }
-    }
+    public required Guid ExamId { get; set; }
+
+    public required Guid StudentId { get; set; }
 }

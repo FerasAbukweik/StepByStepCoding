@@ -43,7 +43,7 @@ export class SignalRService {
     });
 
     this.connection.on('UpdateCode', (changes: CodeChangesDTO) => {
-      this.cache.clear();
+      if (changes.lectureId) this.cache.clear(`${Urls.api}/files`);
       this.changes$.next(changes);
     });
     this.connection.on('ReceiveNotification', (notice: NotificationDTO) =>
@@ -118,10 +118,7 @@ export class SignalRService {
   }
 
   save(fileId: string, request: SaveChangesDTO): Promise<void> {
-    return this.connection.invoke('SaveChanges', fileId, request).catch((error) => {
-      this.cache.clear();
-      throw error;
-    });
+    return this.connection.invoke('SaveChanges', fileId, request);
   }
 
   private async connect(generation: number): Promise<void> {

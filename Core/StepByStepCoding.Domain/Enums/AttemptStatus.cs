@@ -1,9 +1,8 @@
-namespace StepByStepCoding.Domain.Enums
+namespace StepByStepCoding.Domain.Enums;
+
+public enum AttemptStatus
 {
-    public enum AttemptStatus
-    {
-        InProgress = 1,
-        Submitted = 2,
-        Expired = 3
-    }
+    InProgress = 1,
+    Submitted = 2,
+    Expired = 3
 }

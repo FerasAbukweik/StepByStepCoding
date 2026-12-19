@@ -1,45 +1,61 @@
-using StepByStepCoding.Application.Models.Pagination;
-using StepByStepCoding.EntityFrameworkCore.Repositories;
 using Microsoft.EntityFrameworkCore;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Features.Submissions.DTOs;
 using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
-using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Infrastructure.ExtensionMethods;
+using StepByStepCoding.Infrastructure.Repositories;
+using StepByStepCoding.Persistence.ExtensionMethods;
 
-namespace StepByStepCoding.Persistence.Repositories
+namespace StepByStepCoding.Persistence.Repositories;
+
+public sealed class SubmissionRepository(ApplicationDbContext context) : Repository<Submission>(context), ISubmissionRepository
 {
-    public sealed class SubmissionRepository : Repository<Submission, ApplicationDbContext>, ISubmissionRepository
+    public async Task<(Submission Submission, decimal MaxScore)?> GetForGradingAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
     {
-        public SubmissionRepository(ApplicationDbContext context) : base(context) { }
+        var result = await context.Submissions.VisibleTo(scope, forManagement: true)
+            .Where(submission => submission.Id == id)
+            .Select(submission => new { Submission = submission, submission.Question!.MaxScore })
+            .SingleOrDefaultAsync(ct);
 
-        public Task<PaginatedDTO<Submission>> GetPage(AcademicReadScope scope, Guid? parentId, int page,
-            int recordsPerPage, Guid? questionId = null, CancellationToken cancellationToken = default)
-        {
-            return GetPageWithCount(Visible(scope, parentId, questionId).OrderBy(entity => entity.SubmittedAt).ThenBy(entity => entity.Id),
-                page, recordsPerPage, cancellationToken);
-        }
+        return result is null ? null : (result.Submission, result.MaxScore);
+    }
 
-        public Task<bool> HasDependents(Guid id, CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(false);
-        }
+    public Task<Submission?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
+        => Visible(scope).SingleOrDefaultAsync(entity => entity.Id == id, ct);
 
-        private IQueryable<Submission> Visible(AcademicReadScope scope, Guid? parentId, Guid? questionId)
-        {
-            var query = context.Submissions.AsNoTracking()
-                .Where(entity => ((scope.IsAdmin
-                    || (scope.IsInstructor
-                    && entity.Attempt!.Exam!.Section!.InstructorId == scope.UserId))
-                    || (scope.IsStudent
-                    && entity.Attempt!.StudentId == scope.UserId)));
+    public Task<Pagination<SubmissionListDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, Guid? questionId = null, CancellationToken cancellationToken = default)
+    {
+        return Visible(scope, parentId, questionId)
+            .Select(entity => new SubmissionListDTO
+            {
+                Id = entity.Id,
+                Version = entity.Version,
+                AttemptId = entity.AttemptId,
+                QuestionId = entity.QuestionId,
+                Language = entity.Language,
+                SubmittedAt = entity.SubmittedAt,
+                Score = entity.Score,
+                ReviewedBy = entity.ReviewedBy,
+                ReviewedAt = entity.ReviewedAt
+            })
+            .OrderBy(entity => entity.SubmittedAt)
+            .ThenBy(entity => entity.Id)
+            .ToPaginationAsync(page, cancellationToken);
+    }
 
-            if (parentId.HasValue)
-                query = query.Where(entity => entity.AttemptId == parentId.Value);
+    private IQueryable<Submission> Visible(AcademicReadScope scope, Guid? parentId = null, Guid? questionId = null)
+    {
+        var query = context.Submissions.AsNoTracking().VisibleTo(scope);
 
-            if (questionId.HasValue)
-                query = query.Where(entity => entity.QuestionId == questionId.Value);
+        if (parentId.HasValue)
+            query = query.Where(entity => entity.AttemptId == parentId.Value);
 
-            return query;
-        }
+        if (questionId.HasValue)
+            query = query.Where(entity => entity.QuestionId == questionId.Value);
+
+        return query;
     }
 }

@@ -1,3 +1,4 @@
+import { changedFields } from '../../../../core/Utilities/changed-fields';
 import {
   computed,
   ChangeDetectionStrategy,
@@ -14,8 +15,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, finalize } from 'rxjs';
 import { DialogComponent } from '../../../../shared/components/dialog/dialog.component';
 import { UserSelectComponent } from '../../../../shared/components/user-select/user-select.component';
-import { CourseListDTO } from '../../../../core/DTO/courses/course-list.dto';
-import { SectionListDTO } from '../../../../core/DTO/sections/section-list.dto';
+import { CourseDTO } from '../../../../core/DTO/courses/course.dto';
+import { SectionDTO } from '../../../../core/DTO/sections/section.dto';
 import { CoursesService } from '../../../../core/services/data/courses-service';
 import { SectionsService } from '../../../../core/services/data/sections-service';
 import { catchErrorToast } from '../../../../core/Utilities/catch-error-toast';
@@ -86,7 +87,7 @@ import { ToastService } from '../../../../core/services/local/toast-service';
 })
 export class CatalogFormComponent implements OnInit {
   readonly type = input.required<'course' | 'section'>();
-  readonly item = input<CourseListDTO | SectionListDTO | null>(null);
+  readonly item = input<CourseDTO | SectionDTO | null>(null);
   readonly closed = output<void>();
   readonly saved = output<void>();
   private readonly coursesData = inject(CoursesService);
@@ -97,7 +98,7 @@ export class CatalogFormComponent implements OnInit {
   protected readonly error = computed(
     () => this.coursesData.actionError() || this.sectionsData.actionError(),
   );
-  protected readonly courses = signal<CourseListDTO[]>([]);
+  protected readonly courses = signal<CourseDTO[]>([]);
   protected readonly coursesLoading = signal(false);
   protected readonly moreCourses = signal(true);
   private coursePage = 0;
@@ -146,7 +147,7 @@ export class CatalogFormComponent implements OnInit {
   }
 
   instructorName(): string {
-    return (this.item() as SectionListDTO | null)?.instructorName ?? '';
+    return (this.item() as SectionDTO | null)?.instructorName ?? '';
   }
 
   save(): void {
@@ -160,14 +161,17 @@ export class CatalogFormComponent implements OnInit {
     if (this.type() === 'course') {
       action = item
         ? this.coursesData.update(item.id, {
-            name: value.name.trim(),
             version: item.version,
+            ...changedFields(item, { name: value.name.trim() }),
           })
         : this.coursesData.create({ name: value.name.trim() });
     } else {
       const section = { name: value.name.trim(), instructorId: value.instructorId };
       action = item
-        ? this.sectionsData.update(item.id, { ...section, version: item.version })
+        ? this.sectionsData.update(item.id, {
+            version: item.version,
+            ...changedFields(item, section),
+          })
         : this.sectionsData.create({ ...section, courseId: value.courseId });
     }
     action.pipe(takeUntilDestroyed(this.destroy)).subscribe(() => {

@@ -1,15 +1,16 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.Constants;
+using StepByStepCoding.Application.Features.Files.DTOs;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Files.Queries.GetFileDetail
+namespace StepByStepCoding.Application.Features.Files.Queries.GetFileDetail;
+
+public sealed class GetFileDetailQuery : IRequest<FileDetailDTO>, ICacheable
 {
-    public sealed class GetFileDetailQuery() : CacheableRequest<FileDetailDTO>(CacheGroups.File)
-    {
-        public required Guid Id
-        {
-            get; set;
-        }
+    public required Guid Id { get; set; }
 
-        public override string Key() => $"{CacheGroups.File}:{Id:D}";
-    }
+    public string GroupName => CacheGroups.File.Item(Id);
+
+    public string Key() => "content";
+
+    public bool AdminOnly => false;
 }

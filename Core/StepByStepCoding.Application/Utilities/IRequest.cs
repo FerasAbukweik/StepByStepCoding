@@ -1,8 +1,5 @@
 namespace StepByStepCoding.Application.Utilities;
 
-public interface IRequest<TResponse>
-{
-}
-public interface IRequest
-{
-}
+public interface IRequest<TResponse>;
+
+public interface IRequest;

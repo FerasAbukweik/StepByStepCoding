@@ -1,28 +1,19 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Application.Constants;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Sections.Commands.UpdateSection
+namespace StepByStepCoding.Application.Features.Sections.Commands.UpdateSection;
+
+public sealed class UpdateSectionCommand : IRequest, IInvalidateCache
 {
-    public sealed class UpdateSectionCommand() : CacheInvalidatingRequest(CacheGroups.Academic)
-    {
-        public required Guid Id
-        {
-            get; set;
-        }
+    public required Guid Id { get; set; }
 
-        public required Guid Version
-        {
-            get; set;
-        }
+    public required Guid Version { get; set; }
 
-        public required Guid InstructorId
-        {
-            get; set;
-        }
+    public Guid? InstructorId { get; set; }
 
-        public required string Name
-        {
-            get; set;
-        }
-    }
+    public string? Name { get; set; }
+
+    public IEnumerable<string> Groups => InstructorId.HasValue
+        ? [.. CacheGroups.Section.ItemAndLists(Id), CacheGroups.Exam.All]
+        : CacheGroups.Section.ItemAndLists(Id);
 }

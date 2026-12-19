@@ -28,8 +28,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StepByStepCoding.Infrastruc
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StepByStepCoding.Security.Tests", "Tests\StepByStepCoding.Security.Tests\StepByStepCoding.Security.Tests.csproj", "{0E32EE62-94E6-43DE-84A1-BA4D9089D609}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StepByStepCoding.EntityFrameworkCore", "Infrastructure\StepByStepCoding.EntityFrameworkCore\StepByStepCoding.EntityFrameworkCore.csproj", "{33ED4B99-6C57-4227-94B4-A33E73401B08}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -124,18 +122,6 @@ Global
 		{0E32EE62-94E6-43DE-84A1-BA4D9089D609}.Release|x64.Build.0 = Release|Any CPU
 		{0E32EE62-94E6-43DE-84A1-BA4D9089D609}.Release|x86.ActiveCfg = Release|Any CPU
 		{0E32EE62-94E6-43DE-84A1-BA4D9089D609}.Release|x86.Build.0 = Release|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Debug|x64.Build.0 = Debug|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Debug|x86.Build.0 = Debug|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Release|Any CPU.Build.0 = Release|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Release|x64.ActiveCfg = Release|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Release|x64.Build.0 = Release|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Release|x86.ActiveCfg = Release|Any CPU
-		{33ED4B99-6C57-4227-94B4-A33E73401B08}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -148,6 +134,5 @@ Global
 		{262C18ED-633E-4AA4-B6C9-566D2AF6B227} = {313413F2-D463-4294-B8C9-0AC2BC73BE23}
 		{8E5A1E16-E1F1-42A7-955D-244553D68F7D} = {313413F2-D463-4294-B8C9-0AC2BC73BE23}
 		{0E32EE62-94E6-43DE-84A1-BA4D9089D609} = {73BDD02B-800B-42C1-A218-1944C37C518B}
-		{33ED4B99-6C57-4227-94B4-A33E73401B08} = {313413F2-D463-4294-B8C9-0AC2BC73BE23}
 	EndGlobalSection
 EndGlobal

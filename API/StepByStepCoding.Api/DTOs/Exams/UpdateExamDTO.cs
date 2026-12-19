@@ -1,40 +1,25 @@
 using System.ComponentModel.DataAnnotations;
-using StepByStepCoding.Domain.Enums;
 
-namespace StepByStepCoding.DTOs.Exams
+namespace StepByStepCoding.DTOs.Exams;
+
+public sealed class UpdateExamDTO
 {
-    public sealed class UpdateExamDTO
+    public required Guid Version { get; set; }
+
+    [MaxLength(250)]
+    public string? Title { get; set; }
+
+    [MaxLength(8000)]
+    public string? Instructions
     {
-        public required Guid Version
-        {
-            get; set;
-        }
-
-        [Required, MaxLength(250)]
-        public required string Title
-        {
-            get; set;
-        }
-
-        [MaxLength(8000)]
-        public string? Instructions
-        {
-            get; set;
-        }
-
-        public required DateTimeOffset StartsAt
-        {
-            get; set;
-        }
-
-        public required DateTimeOffset Deadline
-        {
-            get; set;
-        }
-
-        public required int DurationMinutes
-        {
-            get; set;
-        }
+        get;
+        // An omitted field stays null. Explicit null clears the stored text.
+        set => field = value ?? string.Empty;
     }
+
+    public DateTimeOffset? StartsAt { get; set; }
+
+    public DateTimeOffset? Deadline { get; set; }
+
+    public int? DurationMinutes { get; set; }
 }

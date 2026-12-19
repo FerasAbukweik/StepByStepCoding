@@ -27,8 +27,8 @@ export class FilesApiService {
     return this.http.get<FileDetailDTO>(`${this.url}/${id}`);
   }
 
-  run(id: string, request: RunFileDTO) {
-    return this.http.post<CodeExecutionResultDTO>(`${this.url}/${id}/run`, request);
+  run(request: RunFileDTO) {
+    return this.http.post<CodeExecutionResultDTO>(`${this.url}/run`, request);
   }
 
   create(request: CreateLectureFileDTO) {

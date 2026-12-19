@@ -1,3 +1,4 @@
+import { changedFields } from '../../../../../core/Utilities/changed-fields';
 import { formatDate } from '@angular/common';
 import { finalize, map, tap } from 'rxjs';
 import { FileDetailDTO } from '../../../../../core/DTO/files/file-detail.dto';
@@ -21,7 +22,7 @@ import { catchErrorToast } from '../../../../../core/Utilities/catch-error-toast
 import { apiError } from '../../../../../core/utils/api-error';
 import { ToastService } from '../../../../../core/services/local/toast-service';
 import { ProgrammingLanguage } from '../../../../../core/enums/programming-language';
-import { LectureListDTO } from '../../../../../core/DTO/lectures/lecture-list.dto';
+import { LectureDTO } from '../../../../../core/DTO/lectures/lecture.dto';
 import { DialogComponent } from '../../../../../shared/components/dialog/dialog.component';
 import { CodeEditorComponent } from '../../../../../shared/components/code-editor/code-editor.component';
 
@@ -33,7 +34,7 @@ import { CodeEditorComponent } from '../../../../../shared/components/code-edito
 })
 export class LectureFormComponent implements OnInit {
   readonly sectionId = input.required<string>();
-  readonly lecture = input<LectureListDTO | null>(null);
+  readonly lecture = input<LectureDTO | null>(null);
   readonly closed = output<void>();
   readonly created = output<string>();
   private readonly lecturesData = inject(LecturesService);
@@ -112,19 +113,34 @@ export class LectureFormComponent implements OnInit {
     let action: Observable<unknown>;
     const request = {
       title: value.title.trim(),
-      scheduledStart: new Date(value.scheduledStart).toISOString(),
+      scheduledStart:
+        lecture && !this.form.controls.scheduledStart.dirty
+          ? lecture.scheduledStart
+          : new Date(value.scheduledStart).toISOString(),
       fileName: value.fileName.trim(),
       language: value.language,
-      initialCode: value.initialCode,
     };
-    if (lecture)
+    if (lecture) {
+      const file = this.file();
+      const changes = changedFields(
+        {
+          title: lecture.title,
+          scheduledStart: lecture.scheduledStart,
+          fileName: file?.fileName,
+          language: file?.language,
+        },
+        request,
+      );
+      const codeChanged = file && file.savedContent !== value.initialCode;
+      const editFile = 'fileName' in changes || 'language' in changes || codeChanged;
+
       action = this.lecturesData.update(lecture.id, {
-        ...request,
+        ...changes,
+        ...(codeChanged ? { initialCode: value.initialCode } : {}),
         version: lecture.version,
-        fileVersion: this.file()?.version,
-        fileId: lecture.fileId ?? undefined,
+        ...(editFile && file ? { fileVersion: file.version, fileId: file.id } : {}),
       });
-    else
+    } else
       action = this.lecturesData
         .create({ ...request, sectionId: this.sectionId() })
         .pipe(map((created) => created.id));

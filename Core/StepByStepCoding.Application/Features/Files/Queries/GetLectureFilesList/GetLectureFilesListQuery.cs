@@ -1,13 +1,11 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Features.Files.DTOs;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Files.Queries.GetLectureFilesList
+namespace StepByStepCoding.Application.Features.Files.Queries.GetLectureFilesList;
+
+public sealed class GetLectureFilesListQuery : PageRequestDTO, IRequest<Pagination<LectureFileListDTO>>
 {
-    public sealed class GetLectureFilesListQuery() : CacheablePageRequest<PaginatedDTO<LectureFileListDTO>>(CacheGroups.LectureFiles)
-    {
-        public Guid? LectureId
-        {
-            get; set;
-        }
-    }
+    public Guid? LectureId { get; set; }
 }

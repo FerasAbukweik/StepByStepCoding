@@ -1,4 +1,5 @@
 using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Application.Services;
 using StepByStepCoding.Domain.Entities;
@@ -19,8 +20,7 @@ namespace StepByStepCoding.Security.Tests.Application.Services
             // Arrange
             var user = new Mock<IUserService>();
             user.Setup(service => service.GetUserId()).Returns(empty ? Guid.Empty : null);
-            var clock = new Mock<TimeProvider>();
-            var access = new AcademicAccess(user.Object, clock.Object);
+            var access = new AcademicAccess(user.Object);
 
             WriteOutput("Arranged input", (nameof(empty), empty));
 
@@ -33,30 +33,74 @@ namespace StepByStepCoding.Security.Tests.Application.Services
             result.Should().BeOfType<UnauthenticatedException>();
         }
 
-        #endregion
-
-        #region Section access
-
-        [Theory]
-        [InlineData("Admin", false, true)]
-        [InlineData("Instructor", true, true)]
-        [InlineData("Instructor", false, false)]
-        [InlineData("Student", true, false)]
-        public void ManageSection_RequiresAdminOrAssignedInstructor(string role, bool ownsSection, bool permitted)
+        [Fact]
+        public void CurrentScope_WithoutRole_RejectsAccess()
         {
             // Arrange
             var userId = Fixture.Create<Guid>();
-            var section = new Section(Fixture.Create<Guid>(), ownsSection ? userId : Fixture.Create<Guid>(), Fixture.Create<string>());
             var user = new Mock<IUserService>();
             user.Setup(service => service.GetUserId()).Returns(userId);
-            user.Setup(service => service.IsInRole(It.IsAny<string>())).Returns((string requested) => requested == role);
-            var clock = new Mock<TimeProvider>();
-            var access = new AcademicAccess(user.Object, clock.Object);
+            var access = new AcademicAccess(user.Object);
 
-            WriteOutput("Arranged input", (nameof(role), role), (nameof(section), section), (nameof(userId), userId));
+            WriteOutput("Arranged input", (nameof(userId), userId), ("role", null));
 
             // Act
-            var result = Record.Exception(() => access.ManageSection(section));
+            var result = Record.Exception(() => access.CurrentScope());
+
+            WriteOutput("Act result", (nameof(result), result));
+
+            // Assert
+            result.Should().BeOfType<UnauthenticatedException>();
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CurrentScope_WithMissingOrEmptyWorkspaceFileId_RejectsAccess(bool empty)
+        {
+            // Arrange
+            Guid? fileId = empty ? Guid.Empty : null;
+            var user = new Mock<IUserService>();
+            user.Setup(service => service.GetUserId()).Returns(Fixture.Create<Guid>());
+            user.Setup(service => service.GetRole()).Returns(UserRole.Student);
+            user.Setup(service => service.GetWorkspaceFileId()).Returns(fileId);
+            var access = new AcademicAccess(user.Object);
+
+            WriteOutput("Arranged input", (nameof(fileId), fileId));
+
+            // Act
+            var result = Record.Exception(() => access.CurrentScope());
+
+            WriteOutput("Act result", (nameof(result), result));
+
+            // Assert
+            result.Should().BeOfType<UnauthenticatedException>();
+        }
+
+        #endregion
+
+        #region Exam attempt ownership
+
+        [Theory]
+        [InlineData(UserRole.Student, true, true)]
+        [InlineData(UserRole.Student, false, false)]
+        [InlineData(UserRole.Instructor, true, false)]
+        [InlineData(UserRole.Admin, true, false)]
+        public void RequireCurrentStudent_AllowsOnlyTheStudentOwner(UserRole role, bool ownsAttempt, bool permitted)
+        {
+            // Arrange
+            var userId = Fixture.Create<Guid>();
+            var studentId = ownsAttempt ? userId : Fixture.Create<Guid>();
+            var user = new Mock<IUserService>();
+            user.Setup(service => service.GetUserId()).Returns(userId);
+            user.Setup(service => service.GetRole()).Returns(role);
+            user.Setup(service => service.GetWorkspaceFileId()).Returns(Fixture.Create<Guid>());
+            var access = new AcademicAccess(user.Object);
+
+            WriteOutput("Arranged input", (nameof(role), role), (nameof(userId), userId), (nameof(studentId), studentId));
+
+            // Act
+            var result = Record.Exception(() => access.RequireCurrentStudent(studentId));
 
             WriteOutput("Act result", (nameof(result), result));
 
@@ -65,73 +109,6 @@ namespace StepByStepCoding.Security.Tests.Application.Services
                 result.Should().BeNull();
             else
                 result.Should().BeOfType<ForbiddenException>();
-        }
-
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void ReadSection_RequiresActiveStudentEnrollment(bool active)
-        {
-            // Arrange
-            var userId = Fixture.Create<Guid>();
-            var section = new Section(Fixture.Create<Guid>(), Fixture.Create<Guid>(), Fixture.Create<string>());
-            var enrollment = new Enrollment(section.Id, userId);
-            enrollment.Update(active);
-            section.Enrollments.Add(enrollment);
-            var user = new Mock<IUserService>();
-            user.Setup(service => service.GetUserId()).Returns(userId);
-            user.Setup(service => service.IsInRole(It.IsAny<string>())).Returns((string role) => role == "Student");
-            var access = new AcademicAccess(user.Object, new Mock<TimeProvider>().Object);
-
-            WriteOutput("Arranged input", (nameof(userId), userId), (nameof(active), active));
-
-            // Act
-            var result = Record.Exception(() => access.ReadSection(section));
-
-            WriteOutput("Act result", (nameof(result), result));
-
-            // Assert
-            if (active)
-                result.Should().BeNull();
-            else
-                result.Should().BeOfType<ForbiddenException>();
-        }
-
-        #endregion
-
-        #region Workspace ownership
-
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void Workspace_ReadAndManage_RequireFileOwner(bool owner)
-        {
-            // Arrange
-            var userId = Fixture.Create<Guid>();
-            var file = new WorkspaceFile(owner ? userId : Fixture.Create<Guid>());
-            var user = new Mock<IUserService>();
-            user.Setup(service => service.GetUserId()).Returns(userId);
-            var access = new AcademicAccess(user.Object, new Mock<TimeProvider>().Object);
-
-            WriteOutput("Arranged input", (nameof(userId), userId), (nameof(file), file));
-
-            // Act
-            var readResult = Record.Exception(() => access.ReadFile(file));
-            var manageResult = Record.Exception(() => access.ManageFile(file));
-
-            WriteOutput("Act result", (nameof(readResult), readResult), (nameof(manageResult), manageResult));
-
-            // Assert
-            if (owner)
-            {
-                readResult.Should().BeNull();
-                manageResult.Should().BeNull();
-            }
-            else
-            {
-                readResult.Should().BeOfType<ForbiddenException>();
-                manageResult.Should().BeOfType<ForbiddenException>();
-            }
         }
 
         #endregion

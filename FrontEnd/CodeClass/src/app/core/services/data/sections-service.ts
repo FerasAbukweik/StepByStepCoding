@@ -1,13 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { SectionsApiService } from '../api/sections-api-service';
 import { ResourceState } from '../../Utilities/resource-state';
-import { SectionListDTO } from '../../DTO/sections/section-list.dto';
-import { SectionDetailDTO } from '../../DTO/sections/section-detail.dto';
+import { SectionDTO } from '../../DTO/sections/section.dto';
 import { CreateSectionDTO } from '../../DTO/sections/create-section.dto';
 import { UpdateSectionDTO } from '../../DTO/sections/update-section.dto';
 
 @Injectable({ providedIn: 'root' })
-export class SectionsService extends ResourceState<SectionListDTO, SectionDetailDTO> {
+export class SectionsService extends ResourceState<SectionDTO> {
   private readonly api = inject(SectionsApiService);
 
   list(page = 1, filters: Record<string, string | undefined> = {}) {

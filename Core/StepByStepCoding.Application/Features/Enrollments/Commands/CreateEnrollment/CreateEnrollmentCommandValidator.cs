@@ -1,13 +1,12 @@
 using FluentValidation;
 
-namespace StepByStepCoding.Application.Features.Enrollments.Commands.CreateEnrollment
+namespace StepByStepCoding.Application.Features.Enrollments.Commands.CreateEnrollment;
+
+public sealed class CreateEnrollmentCommandValidator : AbstractValidator<CreateEnrollmentCommand>
 {
-    public sealed class CreateEnrollmentCommandValidator : AbstractValidator<CreateEnrollmentCommand>
+    public CreateEnrollmentCommandValidator()
     {
-        public CreateEnrollmentCommandValidator()
-        {
-            RuleFor(request => request.SectionId).NotEmpty();
-            RuleFor(request => request.StudentId).NotEmpty();
-        }
+        RuleFor(request => request.SectionId).NotEmpty();
+        RuleFor(request => request.StudentId).NotEmpty();
     }
 }

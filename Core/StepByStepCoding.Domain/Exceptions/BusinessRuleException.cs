@@ -1,7 +1,6 @@
-namespace StepByStepCoding.Domain.Exceptions
+namespace StepByStepCoding.Domain.Exceptions;
+
+public sealed class BusinessRuleException : Exception
 {
-    public sealed class BusinessRuleException : Exception
-    {
-        public BusinessRuleException(string message) : base(message) { }
-    }
+    public BusinessRuleException(string message) : base(message) { }
 }

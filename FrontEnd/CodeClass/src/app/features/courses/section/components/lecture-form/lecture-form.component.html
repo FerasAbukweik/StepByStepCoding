@@ -29,17 +29,19 @@
           </select>
         </label>
       </div>
-      <button type="button" class="text-accentBlue" (click)="showCode.set(!showCode())">
-        {{ showCode() ? 'Hide initial code' : 'Add initial code (optional)' }}
-      </button>
-      @if (showCode()) {
-        <div class="flex overflow-hidden rounded-lg border border-borderPrimary">
-          <app-code-editor
-            [code]="form.controls.initialCode.value"
-            [language]="language()"
-            (changed)="form.controls.initialCode.setValue($event.code)"
-          />
-        </div>
+      @if (file()) {
+        <button type="button" class="text-accentBlue" (click)="showCode.set(!showCode())">
+          {{ showCode() ? 'Hide code' : 'Edit code' }}
+        </button>
+        @if (showCode()) {
+          <div class="flex overflow-hidden rounded-lg border border-borderPrimary">
+            <app-code-editor
+              [code]="form.controls.initialCode.value"
+              [language]="language()"
+              (changed)="form.controls.initialCode.setValue($event.code)"
+            />
+          </div>
+        }
       }
     } @else {
       <p class="text-sm text-textSecondary" role="status">Loading lecture file…</p>

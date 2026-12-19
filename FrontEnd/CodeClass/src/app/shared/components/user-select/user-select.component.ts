@@ -1,108 +1,74 @@
-import { apiError } from '../../../core/utils/api-error';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  OnInit,
+  computed,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, tap } from 'rxjs';
+import { UserLookupDTO } from '../../../core/DTO/auth/user-lookup.dto';
 import { UsersService } from '../../../core/services/data/users-service';
-import { catchErrorToast } from '../../../core/Utilities/catch-error-toast';
 import { ToastService } from '../../../core/services/local/toast-service';
+import { catchErrorToast } from '../../../core/Utilities/catch-error-toast';
+import { VisibleDirective } from '../../directives/visible.directive';
 
 @Component({
   selector: 'app-user-select',
-  imports: [FormsModule],
+  imports: [VisibleDirective],
+  providers: [UsersService],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="space-y-2">
-    <label class="form-label"
-      >{{ role() === 'Instructor' ? 'Instructor' : 'Student' }}
-      <div class="mt-2 flex gap-2">
-        <input
-          class="form-input"
-          [(ngModel)]="term"
-          [ngModelOptions]="{ standalone: true }"
-          placeholder="Search by name or email"
-          (keydown.enter)="$event.preventDefault(); search()"
-        />
-        <button type="button" class="button-secondary" [disabled]="loading()" (click)="search()">
-          Search
-        </button>
-      </div>
-    </label>
-    <select
-      class="form-input"
-      aria-label="Select account"
-      [value]="selectedId()"
-      (change)="choose($event)"
-      [disabled]="loading()"
-    >
-      <option value="">{{ loading() ? 'Loading accounts…' : 'Select an account' }}</option>
-      @if (selectedId() && !hasSelection()) {
-        <option [value]="selectedId()">{{ selectedName() || 'Current account' }}</option>
-      }
-      @for (user of users(); track user.id) {
-        <option [value]="user.id">{{ user.fullName }} · {{ user.email }}</option>
-      }
-    </select>
-    @if (!loading() && users().length === 20) {
-      <p class="text-sm text-textMuted">
-        Showing up to 20 matches. Search by name or email to narrow the results.
-      </p>
-    }
-    @if (error()) {
-      <p class="text-sm text-statusError" role="alert">{{ error() }}</p>
-    }
-    @if (!loading() && !error() && !users().length) {
-      <p class="text-sm text-textMuted">
-        No matching accounts. Create the account first if needed.
-      </p>
-    }
-  </div>`,
+  templateUrl: './user-select.component.html',
 })
-export class UserSelectComponent implements OnInit {
+export class UserSelectComponent {
   readonly role = input.required<'Instructor' | 'Student'>();
   readonly selectedId = input('');
   readonly selectedName = input('');
   readonly selected = output<string>();
-  private readonly usersData = inject(UsersService);
-  protected readonly users = this.usersData.loadedItems;
-  protected readonly error = signal('');
-  protected readonly loading = signal(false);
-  protected term = '';
+
+  protected readonly users = inject(UsersService);
+  protected readonly open = signal(false);
   private readonly toast = inject(ToastService);
-  private readonly destroy = inject(DestroyRef);
+  private readonly choice = signal<UserLookupDTO | null>(null);
+  private term = '';
 
-  ngOnInit(): void {
-    this.search();
+  protected readonly label = computed(() => {
+    const id = this.selectedId();
+    if (!id) return 'Select an account';
+
+    const user = this.choice();
+    if (user?.id === id) return user.fullName;
+
+    return (
+      this.users.loadedItems().find((item) => item.id === id)?.fullName ||
+      this.selectedName() ||
+      'Current account'
+    );
+  });
+
+  protected toggle(): void {
+    this.open.update((open) => !open);
+    if (this.open() && !this.users.items().size && !this.users.loading()) this.search(this.term);
   }
 
-  hasSelection(): boolean {
-    return this.users().some((user) => user.id === this.selectedId());
-  }
+  protected search(value: string): void {
+    this.term = value.trim();
+    this.users.reset();
+    this.open.set(true);
 
-  search(): void {
-    if (this.loading()) return;
-    this.loading.set(true);
-    this.error.set('');
-    this.usersData
-      .search(this.role(), this.term.trim())
-      .pipe(
-        tap({ error: (error) => this.error.set(apiError(error)) }),
-        catchErrorToast('Could not find matching accounts.', this.toast),
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroy),
-      )
+    this.users
+      .search(this.role(), this.term)
+      .pipe(catchErrorToast('Could not find matching accounts.', this.toast))
       .subscribe();
   }
 
-  choose(event: Event): void {
-    this.selected.emit((event.target as HTMLSelectElement).value);
+  protected more(): void {
+    this.users.more(this.role(), this.term).subscribe();
+  }
+
+  protected choose(user: UserLookupDTO | null): void {
+    this.choice.set(user);
+    this.selected.emit(user?.id ?? '');
+    this.open.set(false);
   }
 }

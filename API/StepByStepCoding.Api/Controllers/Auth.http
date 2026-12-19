@@ -1,5 +1,6 @@
 @host = https://localhost:7147
 @email = person@example.com
+@studentId = 00012345
 @password = Password123!
 
 ### Signup: requires an Admin/Instructor session; preserves the caller cookies
@@ -9,8 +10,9 @@ Content-Type: application/json
 {
   "fullName": "Test User",
   "email": "{{email}}",
+  "studentId": "{{studentId}}",
   "password": "{{password}}",
-  "roles": [3]
+  "role": 3
 }
 
 ### Roles: Instructor = 2 (Admin only), Student = 3 (Admin or Instructor)
@@ -20,7 +22,7 @@ POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "{{email}}",
+  "studentId": "{{studentId}}",
   "password": "{{password}}"
 }
 

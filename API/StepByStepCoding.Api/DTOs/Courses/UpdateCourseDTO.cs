@@ -1,19 +1,11 @@
 using System.ComponentModel.DataAnnotations;
-using StepByStepCoding.Domain.Enums;
 
-namespace StepByStepCoding.DTOs.Courses
+namespace StepByStepCoding.DTOs.Courses;
+
+public sealed class UpdateCourseDTO
 {
-    public sealed class UpdateCourseDTO
-    {
-        public required Guid Version
-        {
-            get; set;
-        }
+    public required Guid Version { get; set; }
 
-        [Required, MaxLength(150)]
-        public required string Name
-        {
-            get; set;
-        }
-    }
+    [MaxLength(150)]
+    public string? Name { get; set; }
 }

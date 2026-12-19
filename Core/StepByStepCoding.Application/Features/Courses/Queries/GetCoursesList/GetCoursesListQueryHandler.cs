@@ -1,33 +1,23 @@
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.Contracts.Services.Application;
+using StepByStepCoding.Application.ExtensionMethods.DTOExtensionMethods;
+using StepByStepCoding.Application.Features.Courses.DTOs;
+using StepByStepCoding.Application.Results;
 using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Courses.Queries.GetCoursesList
+namespace StepByStepCoding.Application.Features.Courses.Queries.GetCoursesList;
+
+public sealed class GetCoursesListQueryHandler(ICourseRepository repository, IAcademicAccess access)
+    : IHandler<GetCoursesListQuery, Pagination<CourseDTO>>
 {
-    public sealed class GetCoursesListQueryHandler : IRequestHandler<GetCoursesListQuery, PaginatedDTO<CourseListDTO>>
+    public async Task<Pagination<CourseDTO>> Handle(GetCoursesListQuery request, CancellationToken cancellationToken)
     {
-        private readonly ICourseRepository repository;
-        private readonly IAcademicAccess access;
+        var result = await repository.GetPage(access.CurrentScope(), request, cancellationToken);
 
-        public GetCoursesListQueryHandler(ICourseRepository repository, IAcademicAccess access)
+        return new Pagination<CourseDTO>
         {
-            this.repository = repository;
-            this.access = access;
-        }
-
-        public async Task<PaginatedDTO<CourseListDTO>> Handle(GetCoursesListQuery request, CancellationToken cancellationToken)
-        {
-            var scope = access.CurrentScope();
-
-            var result = await repository.GetPage(scope, null, request.Page, request.RecordsPerPage, cancellationToken);
-
-            return new PaginatedDTO<CourseListDTO>
-            {
-                Items = result.Items.Select(entity => entity.ToDTO()).ToArray(),
-                TotalCount = result.TotalCount
-            };
-        }
+            Items = result.Items.Select(entity => entity.ToDTO()).ToArray(),
+            AllItemsCount = result.AllItemsCount
+        };
     }
 }

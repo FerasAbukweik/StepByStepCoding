@@ -1,6 +1,7 @@
+import { UpdateEnrollmentDTO } from '../../DTO/enrollments/update-enrollment.dto';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { EnrollmentListDTO } from '../../DTO/enrollments/enrollment-list.dto';
+import { EnrollmentDTO } from '../../DTO/enrollments/enrollment.dto';
 import { CreatedDTO } from '../../DTO/common/created.dto';
 import { PageDTO } from '../../DTO/common/page.dto';
 
@@ -10,7 +11,7 @@ export class EnrollmentsApiService {
   private readonly url = '/api/enrollments';
 
   list(sectionId: string, page = 1) {
-    return this.http.get<PageDTO<EnrollmentListDTO>>(this.url, {
+    return this.http.get<PageDTO<EnrollmentDTO>>(this.url, {
       params: { Page: page, RecordsPerPage: 20, sectionId },
     });
   }
@@ -19,8 +20,8 @@ export class EnrollmentsApiService {
     return this.http.post<CreatedDTO>(this.url, { sectionId, studentId });
   }
 
-  update(id: string, version: string, active: boolean) {
-    return this.http.put<void>(`${this.url}/${id}`, { version, active });
+  update(id: string, request: UpdateEnrollmentDTO) {
+    return this.http.patch<void>(`${this.url}/${id}`, request);
   }
 
   remove(id: string, version: string) {

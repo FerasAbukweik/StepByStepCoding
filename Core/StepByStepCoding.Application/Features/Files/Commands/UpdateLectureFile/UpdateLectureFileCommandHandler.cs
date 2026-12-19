@@ -1,63 +1,41 @@
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Contracts.Persistence;
-using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Application.Features.Common;
 using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Domain.Entities;
 using StepByStepCoding.Domain.Enums;
-using StepByStepCoding.Domain.Common;
 
-namespace StepByStepCoding.Application.Features.Files.Commands.UpdateLectureFile
+namespace StepByStepCoding.Application.Features.Files.Commands.UpdateLectureFile;
+
+public sealed class UpdateLectureFileCommandHandler(ILectureFileRepository repository, IAcademicAccess access)
+    : IHandler<UpdateLectureFileCommand>
 {
-    public sealed class UpdateLectureFileCommandHandler : IRequestHandler<UpdateLectureFileCommand>
+    public async Task Handle(UpdateLectureFileCommand request, CancellationToken cancellationToken)
     {
-        private readonly ILectureFileRepository repository;
-        private readonly IUnitOfWork unitOfWork;
-        private readonly IAcademicAccess access;
-        private readonly ILectureRepository lectures;
+        var entity = await repository.GetForManagementAsync(
+            request.Id, access.CurrentScope(), tracking: true,
+            include: [file => file.Lecture], ct: cancellationToken)
+            ?? throw new NotFoundException("Lecture file was not found.");
 
-        public UpdateLectureFileCommandHandler(
-            ILectureFileRepository repository,
-            IUnitOfWork unitOfWork,
-            IAcademicAccess access,
-            ILectureRepository lectures)
-        {
-            this.repository = repository;
-            this.unitOfWork = unitOfWork;
-            this.access = access;
-            this.lectures = lectures;
-        }
+        var lecture = entity.Lecture!;
 
-        public async Task Handle(UpdateLectureFileCommand request, CancellationToken cancellationToken)
-        {
-            var userId = access.CurrentScope().UserId;
+        if (lecture.Status == LectureStatus.Ended)
+            throw new ConflictException("Ended lecture files are read-only.");
 
-            var entity = await repository.GetWithEnrollment(request.Id, userId, cancellationToken)
-                ?? throw new NotFoundException("Lecture file was not found.");
-            access.ManageFile(entity);
-            var lecture = entity.Lecture!;
-            if (lecture.Status == LectureStatus.Live)
-                throw new ConflictException("Use SaveChanges to edit code during a live lecture.");
+        if (lecture.Status == LectureStatus.Live)
+            throw new ConflictException("Use SaveChanges to edit code during a live lecture.");
 
-            lecture.RegisterFileChange();
-            CommandChecks.Version(entity, request.Version);
-            entity.Update(request.FileName, request.Language, request.SavedContent, request.SavedRevision);
+        CommandChecks.Version(entity, request.Version);
 
-            try
-            {
-                await lectures.Update(lecture);
-                await repository.Update(entity);
-                await unitOfWork.Commit(cancellationToken);
-            }
-            catch
-            {
-                await unitOfWork.Rollback(CancellationToken.None);
-                throw;
-            }
+        if (request.FileName is null && request.Language is null && request.SavedContent is null)
+            return;
 
+        entity.Update(
+            request.FileName ?? entity.FileName,
+            request.Language ?? entity.Language,
+            request.SavedContent ?? entity.SavedContent);
 
-        }
+        lecture.RegisterFileChange();
+        request.LectureId = lecture.Id;
     }
 }

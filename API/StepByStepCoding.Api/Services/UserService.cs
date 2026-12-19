@@ -1,21 +1,26 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
+using StepByStepCoding.Application.Constants;
 using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Enums;
 
-namespace StepByStepCoding.Services
+namespace StepByStepCoding.Services;
+
+public sealed class UserService(IHttpContextAccessor accessor) : IUserService
 {
-    public sealed class UserService : IUserService
+    public Guid? GetUserId() => Guid.TryParse(accessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier),
+        out var id) ? id : null;
+
+    public Guid? GetWorkspaceFileId() =>
+        Guid.TryParse(accessor.HttpContext?.User?.FindFirstValue(AccountClaimTypes.WorkspaceFileId), out var id) ? id : null;
+
+    public UserRole? GetRole()
     {
-        private readonly IHttpContextAccessor accessor;
+        var value = accessor.HttpContext?.User?.FindFirstValue(ClaimTypes.Role);
 
-        public UserService(IHttpContextAccessor accessor)
-        {
-            this.accessor = accessor;
-        }
-
-        public Guid? GetUserId() => Guid.TryParse(accessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier),
-            out var id) ? id : null;
-
-        public bool IsInRole(string role) => accessor.HttpContext?.User?.IsInRole(role) ?? false;
+        return Enum.TryParse<UserRole>(value, out var role) && Enum.GetName(role) == value ? role : null;
     }
+
+    public bool IsInRole(UserRole role) => IsInRole(role.ToString());
+
+    public bool IsInRole(string role) => accessor.HttpContext?.User?.IsInRole(role) ?? false;
 }

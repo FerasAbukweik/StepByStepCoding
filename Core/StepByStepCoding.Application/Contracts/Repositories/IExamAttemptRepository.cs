@@ -1,13 +1,21 @@
-using StepByStepCoding.Application.Models.Pagination;
-using StepByStepCoding.Domain.Entities;
+using StepByStepCoding.Application.DTOs;
 using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Domain.Entities;
 
-namespace StepByStepCoding.Application.Contracts.Repositories
+namespace StepByStepCoding.Application.Contracts.Repositories;
+
+public interface IExamAttemptRepository : IRepository<ExamAttempt>
 {
-    public interface IExamAttemptRepository : IRepository<ExamAttempt>
-    {
-        Task<PaginatedDTO<ExamAttempt>> GetPage(AcademicReadScope scope, Guid? parentId, int page, int recordsPerPage, CancellationToken cancellationToken = default);
+    Task<ExamAttempt?> GetForFinishAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
 
-        Task<bool> HasDependents(Guid id, CancellationToken cancellationToken = default);
-    }
+    Task<(ExamAttempt Attempt, bool BelongsToExam)?> GetForSubmissionAsync(
+        Guid id,
+        Guid questionId,
+        AcademicReadScope scope,
+        CancellationToken ct = default);
+
+    Task<ExamAttempt?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
+
+    Task<Pagination<ExamAttempt>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default);
 }

@@ -1,127 +1,130 @@
-using StepByStepCoding.Application.Models.Pagination;
 using Microsoft.AspNetCore.Authorization;
-using StepByStepCoding.Application.Enums;
 using Microsoft.AspNetCore.Mvc;
-using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Application.Features.Exams.Queries.GetExamDetail;
-using StepByStepCoding.Application.Features.Exams.Queries.GetExamsList;
-using StepByStepCoding.DTOs.Exams;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Enums;
+using StepByStepCoding.Application.Features.Exams.Commands.CloseExam;
 using StepByStepCoding.Application.Features.Exams.Commands.CreateExam;
-using StepByStepCoding.Application.Features.Exams.Commands.UpdateExam;
 using StepByStepCoding.Application.Features.Exams.Commands.DeleteExam;
 using StepByStepCoding.Application.Features.Exams.Commands.PublishExam;
-using StepByStepCoding.Application.Features.Exams.Commands.CloseExam;
+using StepByStepCoding.Application.Features.Exams.Commands.UpdateExam;
+using StepByStepCoding.Application.Features.Exams.DTOs;
+using StepByStepCoding.Application.Features.Exams.Queries.GetExamDetail;
+using StepByStepCoding.Application.Features.Exams.Queries.GetExamsList;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
+using StepByStepCoding.DTOs;
+using StepByStepCoding.DTOs.Exams;
+using StepByStepCoding.Filters;
 
-namespace StepByStepCoding.Controllers
+namespace StepByStepCoding.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/exams")]
+public sealed class ExamsController(IMediator mediator) : ControllerBase
 {
-    [ApiController]
-    [Authorize]
-    [Route("api/exams")]
-    public sealed class ExamsController : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<Pagination<ExamDTO>>> GetList(
+        [FromQuery] PageRequestDTO pagination,
+        [FromQuery(Name = "RecordsPerPage")] int? recordsPerPage,
+        [FromQuery] Guid? sectionId,
+        CancellationToken cancellationToken)
     {
-        private readonly IMediator mediator;
-
-        public ExamsController(IMediator mediator)
+        var result = await mediator.Send(new GetExamsListQuery
         {
-            this.mediator = mediator;
-        }
+            Page = pagination.Page,
+            PageSize = recordsPerPage ?? pagination.PageSize,
+            SectionId = sectionId
+        }, cancellationToken);
 
-        [HttpGet]
-        public async Task<ActionResult<PaginatedDTO<ExamListDTO>>> GetList(
-            [FromQuery] GetExamsListQuery query, CancellationToken cancellationToken)
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<ExamDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        return Ok(await mediator.Send(new GetExamDetailQuery
         {
-            var result = await mediator.Send(query, cancellationToken);
+            Id = id
+        }, cancellationToken));
+    }
 
-            return Ok(result);
-        }
-
-        [HttpGet("{id:guid}")]
-        public async Task<ActionResult<ExamDetailDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpPost]
+    public async Task<IActionResult> CreateExam([FromBody] CreateExamDTO request, CancellationToken cancellationToken)
+    {
+        var id = await mediator.Send(new CreateExamCommand
         {
-            return Ok(await mediator.Send(new GetExamDetailQuery
-            {
-                Id = id
-            }, cancellationToken));
-        }
+            SectionId = request.SectionId,
+            Title = request.Title,
+            Instructions = request.Instructions,
+            StartsAt = request.StartsAt,
+            Deadline = request.Deadline,
+            DurationMinutes = request.DurationMinutes
+        }, cancellationToken);
 
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpPost]
-        public async Task<IActionResult> CreateExam(CreateExamDTO request, CancellationToken cancellationToken)
+        return CreatedAtAction(nameof(GetById), new { id }, new { id });
+    }
+
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpPatch("{id:guid}")]
+    public async Task<IActionResult> UpdateExam(Guid id, [FromBody] UpdateExamDTO request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new UpdateExamCommand
         {
-            var id = await mediator.Send(new CreateExamCommand
-            {
-                SectionId = request.SectionId,
-                Title = request.Title,
-                Instructions = request.Instructions,
-                StartsAt = request.StartsAt,
-                Deadline = request.Deadline,
-                DurationMinutes = request.DurationMinutes
-            }, cancellationToken);
+            Id = id,
+            Version = request.Version,
+            Title = request.Title,
+            Instructions = request.Instructions,
+            StartsAt = request.StartsAt,
+            Deadline = request.Deadline,
+            DurationMinutes = request.DurationMinutes
+        }, cancellationToken);
 
-            return CreatedAtAction(nameof(GetById), new
-            {
-                id
-            }, new
-            {
-                id
-            });
-        }
+        return NoContent();
+    }
 
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpPut("{id:guid}")]
-        public async Task<IActionResult> UpdateExam(Guid id, UpdateExamDTO request, CancellationToken cancellationToken)
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteExam(Guid id, [FromQuery] Guid version, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new DeleteExamCommand
         {
-            await mediator.Send(new UpdateExamCommand
-            {
-                Id = id,
-                Version = request.Version,
-                Title = request.Title,
-                Instructions = request.Instructions,
-                StartsAt = request.StartsAt,
-                Deadline = request.Deadline,
-                DurationMinutes = request.DurationMinutes
-            }, cancellationToken);
+            Id = id,
+            Version = version
+        }, cancellationToken);
 
-            return NoContent();
-        }
+        return NoContent();
+    }
 
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpDelete("{id:guid}")]
-        public async Task<IActionResult> DeleteExam(Guid id, [FromQuery] Guid version, CancellationToken cancellationToken)
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpPost("{id:guid}/publish")]
+    public async Task<IActionResult> PublishExam(Guid id, [FromBody] VersionDTO request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new PublishExamCommand
         {
-            await mediator.Send(new DeleteExamCommand
-            {
-                Id = id,
-                Version = version
-            }, cancellationToken);
+            Id = id,
+            Version = request.Version
+        }, cancellationToken);
 
-            return NoContent();
-        }
+        return NoContent();
+    }
 
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpPost("{id:guid}/publish")]
-        public async Task<IActionResult> PublishExam(Guid id, PublishExamDTO request, CancellationToken cancellationToken)
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpPost("{id:guid}/close")]
+    public async Task<IActionResult> CloseExam(Guid id, [FromBody] VersionDTO request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new CloseExamCommand
         {
-            await mediator.Send(new PublishExamCommand
-            {
-                Id = id,
-                Version = request.Version
-            }, cancellationToken);
+            Id = id,
+            Version = request.Version
+        }, cancellationToken);
 
-            return NoContent();
-        }
-
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpPost("{id:guid}/close")]
-        public async Task<IActionResult> CloseExam(Guid id, CloseExamDTO request, CancellationToken cancellationToken)
-        {
-            await mediator.Send(new CloseExamCommand
-            {
-                Id = id,
-                Version = request.Version
-            }, cancellationToken);
-
-            return NoContent();
-        }
+        return NoContent();
     }
 }

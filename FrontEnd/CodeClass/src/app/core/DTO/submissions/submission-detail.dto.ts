@@ -1,15 +1,6 @@
-import { ProgrammingLanguage } from '../../enums/programming-language';
+import { SubmissionListDTO } from './submission-list.dto';
 
-export interface SubmissionDetailDTO {
-  id: string;
-  version: string;
-  attemptId: string;
-  questionId: string;
+export interface SubmissionDetailDTO extends SubmissionListDTO {
   submittedCode: string;
-  language: ProgrammingLanguage;
-  submittedAt: string;
-  score: number | null;
   feedback: string | null;
-  reviewedBy: string | null;
-  reviewedAt: string | null;
 }

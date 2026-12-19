@@ -4,13 +4,12 @@ import { computed } from '@angular/core';
 import { Injectable, inject } from '@angular/core';
 import { LecturesApiService } from '../api/lectures-api-service';
 import { ResourceState } from '../../Utilities/resource-state';
-import { LectureListDTO } from '../../DTO/lectures/lecture-list.dto';
-import { LectureDetailDTO } from '../../DTO/lectures/lecture-detail.dto';
+import { LectureDTO } from '../../DTO/lectures/lecture.dto';
 import { CreateLectureDTO } from '../../DTO/lectures/create-lecture.dto';
 import { UpdateLectureDTO } from '../../DTO/lectures/update-lecture.dto';
 
 @Injectable({ providedIn: 'root' })
-export class LecturesService extends ResourceState<LectureListDTO, LectureDetailDTO> {
+export class LecturesService extends ResourceState<LectureDTO> {
   private readonly files = inject(FilesService);
   private readonly api = inject(LecturesApiService);
 

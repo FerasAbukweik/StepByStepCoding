@@ -1,53 +1,22 @@
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Contracts.Persistence;
-using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Application.Features.Common;
 using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Domain.Entities;
-using StepByStepCoding.Domain.Enums;
-using StepByStepCoding.Domain.Common;
 
-namespace StepByStepCoding.Application.Features.Enrollments.Commands.DeleteEnrollment
+namespace StepByStepCoding.Application.Features.Enrollments.Commands.DeleteEnrollment;
+
+public sealed class DeleteEnrollmentCommandHandler(IEnrollmentRepository repository, IAcademicAccess access)
+    : IHandler<DeleteEnrollmentCommand>
 {
-    public sealed class DeleteEnrollmentCommandHandler : IRequestHandler<DeleteEnrollmentCommand>
+    public async Task Handle(DeleteEnrollmentCommand request, CancellationToken cancellationToken)
     {
-        private readonly IEnrollmentRepository repository;
-        private readonly IUnitOfWork unitOfWork;
-        private readonly IAcademicAccess access;
+        var entity = await repository.GetForManagementAsync(
+            request.Id, access.CurrentScope(), tracking: false, cancellationToken)
+            ?? throw new NotFoundException("Enrollment was not found.");
 
-        public DeleteEnrollmentCommandHandler(
-            IEnrollmentRepository repository,
-            IUnitOfWork unitOfWork,
-            IAcademicAccess access)
-        {
-            this.repository = repository;
-            this.unitOfWork = unitOfWork;
-            this.access = access;
-        }
+        CommandChecks.Version(entity, request.Version);
 
-        public async Task Handle(DeleteEnrollmentCommand request, CancellationToken cancellationToken)
-        {
-            var entity = await repository.GetById(request.Id, [entity => entity.Section], cancellationToken)
-                ?? throw new NotFoundException("Enrollment was not found.");
-            access.ManageSection(entity.Section!);
-            CommandChecks.Version(entity, request.Version);
-
-            if (await repository.HasDependents(entity.Id, cancellationToken))
-                throw new ConflictException("Remove related records before deleting this record.");
-
-            try
-            {
-                await repository.Delete(entity);
-                await unitOfWork.Commit(cancellationToken);
-            }
-            catch
-            {
-                await unitOfWork.Rollback(CancellationToken.None);
-                throw;
-            }
-
-        }
+        repository.Remove(entity);
     }
 }

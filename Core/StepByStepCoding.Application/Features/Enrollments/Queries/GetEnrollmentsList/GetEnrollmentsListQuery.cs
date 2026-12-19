@@ -1,13 +1,11 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Features.Enrollments.DTOs;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Enrollments.Queries.GetEnrollmentsList
+namespace StepByStepCoding.Application.Features.Enrollments.Queries.GetEnrollmentsList;
+
+public sealed class GetEnrollmentsListQuery : PageRequestDTO, IRequest<Pagination<EnrollmentDTO>>
 {
-    public sealed class GetEnrollmentsListQuery() : CacheablePageRequest<PaginatedDTO<EnrollmentListDTO>>(CacheGroups.Enrollments)
-    {
-        public Guid? SectionId
-        {
-            get; set;
-        }
-    }
+    public Guid? SectionId { get; set; }
 }

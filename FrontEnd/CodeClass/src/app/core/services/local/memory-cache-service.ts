@@ -9,6 +9,11 @@ interface CacheEntry {
 export class MemoryCacheService {
   private readonly entries = new Map<string, CacheEntry>();
   private revision = 0;
+  private responseRevision = 0;
+
+  get responseVersion(): number {
+    return this.responseRevision;
+  }
 
   get version(): number {
     return this.revision;
@@ -29,7 +34,10 @@ export class MemoryCacheService {
   }
 
   clear(prefix = ''): void {
-    this.revision++;
+    // Only a full reset invalidates pagination across unrelated resources.
+    this.responseRevision++;
+    if (!prefix) this.revision++;
+
     for (const key of this.entries.keys()) {
       if (key.startsWith(prefix)) this.entries.delete(key);
     }

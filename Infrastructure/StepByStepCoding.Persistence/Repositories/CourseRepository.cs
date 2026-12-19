@@ -1,35 +1,28 @@
-using StepByStepCoding.Application.Models.Pagination;
-using StepByStepCoding.EntityFrameworkCore.Repositories;
 using Microsoft.EntityFrameworkCore;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.DTOs;
 using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
-using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Infrastructure.ExtensionMethods;
+using StepByStepCoding.Infrastructure.Repositories;
+using StepByStepCoding.Persistence.ExtensionMethods;
 
-namespace StepByStepCoding.Persistence.Repositories
+namespace StepByStepCoding.Persistence.Repositories;
+
+public sealed class CourseRepository(ApplicationDbContext context) : Repository<Course>(context), ICourseRepository
 {
-    public sealed class CourseRepository : Repository<Course, ApplicationDbContext>, ICourseRepository
+    public Task<Course?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken cancellationToken = default)
+        => Visible(scope).SingleOrDefaultAsync(course => course.Id == id, cancellationToken);
+
+    public Task<Pagination<Course>> GetPage(AcademicReadScope scope, PageRequestDTO page, CancellationToken cancellationToken = default)
     {
-        public CourseRepository(ApplicationDbContext context) : base(context) { }
-
-        public Task<PaginatedDTO<Course>> GetPage(AcademicReadScope scope, Guid? parentId, int page,
-            int recordsPerPage, CancellationToken cancellationToken = default)
-        {
-            return GetPageWithCount(Visible(scope, parentId).OrderBy(entity => entity.Name).ThenBy(entity => entity.Id),
-                page, recordsPerPage, cancellationToken);
-        }
-
-        public Task<bool> HasDependents(Guid id, CancellationToken cancellationToken = default)
-        {
-            return context.Sections.AnyAsync(entity => entity.CourseId == id, cancellationToken);
-        }
-
-        private IQueryable<Course> Visible(AcademicReadScope scope, Guid? parentId)
-        {
-            var query = context.Courses.AsNoTracking()
-                .Where(entity => true);
-
-            return query;
-        }
+        return Visible(scope)
+            .OrderBy(entity => entity.Name)
+            .ThenBy(entity => entity.Id)
+            .ToPaginationAsync(page, cancellationToken);
     }
+
+    private IQueryable<Course> Visible(AcademicReadScope scope)
+        => context.Courses.AsNoTracking().VisibleTo(scope, context.Sections);
 }

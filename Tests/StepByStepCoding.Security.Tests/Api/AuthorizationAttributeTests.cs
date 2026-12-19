@@ -8,6 +8,28 @@ namespace StepByStepCoding.Security.Tests.Api
     {
         public AuthorizationAttributeTests(ITestOutputHelper output) : base(output) { }
 
+        #region Academic endpoints
+
+        [Theory]
+        [InlineData(typeof(SectionsController), nameof(SectionsController.CreateSection), "Admin")]
+        [InlineData(typeof(EnrollmentsController), nameof(EnrollmentsController.CreateEnrollment), "Admin,Instructor")]
+        public void Create_RestrictsRolesByResource(Type controller, string action, string roles)
+        {
+            // Arrange
+            var method = controller.GetMethod(action)!;
+            WriteOutput("Arranged input", (nameof(action), action), (nameof(roles), roles));
+
+            // Act
+            var result = method.GetCustomAttribute<AuthorizeAttribute>()?.Roles?.Split(',');
+            WriteOutput("Act result", (nameof(result), result));
+
+            // Assert
+            result.Should().BeEquivalentTo(roles.Split(','));
+            method.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
+        }
+
+        #endregion
+
         #region Account endpoints
 
         [Fact]

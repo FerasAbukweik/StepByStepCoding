@@ -1,9 +1,8 @@
-namespace StepByStepCoding.Domain.Enums
+namespace StepByStepCoding.Domain.Enums;
+
+public enum LectureStatus
 {
-    public enum LectureStatus
-    {
-        Scheduled = 1,
-        Live = 2,
-        Ended = 3
-    }
+    Scheduled = 1,
+    Live = 2,
+    Ended = 3
 }

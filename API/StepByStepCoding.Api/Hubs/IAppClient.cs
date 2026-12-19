@@ -1,12 +1,11 @@
-using StepByStepCoding.Application.Models.Realtime;
+using StepByStepCoding.Application.DTOs.Realtime;
 
-namespace StepByStepCoding.Hubs
+namespace StepByStepCoding.Hubs;
+
+public interface IAppClient
 {
-    public interface IAppClient
-    {
-        Task ReceiveNotification(NotificationDTO notification);
-        Task UpdateCode(CodeChangesDTO changes);
-        Task FileDeleted(Guid lectureId, Guid fileId);
-        Task LectureEnded(Guid lectureId);
-    }
+    Task ReceiveNotification(NotificationDTO notification);
+    Task UpdateCode(CodeChangesDTO changes);
+    Task FileDeleted(Guid lectureId, Guid fileId);
+    Task LectureEnded(Guid lectureId);
 }

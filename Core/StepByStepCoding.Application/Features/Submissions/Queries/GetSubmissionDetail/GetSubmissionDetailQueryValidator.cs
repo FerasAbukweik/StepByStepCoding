@@ -1,12 +1,11 @@
 using FluentValidation;
 
-namespace StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionDetail
+namespace StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionDetail;
+
+public sealed class GetSubmissionDetailQueryValidator : AbstractValidator<GetSubmissionDetailQuery>
 {
-    public sealed class GetSubmissionDetailQueryValidator : AbstractValidator<GetSubmissionDetailQuery>
+    public GetSubmissionDetailQueryValidator()
     {
-        public GetSubmissionDetailQueryValidator()
-        {
-            RuleFor(request => request.Id).NotEmpty();
-        }
+        RuleFor(request => request.Id).NotEmpty();
     }
 }

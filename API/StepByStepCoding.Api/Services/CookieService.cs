@@ -1,60 +1,55 @@
 using Microsoft.Extensions.Options;
-using StepByStepCoding.Application.Models.Security;
-using StepByStepCoding.Contracts.Cookie;
+using StepByStepCoding.Contracts;
 using StepByStepCoding.Options;
+using StepByStepCoding.Security.DTOs.Tokens;
 
-namespace StepByStepCoding.Services
+namespace StepByStepCoding.Services;
+
+public sealed class CookieService : ICookieService
 {
-    public sealed class CookieService : ICookieService
+    private readonly IHttpContextAccessor accessor;
+    private readonly CookieKeys keys;
+
+    public CookieService(IHttpContextAccessor accessor, IOptions<CookieKeys> options)
     {
-        private readonly IHttpContextAccessor accessor;
-        private readonly CookieKeys keys;
+        this.accessor = accessor;
+        keys = options.Value;
+    }
 
-        public CookieService(IHttpContextAccessor accessor, IOptions<CookieKeys> options)
+    public void RegisterTokens(TokensDTO tokens)
+    {
+        ArgumentNullException.ThrowIfNull(tokens);
+
+        Context.Response.Cookies.Append(keys.AccessToken, tokens.AccessToken.Value,
+            TokenOptions(tokens.AccessToken.ExpiresAt, "/"));
+
+        Context.Response.Cookies.Append(keys.RefreshToken, tokens.RefreshToken.Value,
+            TokenOptions(tokens.RefreshToken.ExpiresAt, keys.RefreshTokenPath));
+    }
+
+    public string? GetAccessToken() => Context.Request.Cookies[keys.AccessToken];
+
+    public string? GetRefreshToken() => Context.Request.Cookies[keys.RefreshToken];
+
+    public void RemoveTokens()
+    {
+        Context.Response.Cookies.Delete(keys.AccessToken);
+        Context.Response.Cookies.Delete(keys.RefreshToken);
+    }
+
+    private HttpContext Context => accessor.HttpContext
+        ?? throw new InvalidOperationException("Cookie operations require an active HTTP request.");
+
+    private static CookieOptions TokenOptions(DateTimeOffset? expiresAt, string path)
+    {
+        return new CookieOptions
         {
-            this.accessor = accessor;
-            keys = options.Value;
-        }
-
-        public void RegisterTokens(TokensDTO tokens)
-        {
-            ArgumentNullException.ThrowIfNull(tokens);
-
-            Context.Response.Cookies.Append(keys.AccessToken, tokens.AccessToken,
-                TokenOptions(tokens.AccessTokenExpiresAt, AccessTokenPath));
-            Context.Response.Cookies.Append(keys.RefreshToken, tokens.RefreshToken,
-                TokenOptions(tokens.RefreshTokenExpiresAt, RefreshTokenPath));
-        }
-
-        public string? GetAccessToken() => Context.Request.Cookies[keys.AccessToken];
-
-        public string? GetRefreshToken() => Context.Request.Cookies[keys.RefreshToken];
-
-        public void RemoveTokens()
-        {
-            Context.Response.Cookies.Delete(keys.AccessToken, TokenOptions(null, AccessTokenPath));
-            Context.Response.Cookies.Delete(keys.RefreshToken, TokenOptions(null, RefreshTokenPath));
-        }
-
-        private HttpContext Context => accessor.HttpContext
-            ?? throw new InvalidOperationException("Cookie operations require an active HTTP request.");
-
-        private string AccessTokenPath => Context.Request.PathBase.HasValue ? Context.Request.PathBase.Value! : "/";
-
-        // The browser only sends the refresh token to the endpoint that needs it.
-        private string RefreshTokenPath => Context.Request.PathBase.Add("/api/auth/refresh-token").Value!;
-
-        private static CookieOptions TokenOptions(DateTimeOffset? expiresAt, string path)
-        {
-            return new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.Strict,
-                IsEssential = true,
-                Expires = expiresAt,
-                Path = path
-            };
-        }
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            IsEssential = true,
+            Expires = expiresAt,
+            Path = path
+        };
     }
 }

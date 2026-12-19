@@ -1,53 +1,30 @@
-using StepByStepCoding.Application.Enums;
+using FluentValidation;
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Contracts.Persistence;
 using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Application.Features.Common;
 using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Domain.Entities;
-using StepByStepCoding.Domain.Enums;
-using StepByStepCoding.Domain.Common;
 
-namespace StepByStepCoding.Application.Features.Sections.Commands.UpdateSection
+namespace StepByStepCoding.Application.Features.Sections.Commands.UpdateSection;
+
+public sealed class UpdateSectionCommandHandler(ISectionRepository repository, IUserDirectory users)
+    : IHandler<UpdateSectionCommand>
 {
-    public sealed class UpdateSectionCommandHandler : IRequestHandler<UpdateSectionCommand>
+    public async Task Handle(UpdateSectionCommand request, CancellationToken cancellationToken)
     {
-        private readonly ISectionRepository repository;
-        private readonly IUnitOfWork unitOfWork;
-        private readonly IUserDirectory users;
+        var entity = await repository.GetTracking(request.Id, cancellationToken)
+            ?? throw new NotFoundException("Section was not found.");
 
-        public UpdateSectionCommandHandler(
-            ISectionRepository repository,
-            IUnitOfWork unitOfWork,
-            IUserDirectory users)
-        {
-            this.repository = repository;
-            this.unitOfWork = unitOfWork;
-            this.users = users;
-        }
+        CommandChecks.Version(entity, request.Version);
 
-        public async Task Handle(UpdateSectionCommand request, CancellationToken cancellationToken)
-        {
-            var entity = await repository.GetById(request.Id) ?? throw new NotFoundException("Section was not found.");
-            CommandChecks.Version(entity, request.Version);
+        if (request.Name is null && request.InstructorId is null)
+            return;
 
-            if (!await users.IsInRole(request.InstructorId, nameof(UserRole.Instructor), cancellationToken))
-                throw new CustomValidationException("The assigned user must be an instructor.");
+        if (request.InstructorId is Guid instructorId && instructorId != entity.InstructorId &&
+            !await users.IsInRole(instructorId, UserRole.Instructor, cancellationToken))
+            throw new ValidationException("The assigned user must be an instructor.");
 
-            entity.Update(request.InstructorId, request.Name);
-
-            try
-            {
-                await repository.Update(entity);
-                await unitOfWork.Commit(cancellationToken);
-            }
-            catch
-            {
-                await unitOfWork.Rollback(CancellationToken.None);
-                throw;
-            }
-
-        }
+        entity.Update(request.InstructorId ?? entity.InstructorId, request.Name ?? entity.Name);
     }
 }

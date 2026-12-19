@@ -27,7 +27,7 @@ export class LoginComponent {
   private readonly formBuilder = inject(FormBuilder).nonNullable;
 
   protected readonly form = this.formBuilder.group({
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(256)]],
+    studentId: ['', [Validators.required, Validators.maxLength(256)]],
     password: ['', [Validators.required, Validators.maxLength(128)]],
   });
 

@@ -3,5 +3,6 @@ export interface UserDTO {
   fileId: string;
   fullName: string;
   email: string;
-  roles: string[];
+  studentId: string;
+  role: string;
 }

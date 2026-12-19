@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Extensions.Options;
 using Moq.Protected;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Domain.Enums;

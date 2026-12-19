@@ -1,43 +1,25 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Application.Constants;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.ExamQuestions.Commands.UpdateExamQuestion
+namespace StepByStepCoding.Application.Features.ExamQuestions.Commands.UpdateExamQuestion;
+
+public sealed class UpdateExamQuestionCommand : IRequest, IInvalidateCache
 {
-    public sealed class UpdateExamQuestionCommand() : CacheInvalidatingRequest(CacheGroups.Academic)
-    {
-        public required Guid Id
-        {
-            get; set;
-        }
+    public required Guid Id { get; set; }
 
-        public required Guid Version
-        {
-            get; set;
-        }
+    public required Guid ExamId { get; set; }
 
-        public required string Title
-        {
-            get; set;
-        }
+    public required Guid Version { get; set; }
 
-        public required string Description
-        {
-            get; set;
-        }
+    public string? Title { get; set; }
 
-        public required string? ImagePath
-        {
-            get; set;
-        }
+    public string? Description { get; set; }
 
-        public required decimal MaxScore
-        {
-            get; set;
-        }
+    public string? ImagePath { get; set; }
 
-        public required int DisplayOrder
-        {
-            get; set;
-        }
-    }
+    public decimal? MaxScore { get; set; }
+
+    public int? DisplayOrder { get; set; }
+
+    public IEnumerable<string> Groups => CacheGroups.Exam.ItemAndLists(ExamId);
 }

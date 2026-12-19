@@ -1,47 +1,20 @@
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Contracts.Persistence;
-using StepByStepCoding.Application.Contracts.Security;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Application.Features.Common;
 using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Domain.Entities;
-using StepByStepCoding.Domain.Enums;
-using StepByStepCoding.Domain.Common;
 
-namespace StepByStepCoding.Application.Features.Courses.Commands.DeleteCourse
+namespace StepByStepCoding.Application.Features.Courses.Commands.DeleteCourse;
+
+public sealed class DeleteCourseCommandHandler(ICourseRepository repository)
+    : IHandler<DeleteCourseCommand>
 {
-    public sealed class DeleteCourseCommandHandler : IRequestHandler<DeleteCourseCommand>
+    public async Task Handle(DeleteCourseCommand request, CancellationToken cancellationToken)
     {
-        private readonly ICourseRepository repository;
-        private readonly IUnitOfWork unitOfWork;
+        var entity = await repository.GetAsync(request.Id, cancellationToken)
+            ?? throw new NotFoundException("Course was not found.");
 
-        public DeleteCourseCommandHandler(
-            ICourseRepository repository,
-            IUnitOfWork unitOfWork)
-        {
-            this.repository = repository;
-            this.unitOfWork = unitOfWork;
-        }
+        CommandChecks.Version(entity, request.Version);
 
-        public async Task Handle(DeleteCourseCommand request, CancellationToken cancellationToken)
-        {
-            var entity = await repository.GetById(request.Id) ?? throw new NotFoundException("Course was not found.");
-            CommandChecks.Version(entity, request.Version);
-
-            if (await repository.HasDependents(entity.Id, cancellationToken))
-                throw new ConflictException("Remove related records before deleting this record.");
-
-            try
-            {
-                await repository.Delete(entity);
-                await unitOfWork.Commit(cancellationToken);
-            }
-            catch
-            {
-                await unitOfWork.Rollback(CancellationToken.None);
-                throw;
-            }
-
-        }
+        repository.Remove(entity);
     }
 }

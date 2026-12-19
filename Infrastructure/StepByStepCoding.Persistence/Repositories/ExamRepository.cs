@@ -1,48 +1,78 @@
-using StepByStepCoding.Application.Models.Pagination;
-using StepByStepCoding.EntityFrameworkCore.Repositories;
 using Microsoft.EntityFrameworkCore;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Features.Exams.DTOs;
 using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
-using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Infrastructure.ExtensionMethods;
+using StepByStepCoding.Infrastructure.Repositories;
+using StepByStepCoding.Persistence.ExtensionMethods;
 
-namespace StepByStepCoding.Persistence.Repositories
+namespace StepByStepCoding.Persistence.Repositories;
+
+public sealed class ExamRepository(ApplicationDbContext context) : Repository<Exam>(context), IExamRepository
 {
-    public sealed class ExamRepository : Repository<Exam, ApplicationDbContext>, IExamRepository
+    public async Task<(Exam Exam, int QuestionCount)?> GetForPublishAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
     {
-        public ExamRepository(ApplicationDbContext context) : base(context) { }
+        var result = await context.Exams.VisibleTo(scope, forManagement: true)
+            .Where(exam => exam.Id == id)
+            .Select(exam => new { Exam = exam, QuestionCount = exam.Questions.Count })
+            .SingleOrDefaultAsync(ct);
 
-        public Task<PaginatedDTO<Exam>> GetPage(AcademicReadScope scope, Guid? parentId, int page,
-            int recordsPerPage, CancellationToken cancellationToken = default)
+        return result is null ? null : (result.Exam, result.QuestionCount);
+    }
+
+    public Task<Exam?> GetForManagementAsync(Guid id, AcademicReadScope scope, bool tracking, CancellationToken ct = default)
+    {
+        IQueryable<Exam> query = context.Exams.VisibleTo(scope, forManagement: true);
+
+        if (!tracking)
+            query = query.AsNoTracking();
+
+        return query.SingleOrDefaultAsync(entity => entity.Id == id, ct);
+    }
+
+    public Task<ExamDTO?> GetDetailAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
+    {
+        return Project(Visible(scope)).SingleOrDefaultAsync(exam => exam.Id == id, ct);
+    }
+
+    public Task<Exam?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
+        => Visible(scope).SingleOrDefaultAsync(entity => entity.Id == id, ct);
+
+    public Task<Pagination<ExamDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
+    {
+        return Project(Visible(scope, parentId))
+            .OrderBy(entity => entity.StartsAt)
+            .ThenBy(entity => entity.Id)
+            .ToPaginationAsync(page, cancellationToken);
+    }
+
+    private static IQueryable<ExamDTO> Project(IQueryable<Exam> query)
+    {
+        return query.Select(exam => new ExamDTO
         {
-            return GetPageWithCount(Visible(scope, parentId).OrderBy(entity => entity.StartsAt).ThenBy(entity => entity.Id),
-                page, recordsPerPage, cancellationToken);
-        }
+            Id = exam.Id,
+            Version = exam.Version,
+            SectionId = exam.SectionId,
+            InstructorId = exam.Section!.InstructorId,
+            Title = exam.Title,
+            Instructions = exam.Instructions,
+            StartsAt = exam.StartsAt,
+            Deadline = exam.Deadline,
+            DurationMinutes = exam.DurationMinutes,
+            Status = exam.Status
+        });
+    }
 
-        public async Task<bool> HasDependents(Guid id, CancellationToken cancellationToken = default)
-        {
-            return await context.ExamQuestions.AnyAsync(entity => entity.ExamId == id, cancellationToken)
-                || await context.ExamAttempts.AnyAsync(entity => entity.ExamId == id, cancellationToken);
-        }
+    private IQueryable<Exam> Visible(AcademicReadScope scope, Guid? parentId = null)
+    {
+        var query = context.Exams.AsNoTracking().VisibleTo(scope);
 
-        private IQueryable<Exam> Visible(AcademicReadScope scope, Guid? parentId)
-        {
-            var query = context.Exams.AsNoTracking()
-                .Where(entity => ((scope.IsAdmin
-                    || (scope.IsInstructor
-                    && entity.Section!.InstructorId == scope.UserId))
-                    || ((scope.IsAdmin
-                    || (scope.IsInstructor
-                    && entity.Section!.InstructorId == scope.UserId)
-                    || (scope.IsStudent
-                    && entity.Section!.Enrollments.Any(e => e.StudentId == scope.UserId
-                    && e.Status == EnrollmentStatus.Active)))
-                    && entity.Status != ExamStatus.Draft)));
+        if (parentId.HasValue)
+            query = query.Where(entity => entity.SectionId == parentId.Value);
 
-            if (parentId.HasValue)
-                query = query.Where(entity => entity.SectionId == parentId.Value);
-
-            return query;
-        }
+        return query;
     }
 }

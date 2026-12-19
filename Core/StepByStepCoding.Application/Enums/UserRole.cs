@@ -1,9 +1,8 @@
-namespace StepByStepCoding.Application.Enums
+namespace StepByStepCoding.Application.Enums;
+
+public enum UserRole
 {
-    public enum UserRole
-    {
-        Admin = 1,
-        Instructor = 2,
-        Student = 3
-    }
+    Admin = 1,
+    Instructor = 2,
+    Student = 3
 }

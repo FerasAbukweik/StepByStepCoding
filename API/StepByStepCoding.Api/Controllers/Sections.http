@@ -20,7 +20,7 @@ Content-Type: application/json
 }
 
 ### UpdateSection
-PUT {{host}}/api/sections/{{id}}
+PATCH {{host}}/api/sections/{{id}}
 Content-Type: application/json
 
 {

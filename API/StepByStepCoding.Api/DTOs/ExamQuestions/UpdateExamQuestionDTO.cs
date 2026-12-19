@@ -1,41 +1,28 @@
 using System.ComponentModel.DataAnnotations;
-using StepByStepCoding.Domain.Enums;
 
-namespace StepByStepCoding.DTOs.ExamQuestions
+namespace StepByStepCoding.DTOs.ExamQuestions;
+
+public sealed class UpdateExamQuestionDTO
 {
-    public sealed class UpdateExamQuestionDTO
+    public required Guid ExamId { get; set; }
+
+    public required Guid Version { get; set; }
+
+    [MaxLength(250)]
+    public string? Title { get; set; }
+
+    [MaxLength(20000)]
+    public string? Description { get; set; }
+
+    [MaxLength(1024)]
+    public string? ImagePath
     {
-        public required Guid Version
-        {
-            get; set;
-        }
-
-        [Required, MaxLength(250)]
-        public required string Title
-        {
-            get; set;
-        }
-
-        [Required, MaxLength(20000)]
-        public required string Description
-        {
-            get; set;
-        }
-
-        [MaxLength(1024)]
-        public string? ImagePath
-        {
-            get; set;
-        }
-
-        public required decimal MaxScore
-        {
-            get; set;
-        }
-
-        public required int DisplayOrder
-        {
-            get; set;
-        }
+        get;
+        // An omitted field stays null. Explicit null clears the stored text.
+        set => field = value ?? string.Empty;
     }
+
+    public decimal? MaxScore { get; set; }
+
+    public int? DisplayOrder { get; set; }
 }

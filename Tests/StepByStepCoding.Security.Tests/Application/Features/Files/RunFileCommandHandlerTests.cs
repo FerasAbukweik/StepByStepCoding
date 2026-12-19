@@ -1,67 +1,66 @@
-using StepByStepCoding.Application.Contracts.Academic;
-using StepByStepCoding.Application.Contracts.Execution;
-using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Exceptions;
+using StepByStepCoding.Application.Contracts.Services.Infrastructure;
+using StepByStepCoding.Application.DTOs.Execution;
 using StepByStepCoding.Application.Features.Files.Commands.RunFile;
-using StepByStepCoding.Application.Models;
-using StepByStepCoding.Application.Models.Execution;
-using StepByStepCoding.Domain.Entities;
+using StepByStepCoding.Domain.Enums;
 
-namespace StepByStepCoding.Security.Tests.Application.Features.Files
+namespace StepByStepCoding.Security.Tests.Application.Features.Files;
+
+public sealed class RunFileCommandHandlerTests(ITestOutputHelper output) : TestBase(output)
 {
-    public sealed class RunFileCommandHandlerTests : TestBase
+    #region Draft execution
+
+    [Theory]
+    [InlineData(ProgrammingLanguage.Cpp, "example.cpp")]
+    [InlineData(ProgrammingLanguage.Java, "Main.java")]
+    [InlineData(ProgrammingLanguage.Python, "main.py")]
+    public async Task Handle_RunsTheSubmittedDraft(ProgrammingLanguage language, string fileName)
     {
-        public RunFileCommandHandlerTests(ITestOutputHelper output) : base(output) { }
+        // Arrange
+        var request = Fixture.Build<RunFileCommand>()
+            .With(item => item.Language, language)
+            .With(item => item.FileName, fileName)
+            .Create();
+        var expected = Fixture.Create<CodeExecutionResultDTO>();
+        var execution = new Mock<ICodeExecutionService>();
+        execution.Setup(service => service.Execute(language, fileName, request.Code, request.Stdin, CancellationToken.None))
+            .ReturnsAsync(expected);
+        var handler = new RunFileCommandHandler(execution.Object);
+        WriteOutput("Arranged input", (nameof(request), request));
 
-        #region Draft execution
+        // Act
+        var result = await handler.Handle(request, CancellationToken.None);
+        WriteOutput("Act result", (nameof(result), result));
 
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public async Task Handle_RunsDraftOnlyWhenFileExists(bool exists)
-        {
-            // Arrange
-            var scope = Fixture.Create<AcademicReadScope>();
-            var file = new WorkspaceFile(scope.UserId);
-            var request = Fixture.Build<RunFileCommand>().With(command => command.FileId, file.Id).Create();
-            var expected = Fixture.Create<CodeExecutionResultDTO>();
-            var repository = new Mock<IFileRepository>();
-            var access = new Mock<IAcademicAccess>();
-            var execution = new Mock<ICodeExecutionService>();
-            access.Setup(service => service.CurrentScope()).Returns(scope);
-            repository.Setup(service => service.GetWithEnrollment(file.Id, scope.UserId, CancellationToken.None))
-                .ReturnsAsync(exists ? file : null);
-            execution.Setup(service => service.Execute(file.Language, file.FileName, request.Code, request.Stdin, CancellationToken.None))
-                .ReturnsAsync(expected);
-            var handler = new RunFileCommandHandler(repository.Object, access.Object, execution.Object);
-            CodeExecutionResultDTO? result = null;
-
-            WriteOutput("Arranged input", (nameof(request), request), (nameof(exists), exists));
-
-            // Act
-            var exception = await Record.ExceptionAsync(async () => result = await handler.Handle(request, CancellationToken.None));
-
-            WriteOutput("Act result", (nameof(result), result), (nameof(exception), exception));
-
-            // Assert
-            if (exists)
-            {
-                exception.Should().BeNull();
-                result.Should().BeSameAs(expected);
-                access.Verify(service => service.ReadFile(file), Times.Once);
-                execution.Verify(service => service.Execute(file.Language, file.FileName, request.Code, request.Stdin, CancellationToken.None), Times.Once);
-            }
-            else
-            {
-                exception.Should().BeOfType<NotFoundException>();
-                execution.VerifyNoOtherCalls();
-            }
-
-            file.SavedContent.Should().BeEmpty();
-            file.SavedRevision.Should().Be(0);
-            repository.Verify(service => service.Update(It.IsAny<CodeFile>()), Times.Never);
-        }
-
-        #endregion
+        // Assert
+        result.Should().BeSameAs(expected);
+        execution.Verify(service => service.Execute(language, fileName, request.Code, request.Stdin, CancellationToken.None), Times.Once);
+        execution.VerifyNoOtherCalls();
     }
+
+    #endregion
+
+    #region Validation
+
+    [Theory]
+    [InlineData("main.cpp", true)]
+    [InlineData("Main.java", true)]
+    [InlineData("my script.py", true)]
+    [InlineData("../main.cpp", false)]
+    [InlineData(@"folder\main.cpp", false)]
+    [InlineData("", false)]
+    public void Validate_RequiresAFileNameWithoutAPath(string fileName, bool valid)
+    {
+        // Arrange
+        var request = Fixture.Build<RunFileCommand>().With(item => item.FileName, fileName).Create();
+        WriteOutput("Arranged input", (nameof(request), request));
+
+        // Act
+        var result = new RunFileCommandValidator().Validate(request);
+        WriteOutput("Act result", (nameof(result), result.Errors));
+
+        // Assert
+        result.IsValid.Should().Be(valid);
+    }
+
+    #endregion
 }

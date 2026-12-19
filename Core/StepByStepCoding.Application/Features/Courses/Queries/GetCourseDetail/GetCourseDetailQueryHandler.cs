@@ -1,28 +1,20 @@
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.ExtensionMethods.DTOExtensionMethods;
+using StepByStepCoding.Application.Features.Courses.DTOs;
 using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Courses.Queries.GetCourseDetail
+namespace StepByStepCoding.Application.Features.Courses.Queries.GetCourseDetail;
+
+public sealed class GetCourseDetailQueryHandler(ICourseRepository repository, IAcademicAccess access)
+    : IHandler<GetCourseDetailQuery, CourseDTO>
 {
-    public sealed class GetCourseDetailQueryHandler : IRequestHandler<GetCourseDetailQuery, CourseDetailDTO>
+    public async Task<CourseDTO> Handle(GetCourseDetailQuery request, CancellationToken cancellationToken)
     {
-        private readonly ICourseRepository repository;
-        private readonly IAcademicAccess access;
+        var entity = await repository.GetVisibleAsync(request.Id, access.CurrentScope(), cancellationToken)
+            ?? throw new NotFoundException("Course was not found.");
 
-        public GetCourseDetailQueryHandler(ICourseRepository repository, IAcademicAccess access)
-        {
-            this.repository = repository;
-            this.access = access;
-        }
-
-        public async Task<CourseDetailDTO> Handle(GetCourseDetailQuery request, CancellationToken cancellationToken)
-        {
-            access.CurrentScope();
-            var entity = await repository.GetById(request.Id) ?? throw new NotFoundException("Course was not found.");
-
-            return entity.ToDTO();
-        }
+        return entity.ToDTO();
     }
 }

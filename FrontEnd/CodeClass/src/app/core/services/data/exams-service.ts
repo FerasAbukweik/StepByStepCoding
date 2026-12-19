@@ -2,13 +2,12 @@ import { map, switchMap, tap } from 'rxjs';
 import { Injectable, inject } from '@angular/core';
 import { ExamsApiService } from '../api/exams-api-service';
 import { ResourceState } from '../../Utilities/resource-state';
-import { ExamListDTO } from '../../DTO/exams/exam-list.dto';
-import { ExamDetailDTO } from '../../DTO/exams/exam-detail.dto';
+import { ExamDTO } from '../../DTO/exams/exam.dto';
 import { CreateExamDTO } from '../../DTO/exams/create-exam.dto';
 import { UpdateExamDTO } from '../../DTO/exams/update-exam.dto';
 
 @Injectable({ providedIn: 'root' })
-export class ExamsService extends ResourceState<ExamListDTO, ExamDetailDTO> {
+export class ExamsService extends ResourceState<ExamDTO> {
   private readonly api = inject(ExamsApiService);
 
   list(page = 1, filters: Record<string, string | undefined> = {}) {

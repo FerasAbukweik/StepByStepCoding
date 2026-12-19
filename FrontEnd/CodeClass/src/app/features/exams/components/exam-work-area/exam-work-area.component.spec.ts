@@ -36,7 +36,7 @@ describe('Exam work area', () => {
   let api: ReturnType<typeof createApi>;
   let stored: SubmissionDetailDTO | null;
   let finished: boolean;
-  const roles = signal(['Student']);
+  const role = signal('Student');
   const user = signal({ id: 'student', fullName: 'Student' });
   const now = '2026-11-17T10:00:00Z';
   const attempt = {
@@ -126,7 +126,7 @@ describe('Exam work area', () => {
     vi.setSystemTime(new Date(now));
     stored = null;
     finished = false;
-    roles.set(['Student']);
+    role.set('Student');
     user.set({ id: 'student', fullName: 'Student' });
     api = createApi();
     await TestBed.configureTestingModule({
@@ -150,7 +150,7 @@ describe('Exam work area', () => {
         { provide: SectionsApiService, useValue: {} },
         {
           provide: AuthService,
-          useValue: { user, hasRole: (role: string) => roles().includes(role) },
+          useValue: { user, hasRole: (expected: string) => role() === expected },
         },
         { provide: ToastService, useValue: toast },
         { provide: Router, useValue: { navigateByUrl: vi.fn() } },
@@ -187,6 +187,7 @@ describe('Exam work area', () => {
     component.select('q2');
     component.edit('draft two');
     component.select('q1');
+    expect(api.question).not.toHaveBeenCalled();
     fixture.detectChanges();
     expect(editor().code()).toBe('draft one');
     expect(editor().language()).toBe('python');
@@ -333,8 +334,8 @@ describe('Exam work area', () => {
     expect(fixture.nativeElement.textContent.replace(/\s+/g, ' ')).toContain('1 graded');
   });
 
-  it('does not give management actions to an instructor enrolled in another instructor’s exam', () => {
-    roles.set(['Instructor', 'Student']);
+  it('does not give management actions to an instructor assigned to another exam', () => {
+    role.set('Instructor');
     const parent = TestBed.createComponent(ExamDetailComponent);
     parent.componentRef.setInput('examId', 'exam');
     parent.detectChanges();

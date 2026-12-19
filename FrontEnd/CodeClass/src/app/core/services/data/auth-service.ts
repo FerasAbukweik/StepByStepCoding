@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangePasswordDTO } from '../../DTO/auth/change-password.dto';
 import { apiError } from '../../utils/api-error';
 import { MemoryCacheService } from '../local/memory-cache-service';
@@ -30,8 +31,17 @@ export class AuthService {
 
   login(request: LoginDTO) {
     return this.api.login(request).pipe(
+      catchErrorToast((error) => {
+        if (error instanceof HttpErrorResponse) {
+          if (error.status === 401) return 'Invalid student ID or password.';
+          if (error.status === 429) return 'Too many sign-in attempts. Please try again later.';
+          if (error.status === 0) return apiError(error);
+        }
+
+        return 'Sign-in is temporarily unavailable. Please try again later.';
+      }, this.toast),
       switchMap(() => this.me()),
-      catchErrorToast('Could not sign in. Check your credentials and try again.', this.toast),
+      catchErrorToast('Could not load your account. Please try again.', this.toast),
     );
   }
 
@@ -108,7 +118,7 @@ export class AuthService {
   }
 
   hasRole(role: string): boolean {
-    return this.currentUser()?.roles.includes(role) ?? false;
+    return this.currentUser()?.role === role;
   }
 
   canTeach(): boolean {
@@ -123,8 +133,8 @@ export class AuthService {
       return typeof user.id === 'string' &&
         typeof user.fullName === 'string' &&
         typeof user.email === 'string' &&
-        Array.isArray(user.roles) &&
-        user.roles.every((role) => typeof role === 'string')
+        typeof user.studentId === 'string' &&
+        typeof user.role === 'string'
         ? (user as UserDTO)
         : null;
     } catch {

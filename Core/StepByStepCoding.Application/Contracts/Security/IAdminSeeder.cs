@@ -1,7 +1,6 @@
-namespace StepByStepCoding.Application.Contracts.Security
+namespace StepByStepCoding.Application.Contracts.Security;
+
+public interface IAdminSeeder
 {
-    public interface IAdminSeeder
-    {
-        Task Seed(CancellationToken cancellationToken = default);
-    }
+    Task Seed(CancellationToken cancellationToken = default);
 }

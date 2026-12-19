@@ -8,7 +8,7 @@ import { apiError } from '../utils/api-error';
 import { catchErrorToast } from './catch-error-toast';
 
 @Injectable()
-export abstract class ResourceState<TList extends { id: string }, TDetail extends { id: string }> {
+export abstract class ResourceState<TList extends { id: string }, TDetail extends { id: string } = TList> {
   readonly items = signal<ReadonlyMap<number, TList[]>>(new Map());
   readonly pageItems = computed(() => this.items().get(this.page()) ?? []);
   readonly loadedItems = computed(() =>

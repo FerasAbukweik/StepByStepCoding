@@ -9,6 +9,17 @@ GET {{host}}/api/files?page=1&recordsPerPage=20
 ### Detail
 GET {{host}}/api/files/{{id}}
 
+### Run editor code
+POST {{host}}/api/files/run
+Content-Type: application/json
+
+{
+  "language": 3,
+  "fileName": "main.py",
+  "code": "print(input())",
+  "stdin": "Hello"
+}
+
 ### CreateLectureFile
 POST {{host}}/api/files
 Content-Type: application/json
@@ -16,21 +27,18 @@ Content-Type: application/json
 {
   "lectureId": "{{id}}",
   "fileName": "Example",
-  "language": 1,
-  "savedContent": "Example",
-  "savedRevision": 1
+  "language": 1
 }
 
 ### UpdateLectureFile
-PUT {{host}}/api/files/{{id}}
+PATCH {{host}}/api/files/{{id}}
 Content-Type: application/json
 
 {
   "version": "{{version}}",
   "fileName": "Example",
   "language": 1,
-  "savedContent": "Example",
-  "savedRevision": 1
+  "savedContent": "Example"
 }
 
 ### DeleteLectureFile

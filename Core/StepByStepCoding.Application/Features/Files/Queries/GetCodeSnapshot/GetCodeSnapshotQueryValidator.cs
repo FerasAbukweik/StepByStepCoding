@@ -1,12 +1,11 @@
 using FluentValidation;
 
-namespace StepByStepCoding.Application.Features.Files.Queries.GetCodeSnapshot
+namespace StepByStepCoding.Application.Features.Files.Queries.GetCodeSnapshot;
+
+public sealed class GetCodeSnapshotQueryValidator : AbstractValidator<GetCodeSnapshotQuery>
 {
-    public sealed class GetCodeSnapshotQueryValidator : AbstractValidator<GetCodeSnapshotQuery>
+    public GetCodeSnapshotQueryValidator()
     {
-        public GetCodeSnapshotQueryValidator()
-        {
-            RuleFor(request => request.LectureId).NotEmpty();
-        }
+        RuleFor(request => request.LectureId).NotEmpty();
     }
 }

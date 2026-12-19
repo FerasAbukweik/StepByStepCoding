@@ -1,90 +1,88 @@
-using StepByStepCoding.Application.Models.Pagination;
 using Microsoft.AspNetCore.Authorization;
-using StepByStepCoding.Application.Enums;
 using Microsoft.AspNetCore.Mvc;
-using StepByStepCoding.Application.Utilities;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Enums;
+using StepByStepCoding.Application.Features.Courses.Commands.CreateCourse;
+using StepByStepCoding.Application.Features.Courses.Commands.DeleteCourse;
+using StepByStepCoding.Application.Features.Courses.Commands.UpdateCourse;
+using StepByStepCoding.Application.Features.Courses.DTOs;
 using StepByStepCoding.Application.Features.Courses.Queries.GetCourseDetail;
 using StepByStepCoding.Application.Features.Courses.Queries.GetCoursesList;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
 using StepByStepCoding.DTOs.Courses;
-using StepByStepCoding.Application.Features.Courses.Commands.CreateCourse;
-using StepByStepCoding.Application.Features.Courses.Commands.UpdateCourse;
-using StepByStepCoding.Application.Features.Courses.Commands.DeleteCourse;
+using StepByStepCoding.Filters;
 
-namespace StepByStepCoding.Controllers
+namespace StepByStepCoding.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/courses")]
+public sealed class CoursesController(IMediator mediator) : ControllerBase
 {
-    [ApiController]
-    [Authorize]
-    [Route("api/courses")]
-    public sealed class CoursesController : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<Pagination<CourseDTO>>> GetList(
+        [FromQuery] PageRequestDTO pagination,
+        [FromQuery(Name = "RecordsPerPage")] int? recordsPerPage,
+        CancellationToken cancellationToken)
     {
-        private readonly IMediator mediator;
-
-        public CoursesController(IMediator mediator)
+        var result = await mediator.Send(new GetCoursesListQuery
         {
-            this.mediator = mediator;
-        }
+            Page = pagination.Page,
+            PageSize = recordsPerPage ?? pagination.PageSize
+        }, cancellationToken);
 
-        [HttpGet]
-        public async Task<ActionResult<PaginatedDTO<CourseListDTO>>> GetList(
-            [FromQuery] GetCoursesListQuery query, CancellationToken cancellationToken)
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<CourseDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        return Ok(await mediator.Send(new GetCourseDetailQuery
         {
-            var result = await mediator.Send(query, cancellationToken);
+            Id = id
+        }, cancellationToken));
+    }
 
-            return Ok(result);
-        }
-
-        [HttpGet("{id:guid}")]
-        public async Task<ActionResult<CourseDetailDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    [Authorize(Roles = nameof(UserRole.Admin))]
+    [ApplicationTransactional]
+    [HttpPost]
+    public async Task<IActionResult> CreateCourse([FromBody] CreateCourseDTO request, CancellationToken cancellationToken)
+    {
+        var id = await mediator.Send(new CreateCourseCommand
         {
-            return Ok(await mediator.Send(new GetCourseDetailQuery
-            {
-                Id = id
-            }, cancellationToken));
-        }
+            Name = request.Name
+        }, cancellationToken);
 
-        [Authorize(Roles = nameof(UserRole.Admin))]
-        [HttpPost]
-        public async Task<IActionResult> CreateCourse(CreateCourseDTO request, CancellationToken cancellationToken)
+        return CreatedAtAction(nameof(GetById), new { id }, new { id });
+    }
+
+    [Authorize(Roles = nameof(UserRole.Admin))]
+    [ApplicationTransactional]
+    [HttpPatch("{id:guid}")]
+    public async Task<IActionResult> UpdateCourse(Guid id, [FromBody] UpdateCourseDTO request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new UpdateCourseCommand
         {
-            var id = await mediator.Send(new CreateCourseCommand
-            {
-                Name = request.Name
-            }, cancellationToken);
+            Id = id,
+            Version = request.Version,
+            Name = request.Name
+        }, cancellationToken);
 
-            return CreatedAtAction(nameof(GetById), new
-            {
-                id
-            }, new
-            {
-                id
-            });
-        }
+        return NoContent();
+    }
 
-        [Authorize(Roles = nameof(UserRole.Admin))]
-        [HttpPut("{id:guid}")]
-        public async Task<IActionResult> UpdateCourse(Guid id, UpdateCourseDTO request, CancellationToken cancellationToken)
+    [Authorize(Roles = nameof(UserRole.Admin))]
+    [ApplicationTransactional]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteCourse(Guid id, [FromQuery] Guid version, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new DeleteCourseCommand
         {
-            await mediator.Send(new UpdateCourseCommand
-            {
-                Id = id,
-                Version = request.Version,
-                Name = request.Name
-            }, cancellationToken);
+            Id = id,
+            Version = version
+        }, cancellationToken);
 
-            return NoContent();
-        }
-
-        [Authorize(Roles = nameof(UserRole.Admin))]
-        [HttpDelete("{id:guid}")]
-        public async Task<IActionResult> DeleteCourse(Guid id, [FromQuery] Guid version, CancellationToken cancellationToken)
-        {
-            await mediator.Send(new DeleteCourseCommand
-            {
-                Id = id,
-                Version = version
-            }, cancellationToken);
-
-            return NoContent();
-        }
+        return NoContent();
     }
 }

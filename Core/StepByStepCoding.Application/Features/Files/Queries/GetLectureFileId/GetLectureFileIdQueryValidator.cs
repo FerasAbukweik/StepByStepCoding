@@ -1,12 +1,11 @@
 using FluentValidation;
 
-namespace StepByStepCoding.Application.Features.Files.Queries.GetLectureFileId
+namespace StepByStepCoding.Application.Features.Files.Queries.GetLectureFileId;
+
+public sealed class GetLectureFileIdQueryValidator : AbstractValidator<GetLectureFileIdQuery>
 {
-    public sealed class GetLectureFileIdQueryValidator : AbstractValidator<GetLectureFileIdQuery>
+    public GetLectureFileIdQueryValidator()
     {
-        public GetLectureFileIdQueryValidator()
-        {
-            RuleFor(request => request.LectureId).NotEmpty();
-        }
+        RuleFor(request => request.LectureId).NotEmpty();
     }
 }

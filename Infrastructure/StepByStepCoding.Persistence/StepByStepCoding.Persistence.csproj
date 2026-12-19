@@ -11,7 +11,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="../StepByStepCoding.EntityFrameworkCore/StepByStepCoding.EntityFrameworkCore.csproj" />
+        <ProjectReference Include="../StepByStepCoding.Infrastructure/StepByStepCoding.Infrastructure.csproj" />
     </ItemGroup>
 
 </Project>

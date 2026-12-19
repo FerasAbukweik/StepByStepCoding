@@ -12,7 +12,7 @@ import { RouterLink } from '@angular/router';
 import { EnrollmentsService } from '../../../../../core/services/data/enrollments-service';
 import { catchErrorToast } from '../../../../../core/Utilities/catch-error-toast';
 import { ToastService } from '../../../../../core/services/local/toast-service';
-import { EnrollmentListDTO } from '../../../../../core/DTO/enrollments/enrollment-list.dto';
+import { EnrollmentDTO } from '../../../../../core/DTO/enrollments/enrollment.dto';
 import { StatePanelComponent } from '../../../../../shared/components/state-panel/state-panel.component';
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
 import { DialogComponent } from '../../../../../shared/components/dialog/dialog.component';
@@ -38,7 +38,7 @@ export class RosterComponent implements OnInit {
   protected readonly service = inject(EnrollmentsService);
   protected readonly adding = signal(false);
   protected readonly studentId = signal('');
-  protected readonly removing = signal<EnrollmentListDTO | null>(null);
+  protected readonly removing = signal<EnrollmentDTO | null>(null);
   private readonly toast = inject(ToastService);
   private readonly destroy = inject(DestroyRef);
 
@@ -69,9 +69,9 @@ export class RosterComponent implements OnInit {
       });
   }
 
-  toggle(item: EnrollmentListDTO): void {
+  toggle(item: EnrollmentDTO): void {
     this.service
-      .update(item.id, item.version, item.status !== 1)
+      .update(item.id, { version: item.version, active: item.status !== 1 })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe(() => {
         this.toast.success('Enrollment updated.');

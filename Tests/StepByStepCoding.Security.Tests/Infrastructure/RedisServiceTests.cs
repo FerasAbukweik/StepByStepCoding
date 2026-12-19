@@ -1,7 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Distributed;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
+using OptionsFactory = Microsoft.Extensions.Options.Options;
 using StackExchange.Redis;
 using StepByStepCoding.Infrastructure.Options;
 using StepByStepCoding.Infrastructure.Services;
@@ -10,6 +11,8 @@ namespace StepByStepCoding.Security.Tests.Infrastructure
 {
     public sealed class RedisServiceTests : TestBase
     {
+        private readonly Mock<ILogger<RedisService>> logger = new();
+
         public RedisServiceTests(ITestOutputHelper output) : base(output) { }
 
         #region Set and get
@@ -34,7 +37,7 @@ namespace StepByStepCoding.Security.Tests.Infrastructure
                     stored = data;
                     expiration = settings;
                 }).Returns(Task.CompletedTask);
-            var service = new RedisService(cache.Object, new Mock<IConnectionMultiplexer>().Object, Microsoft.Extensions.Options.Options.Create(options));
+            var service = new RedisService(cache.Object, new Mock<IConnectionMultiplexer>().Object, OptionsFactory.Create(options), logger.Object);
 
             WriteOutput("Arranged input", (nameof(key), key), (nameof(value), value), (nameof(absolute), absolute), (nameof(sliding), sliding));
 
@@ -61,7 +64,7 @@ namespace StepByStepCoding.Security.Tests.Infrastructure
             var cache = new Mock<IDistributedCache>();
             cache.Setup(service => service.GetAsync(key, CancellationToken.None))
                 .ReturnsAsync(found ? JsonSerializer.SerializeToUtf8Bytes(value) : null);
-            var service = new RedisService(cache.Object, new Mock<IConnectionMultiplexer>().Object, Microsoft.Extensions.Options.Options.Create(new RedisOptions()));
+            var service = new RedisService(cache.Object, new Mock<IConnectionMultiplexer>().Object, OptionsFactory.Create(new RedisOptions()), logger.Object);
 
             WriteOutput("Arranged input", (nameof(key), key), (nameof(found), found));
 
@@ -99,7 +102,7 @@ namespace StepByStepCoding.Security.Tests.Infrastructure
             connection.Setup(service => service.GetEndPoints(It.IsAny<bool>())).Returns([endpoint]);
             connection.Setup(service => service.GetServer(endpoint, It.IsAny<object>())).Returns(server.Object);
             var service = new RedisService(new Mock<IDistributedCache>().Object, connection.Object,
-                Microsoft.Extensions.Options.Options.Create(new RedisOptions { KeyPrefix = "App:" }));
+                OptionsFactory.Create(new RedisOptions { KeyPrefix = "App:" }), logger.Object);
             const string prefix = "files:[1]";
 
             WriteOutput("Arranged input", (nameof(prefix), prefix), (nameof(replica), replica), (nameof(keys), keys.Select(key => key.ToString()).ToArray()));
@@ -115,6 +118,57 @@ namespace StepByStepCoding.Security.Tests.Infrastructure
                 replica ? Times.Never() : Times.Once());
             foreach (var key in keys)
                 database.Verify(service => service.KeyDeleteAsync(key, CommandFlags.None), replica ? Times.Never() : Times.Once());
+        }
+
+        #endregion
+
+        #region Cache failures
+
+        [Fact]
+        public async Task Get_IfRedisIsOffline_ReturnsCacheMiss()
+        {
+            // Arrange
+            var key = Fixture.Create<string>();
+            var cache = new Mock<IDistributedCache>();
+            cache.Setup(item => item.GetAsync(key, CancellationToken.None))
+                .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Offline"));
+            var service = new RedisService(cache.Object, Mock.Of<IConnectionMultiplexer>(),
+                OptionsFactory.Create(new RedisOptions()), logger.Object);
+
+            WriteOutput("Arranged input", (nameof(key), key));
+
+            // Act
+            var result = await service.Get<string>(key);
+
+            WriteOutput("Act result", (nameof(result), result));
+
+            // Assert
+            result.Should().BeNull();
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task RemoveByPrefix_IfRedisIsOffline_AllowsPostCommitWorkToContinue(bool wrapped)
+        {
+            // Arrange
+            var prefix = Fixture.Create<string>();
+            var connection = new Mock<IConnectionMultiplexer>();
+            var failure = new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Offline");
+            connection.Setup(item => item.GetDatabase(It.IsAny<int>(), It.IsAny<object>()))
+                .Throws(wrapped ? new AggregateException(failure) : failure);
+            var service = new RedisService(Mock.Of<IDistributedCache>(), connection.Object,
+                OptionsFactory.Create(new RedisOptions()), logger.Object);
+
+            WriteOutput("Arranged input", (nameof(prefix), prefix), (nameof(wrapped), wrapped));
+
+            // Act
+            var result = await Record.ExceptionAsync(() => service.RemoveByPrefix(prefix));
+
+            WriteOutput("Act result", (nameof(result), result));
+
+            // Assert
+            result.Should().BeNull();
         }
 
         #endregion

@@ -1,115 +1,113 @@
-using StepByStepCoding.Application.Models.Pagination;
-using Microsoft.AspNetCore.RateLimiting;
-using StepByStepCoding.Application.Features.Files.Commands.RunFile;
-using StepByStepCoding.Application.Models.Execution;
-using StepByStepCoding.DTOs.Files;
 using Microsoft.AspNetCore.Authorization;
-using StepByStepCoding.Application.Enums;
 using Microsoft.AspNetCore.Mvc;
-using StepByStepCoding.Application.Utilities;
+using Microsoft.AspNetCore.RateLimiting;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.DTOs.Execution;
+using StepByStepCoding.Application.Enums;
+using StepByStepCoding.Application.Features.Files.Commands.CreateLectureFile;
+using StepByStepCoding.Application.Features.Files.Commands.DeleteLectureFile;
+using StepByStepCoding.Application.Features.Files.Commands.RunFile;
+using StepByStepCoding.Application.Features.Files.Commands.UpdateLectureFile;
+using StepByStepCoding.Application.Features.Files.DTOs;
 using StepByStepCoding.Application.Features.Files.Queries.GetFileDetail;
 using StepByStepCoding.Application.Features.Files.Queries.GetLectureFilesList;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
+using StepByStepCoding.DTOs.Files;
 using StepByStepCoding.DTOs.LectureFiles;
-using StepByStepCoding.Application.Features.Files.Commands.CreateLectureFile;
-using StepByStepCoding.Application.Features.Files.Commands.UpdateLectureFile;
-using StepByStepCoding.Application.Features.Files.Commands.DeleteLectureFile;
+using StepByStepCoding.Filters;
 
-namespace StepByStepCoding.Controllers
+namespace StepByStepCoding.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/lecturefiles")]
+[Route("api/files")]
+public sealed class LectureFilesController(IMediator mediator) : ControllerBase
 {
-    [ApiController]
-    [Authorize]
-    [Route("api/lecturefiles")]
-    [Route("api/files")]
-    public sealed class LectureFilesController : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<Pagination<LectureFileListDTO>>> GetList(
+        [FromQuery] PageRequestDTO pagination,
+        [FromQuery(Name = "RecordsPerPage")] int? recordsPerPage,
+        [FromQuery] Guid? lectureId,
+        CancellationToken cancellationToken)
     {
-        private readonly IMediator mediator;
-
-        public LectureFilesController(IMediator mediator)
+        var result = await mediator.Send(new GetLectureFilesListQuery
         {
-            this.mediator = mediator;
-        }
+            Page = pagination.Page,
+            PageSize = recordsPerPage ?? pagination.PageSize,
+            LectureId = lectureId
+        }, cancellationToken);
 
-        [HttpGet]
-        public async Task<ActionResult<PaginatedDTO<LectureFileListDTO>>> GetList(
-            [FromQuery] GetLectureFilesListQuery query, CancellationToken cancellationToken)
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<FileDetailDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        return Ok(await mediator.Send(new GetFileDetailQuery
         {
-            var result = await mediator.Send(query, cancellationToken);
+            Id = id
+        }, cancellationToken));
+    }
 
-            return Ok(result);
-        }
-
-        [HttpGet("{id:guid}")]
-        public async Task<ActionResult<FileDetailDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    [HttpPost("run")]
+    [EnableRateLimiting("code-execution")]
+    [RequestSizeLimit(700000)]
+    public async Task<ActionResult<CodeExecutionResultDTO>> RunCode([FromBody] RunFileDTO request, CancellationToken cancellationToken)
+    {
+        return Ok(await mediator.Send(new RunFileCommand
         {
-            return Ok(await mediator.Send(new GetFileDetailQuery
-            {
-                Id = id
-            }, cancellationToken));
-        }
+            Language = request.Language,
+            FileName = request.FileName,
+            Code = request.Code,
+            Stdin = request.Stdin
+        }, cancellationToken));
+    }
 
-        [HttpPost("{id:guid}/run")]
-        [EnableRateLimiting("code-execution")]
-        [RequestSizeLimit(700000)]
-        public async Task<ActionResult<CodeExecutionResultDTO>> RunCode(Guid id, RunFileDTO request, CancellationToken cancellationToken)
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpPost]
+    public async Task<IActionResult> CreateLectureFile([FromBody] CreateLectureFileDTO request, CancellationToken cancellationToken)
+    {
+        var id = await mediator.Send(new CreateLectureFileCommand
         {
-            return Ok(await mediator.Send(new RunFileCommand
-            {
-                FileId = id,
-                Code = request.Code,
-                Stdin = request.Stdin
-            }, cancellationToken));
-        }
+            LectureId = request.LectureId,
+            FileName = request.FileName,
+            Language = request.Language
+        }, cancellationToken);
 
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpPost]
-        public async Task<IActionResult> CreateLectureFile(CreateLectureFileDTO request, CancellationToken cancellationToken)
+        return CreatedAtAction(nameof(GetById), new { id }, new { id });
+    }
+
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpPatch("{id:guid}")]
+    public async Task<IActionResult> UpdateLectureFile(Guid id, [FromBody] UpdateLectureFileDTO request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new UpdateLectureFileCommand
         {
-            var id = await mediator.Send(new CreateLectureFileCommand
-            {
-                LectureId = request.LectureId,
-                FileName = request.FileName,
-                Language = request.Language,
-                SavedContent = request.SavedContent,
-                SavedRevision = request.SavedRevision
-            }, cancellationToken);
+            Id = id,
+            Version = request.Version,
+            FileName = request.FileName,
+            Language = request.Language,
+            SavedContent = request.SavedContent
+        }, cancellationToken);
 
-            return CreatedAtAction(nameof(GetById), new
-            {
-                id
-            }, new
-            {
-                id
-            });
-        }
+        return NoContent();
+    }
 
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpPut("{id:guid}")]
-        public async Task<IActionResult> UpdateLectureFile(Guid id, UpdateLectureFileDTO request, CancellationToken cancellationToken)
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteLectureFile(Guid id, [FromQuery] Guid version, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new DeleteLectureFileCommand
         {
-            await mediator.Send(new UpdateLectureFileCommand
-            {
-                Id = id,
-                Version = request.Version,
-                FileName = request.FileName,
-                Language = request.Language,
-                SavedContent = request.SavedContent,
-                SavedRevision = request.SavedRevision
-            }, cancellationToken);
+            Id = id,
+            Version = version
+        }, cancellationToken);
 
-            return NoContent();
-        }
-
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpDelete("{id:guid}")]
-        public async Task<IActionResult> DeleteLectureFile(Guid id, [FromQuery] Guid version, CancellationToken cancellationToken)
-        {
-            await mediator.Send(new DeleteLectureFileCommand
-            {
-                Id = id,
-                Version = version
-            }, cancellationToken);
-
-            return NoContent();
-        }
+        return NoContent();
     }
 }

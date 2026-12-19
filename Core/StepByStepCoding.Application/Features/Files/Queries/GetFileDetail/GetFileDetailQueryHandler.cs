@@ -1,32 +1,30 @@
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.ExtensionMethods.DTOExtensionMethods;
+using StepByStepCoding.Application.Features.Files.DTOs;
 using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Files.Queries.GetFileDetail
+namespace StepByStepCoding.Application.Features.Files.Queries.GetFileDetail;
+
+public sealed class GetFileDetailQueryHandler(
+    IAcademicAccess access,
+    ILectureFileRepository files)
+    : IHandler<GetFileDetailQuery, FileDetailDTO>, ICacheValidator<GetFileDetailQuery, FileDetailDTO>
 {
-    public sealed class GetFileDetailQueryHandler : IRequestHandler<GetFileDetailQuery, FileDetailDTO>
+    public async Task<bool> CanUseAsync(GetFileDetailQuery request, FileDetailDTO cached, CancellationToken ct)
     {
-        private readonly IAcademicAccess access;
-        private readonly IFileRepository lectureFileRepository;
+        // Recheck current membership and version without downloading the source code again.
+        var version = await files.GetVisibleVersionAsync(request.Id, access.CurrentScope(), ct)
+            ?? throw new NotFoundException("File was not found.");
 
-        public GetFileDetailQueryHandler(IAcademicAccess access,
-            IFileRepository lectureFileRepository)
-        {
-            this.access = access;
-            this.lectureFileRepository = lectureFileRepository;
-        }
+        return cached.Id == request.Id && version == cached.Version;
+    }
 
-        public async Task<FileDetailDTO> Handle(GetFileDetailQuery request, CancellationToken cancellationToken)
-        {
-            var userId = access.CurrentScope().UserId;
+    public async Task<FileDetailDTO> Handle(GetFileDetailQuery request, CancellationToken cancellationToken)
+    {
+        var entity = await files.GetRequiredFileAsync(request.Id, access.CurrentScope(), forEdit: false, ct: cancellationToken);
 
-            var entity = await lectureFileRepository.GetWithEnrollment(request.Id, userId, cancellationToken)
-                ?? throw new NotFoundException("File was not found.");
-            access.ReadFile(entity);
-
-            return entity.ToDTO();
-        }
+        return entity.ToDTO();
     }
 }

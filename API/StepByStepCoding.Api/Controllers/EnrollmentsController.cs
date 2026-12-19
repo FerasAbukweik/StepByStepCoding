@@ -1,91 +1,91 @@
-using StepByStepCoding.Application.Models.Pagination;
 using Microsoft.AspNetCore.Authorization;
-using StepByStepCoding.Application.Enums;
 using Microsoft.AspNetCore.Mvc;
-using StepByStepCoding.Application.Utilities;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Enums;
+using StepByStepCoding.Application.Features.Enrollments.Commands.CreateEnrollment;
+using StepByStepCoding.Application.Features.Enrollments.Commands.DeleteEnrollment;
+using StepByStepCoding.Application.Features.Enrollments.Commands.UpdateEnrollment;
+using StepByStepCoding.Application.Features.Enrollments.DTOs;
 using StepByStepCoding.Application.Features.Enrollments.Queries.GetEnrollmentDetail;
 using StepByStepCoding.Application.Features.Enrollments.Queries.GetEnrollmentsList;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
 using StepByStepCoding.DTOs.Enrollments;
-using StepByStepCoding.Application.Features.Enrollments.Commands.CreateEnrollment;
-using StepByStepCoding.Application.Features.Enrollments.Commands.UpdateEnrollment;
-using StepByStepCoding.Application.Features.Enrollments.Commands.DeleteEnrollment;
+using StepByStepCoding.Filters;
 
-namespace StepByStepCoding.Controllers
+namespace StepByStepCoding.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/enrollments")]
+public sealed class EnrollmentsController(IMediator mediator) : ControllerBase
 {
-    [ApiController]
-    [Authorize]
-    [Route("api/enrollments")]
-    public sealed class EnrollmentsController : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<Pagination<EnrollmentDTO>>> GetList(
+        [FromQuery] PageRequestDTO pagination,
+        [FromQuery(Name = "RecordsPerPage")] int? recordsPerPage,
+        [FromQuery] Guid? sectionId,
+        CancellationToken cancellationToken)
     {
-        private readonly IMediator mediator;
-
-        public EnrollmentsController(IMediator mediator)
+        var result = await mediator.Send(new GetEnrollmentsListQuery
         {
-            this.mediator = mediator;
-        }
+            Page = pagination.Page,
+            PageSize = recordsPerPage ?? pagination.PageSize,
+            SectionId = sectionId
+        }, cancellationToken);
 
-        [HttpGet]
-        public async Task<ActionResult<PaginatedDTO<EnrollmentListDTO>>> GetList(
-            [FromQuery] GetEnrollmentsListQuery query, CancellationToken cancellationToken)
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<EnrollmentDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        return Ok(await mediator.Send(new GetEnrollmentDetailQuery
         {
-            var result = await mediator.Send(query, cancellationToken);
+            Id = id
+        }, cancellationToken));
+    }
 
-            return Ok(result);
-        }
-
-        [HttpGet("{id:guid}")]
-        public async Task<ActionResult<EnrollmentDetailDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpPost]
+    public async Task<IActionResult> CreateEnrollment([FromBody] CreateEnrollmentDTO request, CancellationToken cancellationToken)
+    {
+        var id = await mediator.Send(new CreateEnrollmentCommand
         {
-            return Ok(await mediator.Send(new GetEnrollmentDetailQuery
-            {
-                Id = id
-            }, cancellationToken));
-        }
+            SectionId = request.SectionId,
+            StudentId = request.StudentId
+        }, cancellationToken);
 
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpPost]
-        public async Task<IActionResult> CreateEnrollment(CreateEnrollmentDTO request, CancellationToken cancellationToken)
+        return CreatedAtAction(nameof(GetById), new { id }, new { id });
+    }
+
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpPatch("{id:guid}")]
+    public async Task<IActionResult> UpdateEnrollment(Guid id, [FromBody] UpdateEnrollmentDTO request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new UpdateEnrollmentCommand
         {
-            var id = await mediator.Send(new CreateEnrollmentCommand
-            {
-                SectionId = request.SectionId,
-                StudentId = request.StudentId
-            }, cancellationToken);
+            Id = id,
+            Version = request.Version,
+            Active = request.Active
+        }, cancellationToken);
 
-            return CreatedAtAction(nameof(GetById), new
-            {
-                id
-            }, new
-            {
-                id
-            });
-        }
+        return NoContent();
+    }
 
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpPut("{id:guid}")]
-        public async Task<IActionResult> UpdateEnrollment(Guid id, UpdateEnrollmentDTO request, CancellationToken cancellationToken)
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteEnrollment(Guid id, [FromQuery] Guid version, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new DeleteEnrollmentCommand
         {
-            await mediator.Send(new UpdateEnrollmentCommand
-            {
-                Id = id,
-                Version = request.Version,
-                Active = request.Active
-            }, cancellationToken);
+            Id = id,
+            Version = version
+        }, cancellationToken);
 
-            return NoContent();
-        }
-
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpDelete("{id:guid}")]
-        public async Task<IActionResult> DeleteEnrollment(Guid id, [FromQuery] Guid version, CancellationToken cancellationToken)
-        {
-            await mediator.Send(new DeleteEnrollmentCommand
-            {
-                Id = id,
-                Version = version
-            }, cancellationToken);
-
-            return NoContent();
-        }
+        return NoContent();
     }
 }

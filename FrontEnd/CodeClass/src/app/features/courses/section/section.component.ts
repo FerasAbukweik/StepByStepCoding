@@ -19,7 +19,7 @@ import { LecturesService } from '../../../core/services/data/lectures-service';
 import { ExamsService } from '../../../core/services/data/exams-service';
 import { AuthService } from '../../../core/services/data/auth-service';
 import { ToastService } from '../../../core/services/local/toast-service';
-import { LectureListDTO } from '../../../core/DTO/lectures/lecture-list.dto';
+import { LectureDTO } from '../../../core/DTO/lectures/lecture.dto';
 import { LectureTableComponent } from '../../../shared/components/lecture-table/lecture-table.component';
 import { ExamTableComponent } from '../../../shared/components/exam-table/exam-table.component';
 import { StatePanelComponent } from '../../../shared/components/state-panel/state-panel.component';
@@ -66,9 +66,9 @@ export class SectionComponent {
       this.auth.hasRole('Admin') ||
       (this.auth.hasRole('Instructor') && this.section()?.instructorId === this.auth.user()?.id),
   );
-  protected readonly editingLecture = signal<LectureListDTO | null>(null);
-  protected readonly pendingLecture = signal<LectureListDTO | null>(null);
-  protected readonly deletingLecture = signal<LectureListDTO | null>(null);
+  protected readonly editingLecture = signal<LectureDTO | null>(null);
+  protected readonly pendingLecture = signal<LectureDTO | null>(null);
+  protected readonly deletingLecture = signal<LectureDTO | null>(null);
   protected readonly showCreate = signal(false);
 
   constructor() {
@@ -111,12 +111,12 @@ export class SectionComponent {
     this.editingLecture.set(null);
   }
 
-  edit(lecture: LectureListDTO): void {
+  edit(lecture: LectureDTO): void {
     this.editingLecture.set(lecture);
     this.showCreate.set(true);
   }
 
-  changeStatus(lecture: LectureListDTO): void {
+  changeStatus(lecture: LectureDTO): void {
     this.pendingLecture.set(lecture);
   }
 

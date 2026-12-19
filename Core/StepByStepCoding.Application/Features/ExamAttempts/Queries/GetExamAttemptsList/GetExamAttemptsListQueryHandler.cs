@@ -1,38 +1,31 @@
-using StepByStepCoding.Application.Contracts.Security;
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Contracts.Services.Application;
+using StepByStepCoding.Application.ExtensionMethods.DTOExtensionMethods;
+using StepByStepCoding.Application.Features.ExamAttempts.DTOs;
+using StepByStepCoding.Application.Results;
 using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.ExamAttempts.Queries.GetExamAttemptsList
+namespace StepByStepCoding.Application.Features.ExamAttempts.Queries.GetExamAttemptsList;
+
+public sealed class GetExamAttemptsListQueryHandler(
+    IExamAttemptRepository repository,
+    IAcademicAccess access,
+    IUserDirectory users)
+    : IHandler<GetExamAttemptsListQuery, Pagination<ExamAttemptDTO>>
 {
-    public sealed class GetExamAttemptsListQueryHandler : IRequestHandler<GetExamAttemptsListQuery, PaginatedDTO<ExamAttemptListDTO>>
+    public async Task<Pagination<ExamAttemptDTO>> Handle(GetExamAttemptsListQuery request, CancellationToken cancellationToken)
     {
-        private readonly IExamAttemptRepository repository;
-        private readonly IAcademicAccess access;
-        private readonly IUserDirectory users;
+        var scope = access.CurrentScope();
 
-        public GetExamAttemptsListQueryHandler(IExamAttemptRepository repository, IAcademicAccess access, IUserDirectory users)
+        var result = await repository.GetPage(scope, request.ExamId, request, cancellationToken);
+
+        var names = await users.GetNames(result.Items.Select(entity => entity.StudentId), cancellationToken);
+
+        return new Pagination<ExamAttemptDTO>
         {
-            this.repository = repository;
-            this.access = access;
-            this.users = users;
-        }
-
-        public async Task<PaginatedDTO<ExamAttemptListDTO>> Handle(GetExamAttemptsListQuery request, CancellationToken cancellationToken)
-        {
-            var scope = access.CurrentScope();
-
-            var result = await repository.GetPage(scope, request.ExamId, request.Page, request.RecordsPerPage, cancellationToken);
-
-            var names = await users.GetNames(result.Items.Select(entity => entity.StudentId), cancellationToken);
-
-            return new PaginatedDTO<ExamAttemptListDTO>
-            {
-                Items = result.Items.Select(entity => entity.ToDTO(names.GetValueOrDefault(entity.StudentId, "Student"))).ToArray(),
-                TotalCount = result.TotalCount
-            };
-        }
+            Items = result.Items.Select(entity => entity.ToDTO(names.GetValueOrDefault(entity.StudentId, "Student"))).ToArray(),
+            AllItemsCount = result.AllItemsCount
+        };
     }
 }

@@ -1,13 +1,17 @@
-using StepByStepCoding.Application.Models.Pagination;
-using StepByStepCoding.Domain.Entities;
+using StepByStepCoding.Application.DTOs;
 using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Domain.Entities;
 
-namespace StepByStepCoding.Application.Contracts.Repositories
+namespace StepByStepCoding.Application.Contracts.Repositories;
+
+public interface ISectionRepository : IRepository<Section>
 {
-    public interface ISectionRepository : IRepository<Section>
-    {
-        Task<PaginatedDTO<Section>> GetPage(AcademicReadScope scope, Guid? parentId, int page, int recordsPerPage, CancellationToken cancellationToken = default);
+    Task<bool> CanReadAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
 
-        Task<bool> HasDependents(Guid id, CancellationToken cancellationToken = default);
-    }
+    Task<bool> CanManageAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
+
+    Task<SectionResult?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
+
+    Task<Pagination<SectionResult>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default);
 }

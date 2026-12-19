@@ -1,33 +1,36 @@
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.Contracts.Services.Application;
+using StepByStepCoding.Application.Enums;
+using StepByStepCoding.Application.Features.Exams.DTOs;
+using StepByStepCoding.Application.Results;
 using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Exams.Queries.GetExamsList
+namespace StepByStepCoding.Application.Features.Exams.Queries.GetExamsList;
+
+public sealed class GetExamsListQueryHandler(
+    IExamRepository repository,
+    ISectionRepository sections,
+    IAcademicAccess access)
+    : IHandler<GetExamsListQuery, Pagination<ExamDTO>>,
+      ICacheValidator<GetExamsListQuery, Pagination<ExamDTO>>
 {
-    public sealed class GetExamsListQueryHandler : IRequestHandler<GetExamsListQuery, PaginatedDTO<ExamListDTO>>
+    public Task<Pagination<ExamDTO>> Handle(GetExamsListQuery request, CancellationToken cancellationToken)
     {
-        private readonly IExamRepository repository;
-        private readonly IAcademicAccess access;
-
-        public GetExamsListQueryHandler(IExamRepository repository, IAcademicAccess access)
-        {
-            this.repository = repository;
-            this.access = access;
-        }
-
-        public async Task<PaginatedDTO<ExamListDTO>> Handle(GetExamsListQuery request, CancellationToken cancellationToken)
-        {
-            var scope = access.CurrentScope();
-
-            var result = await repository.GetPage(scope, request.SectionId, request.Page, request.RecordsPerPage, cancellationToken);
-
-            return new PaginatedDTO<ExamListDTO>
-            {
-                Items = result.Items.Select(entity => entity.ToDTO()).ToArray(),
-                TotalCount = result.TotalCount
-            };
-        }
+        return repository.GetPage(access.CurrentScope(), request.SectionId, request, cancellationToken);
     }
+
+    public Task<bool> CanUseAsync(GetExamsListQuery request, Pagination<ExamDTO> cached, CancellationToken ct)
+    {
+        var scope = access.CurrentScope();
+
+        if (scope.Role == UserRole.Admin)
+            return Task.FromResult(true);
+
+        return request.SectionId is Guid id
+            ? sections.CanReadAsync(id, scope, ct)
+            : Task.FromResult(false);
+    }
+
+    // A caller without access also receives an empty page. Never share that result.
+    public bool CanStore(Pagination<ExamDTO> response) => response.Items.Length > 0;
 }

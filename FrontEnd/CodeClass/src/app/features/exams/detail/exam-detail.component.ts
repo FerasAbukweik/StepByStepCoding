@@ -38,9 +38,8 @@ import { PaginationComponent } from '../../../shared/components/pagination/pagin
 import { ExamFormComponent } from '../components/exam-form/exam-form.component';
 import { QuestionFormComponent } from '../components/question-form/question-form.component';
 import { ExamWorkAreaComponent } from '../components/exam-work-area/exam-work-area.component';
-import { ExamQuestionListDTO } from '../../../core/DTO/examquestions/exam-question-list.dto';
-import { ExamQuestionDetailDTO } from '../../../core/DTO/examquestions/exam-question-detail.dto';
-import { ExamAttemptListDTO } from '../../../core/DTO/examattempts/exam-attempt-list.dto';
+import { ExamQuestionDTO } from '../../../core/DTO/examquestions/exam-question.dto';
+import { ExamAttemptDTO } from '../../../core/DTO/examattempts/exam-attempt.dto';
 import { catchErrorToast } from '../../../core/Utilities/catch-error-toast';
 import { ToastService } from '../../../core/services/local/toast-service';
 
@@ -81,7 +80,7 @@ export class ExamDetailComponent {
   protected readonly attempt = this.attemptsData.current;
   protected readonly attemptPage = this.attemptsData.page;
   protected readonly attemptTotal = this.attemptsData.total;
-  protected readonly studentName = signal('');
+  protected readonly studentName = computed(() => this.attempt()?.studentName || 'Student');
   protected readonly loading = signal(true);
   protected readonly reviewing = signal(false);
   protected readonly error = signal('');
@@ -121,11 +120,11 @@ export class ExamDetailComponent {
   protected readonly tab = signal<'questions' | 'attempts'>('questions');
   protected readonly editing = signal(false);
   protected readonly questionForm = signal(false);
-  protected readonly editQuestion = signal<ExamQuestionDetailDTO | null>(null);
+  protected readonly editQuestion = signal<ExamQuestionDTO | null>(null);
   protected readonly confirmation = signal<
     'start' | 'publish' | 'close' | 'delete' | 'delete-exam' | null
   >(null);
-  protected readonly deleting = signal<ExamQuestionListDTO | null>(null);
+  protected readonly deleting = signal<ExamQuestionDTO | null>(null);
   protected readonly drafts = signal<ReadonlyMap<string, AnswerDraft>>(new Map());
   protected readonly selectedQuestion = signal('');
 
@@ -154,33 +153,25 @@ export class ExamDetailComponent {
     this.editQuestion.set(null);
   }
 
-  newQuestion(): void {
+  newQuestions(): void {
     this.clearActionError();
     this.editQuestion.set(null);
     this.questionForm.set(true);
   }
 
-  edit(question: ExamQuestionListDTO): void {
-    this.questionsData
-      .get(question.id)
-      .pipe(
-        catchErrorToast('Could not load this question.', this.toast),
-        takeUntilDestroyed(this.destroy),
-      )
-      .subscribe((detail) => {
-        this.clearActionError();
-        this.editQuestion.set(detail);
-        this.questionForm.set(true);
-      });
+  edit(question: ExamQuestionDTO): void {
+    this.clearActionError();
+    this.editQuestion.set(question);
+    this.questionForm.set(true);
   }
 
-  remove(question: ExamQuestionListDTO): void {
+  remove(question: ExamQuestionDTO): void {
     this.clearActionError();
     this.deleting.set(question);
     this.confirmation.set('delete');
   }
 
-  review(attempt: ExamAttemptListDTO): void {
+  review(attempt: ExamAttemptDTO): void {
     this.readAttempt(attempt).pipe(takeUntilDestroyed(this.destroy)).subscribe();
   }
 
@@ -325,13 +316,7 @@ export class ExamDetailComponent {
         const selected = this.manager()
           ? this.attempt()
           : data.attempts.items.find((item) => item.studentId === this.auth.user()?.id);
-        return selected
-          ? this.readAttempt({
-              ...selected,
-              studentName:
-                'studentName' in selected ? String(selected.studentName) : this.studentName(),
-            })
-          : of(undefined);
+        return selected ? this.readAttempt(selected) : of(undefined);
       }),
       tap({ error: (error) => this.error.set(apiError(error)) }),
       catchErrorToast('Could not load this exam.', this.toast),
@@ -339,13 +324,12 @@ export class ExamDetailComponent {
     );
   }
 
-  private readAttempt(attempt: ExamAttemptListDTO) {
+  private readAttempt(attempt: ExamAttemptDTO) {
     this.reviewCancelled.next();
     this.reviewing.set(true);
     this.submissionsData.reset();
     return this.attemptsData.refresh(attempt.id).pipe(
       takeUntil(this.reviewCancelled),
-      tap(() => this.studentName.set(attempt.studentName || 'Student')),
       tap({ error: (error) => this.error.set(apiError(error)) }),
       catchErrorToast('Could not load this attempt.', this.toast),
       finalize(() => this.reviewing.set(false)),

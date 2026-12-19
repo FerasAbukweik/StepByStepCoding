@@ -1,9 +1,8 @@
-namespace StepByStepCoding.Domain.Enums
+namespace StepByStepCoding.Domain.Enums;
+
+public enum ProgrammingLanguage
 {
-    public enum ProgrammingLanguage
-    {
-        Cpp = 1,
-        Java = 2,
-        Python = 3
-    }
+    Cpp = 1,
+    Java = 2,
+    Python = 3
 }

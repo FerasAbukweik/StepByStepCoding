@@ -1,38 +1,21 @@
+using StepByStepCoding.Application.Constants;
+using StepByStepCoding.Application.DTOs.Realtime;
+using StepByStepCoding.Application.Utilities;
 using StepByStepCoding.Domain.Enums;
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Models.Realtime;
 
-namespace StepByStepCoding.Application.Features.Files.Commands.SaveChanges
+namespace StepByStepCoding.Application.Features.Files.Commands.SaveChanges;
+
+public sealed class SaveChangesCommand : IRequest<CodeChangesDTO>, IInvalidateCache
 {
-    public sealed class SaveChangesCommand() : CacheInvalidatingRequest<CodeChangesDTO>(CacheGroups.Academic)
-    {
-        public required Guid FileId
-        {
-            get; set;
-        }
+    public required Guid FileId { get; set; }
 
-        public override string Key() => $"{CacheGroups.File}:{FileId:D}";
-        public string? FileName
-        {
-            get; init;
-        }
+    public string? FileName { get; init; }
 
-        public ProgrammingLanguage? Language
-        {
-            get; init;
-        }
+    public ProgrammingLanguage? Language { get; init; }
 
-        public required Guid BatchId
-        {
-            get; set;
-        }
-        public required long BaseRevision
-        {
-            get; set;
-        }
-        public required IReadOnlyList<CodeChangeSet> ChangeSets
-        {
-            get; set;
-        }
-    }
+    public required Guid BatchId { get; set; }
+    public required long BaseRevision { get; set; }
+    public required IReadOnlyList<CodeChangeSet> ChangeSets { get; set; }
+
+    public IEnumerable<string> Groups => CacheGroups.File.ItemAndLists(FileId);
 }

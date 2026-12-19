@@ -1,8 +1,6 @@
-export interface UpdateExamQuestionDTO {
+import { ExamQuestionInputDTO } from './exam-question-input.dto';
+
+export interface UpdateExamQuestionDTO extends Partial<ExamQuestionInputDTO> {
+  examId: string;
   version: string;
-  title: string;
-  description: string;
-  imagePath: string | null;
-  maxScore: number;
-  displayOrder: number;
 }

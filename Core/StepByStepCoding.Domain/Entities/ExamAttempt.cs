@@ -1,68 +1,76 @@
 using StepByStepCoding.Domain.Common;
 using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Domain.Exceptions;
 
-namespace StepByStepCoding.Domain.Entities
+namespace StepByStepCoding.Domain.Entities;
+
+public sealed class ExamAttempt : AcademicEntity
 {
-    public sealed class ExamAttempt : AcademicEntity
+    public Guid ExamId { get; private set; }
+
+    public Guid StudentId { get; private set; }
+
+    public DateTimeOffset StartedAt { get; private set; }
+
+    public DateTimeOffset ExpiresAt { get; private set; }
+
+    public AttemptStatus Status { get; private set; }
+
+    public Exam? Exam { get; private set; }
+
+    public ICollection<Submission> Submissions { get; private set; } = [];
+
+    private ExamAttempt() { }
+
+    public ExamAttempt(Guid examId, Guid studentId, DateTimeOffset startedAt, DateTimeOffset expiresAt)
     {
-        public Guid ExamId
-        {
-            get; private set;
-        }
+        var errors = new List<string>();
 
-        public Guid StudentId
-        {
-            get; private set;
-        }
+        if (startedAt >= expiresAt)
+            errors.Add("An attempt must have time remaining.");
 
-        public DateTimeOffset StartedAt
-        {
-            get; private set;
-        }
+        if (examId == Guid.Empty)
+            errors.Add("ExamId is required.");
 
-        public DateTimeOffset ExpiresAt
-        {
-            get; private set;
-        }
+        if (studentId == Guid.Empty)
+            errors.Add("StudentId is required.");
 
-        public AttemptStatus Status
-        {
-            get; private set;
-        }
+        if (errors.Count > 0)
+            throw new BusinessRuleException(string.Join(" ", errors));
 
-        public Exam? Exam
-        {
-            get; private set;
-        }
+        ExamId = examId;
+        StudentId = studentId;
+        StartedAt = startedAt.ToUniversalTime();
+        ExpiresAt = expiresAt.ToUniversalTime();
+        Status = AttemptStatus.InProgress;
+    }
 
-        public ICollection<Submission> Submissions { get; private set; } = [];
+    public void RegisterSubmission(DateTimeOffset now, bool belongsToExam)
+    {
+        var exam = Exam ?? throw new InvalidOperationException("Load the exam before registering a submission.");
+        var errors = new List<string>();
 
-        private ExamAttempt()
-        {
-        }
+        if (!belongsToExam)
+            errors.Add("The question does not belong to this attempt's exam.");
 
-        public ExamAttempt(Guid examId, Guid studentId, DateTimeOffset startedAt, DateTimeOffset expiresAt)
-        {
-            AcademicRules.Require(startedAt < expiresAt, "An attempt must have time remaining.");
-            ExamId = AcademicRules.Reference(examId, nameof(ExamId));
-            StudentId = AcademicRules.Reference(studentId, nameof(StudentId));
-            StartedAt = startedAt.ToUniversalTime();
-            ExpiresAt = expiresAt.ToUniversalTime();
-            Status = AttemptStatus.InProgress;
-        }
+        if (exam.Status != ExamStatus.Published || now >= exam.Deadline)
+            errors.Add("The exam is closed.");
 
-        public void RegisterSubmission(DateTimeOffset now)
-        {
-            AcademicRules.Require(Status == AttemptStatus.InProgress && now >= StartedAt && now < ExpiresAt,
-                "This attempt is closed or expired.");
-            MarkChanged();
-        }
+        if (Status != AttemptStatus.InProgress || now < StartedAt || now >= ExpiresAt)
+            errors.Add("This attempt is closed or expired.");
 
-        public void Finish(DateTimeOffset now)
-        {
-            AcademicRules.Require(Status == AttemptStatus.InProgress, "This attempt has already finished.");
-            Status = now >= ExpiresAt ? AttemptStatus.Expired : AttemptStatus.Submitted;
-            MarkChanged();
-        }
+        if (errors.Count > 0)
+            throw new BusinessRuleException(string.Join(" ", errors));
+
+        MarkChanged();
+    }
+
+    public void Finish(DateTimeOffset now)
+    {
+        if (Status != AttemptStatus.InProgress)
+            throw new BusinessRuleException("This attempt has already finished.");
+
+        Status = now >= ExpiresAt ? AttemptStatus.Expired : AttemptStatus.Submitted;
+        MarkChanged();
     }
 }

@@ -1,77 +1,67 @@
-using StepByStepCoding.Application.Contracts.Academic;
+using FluentValidation;
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Contracts.Persistence;
-using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Application.Features.Common;
 using StepByStepCoding.Application.Utilities;
 using StepByStepCoding.Domain.Entities;
 using StepByStepCoding.Domain.Enums;
-using StepByStepCoding.Domain.Common;
 
-namespace StepByStepCoding.Application.Features.Lectures.Commands.UpdateLecture
+namespace StepByStepCoding.Application.Features.Lectures.Commands.UpdateLecture;
+
+public sealed class UpdateLectureCommandHandler(
+    ILectureRepository repository,
+    IAcademicAccess access,
+    ILectureFileRepository files)
+    : IHandler<UpdateLectureCommand>
 {
-    public sealed class UpdateLectureCommandHandler : IRequestHandler<UpdateLectureCommand>
+    public async Task Handle(UpdateLectureCommand request, CancellationToken cancellationToken)
     {
-        private readonly ILectureFileRepository files;
-        private readonly ILectureRepository repository;
-        private readonly IUnitOfWork unitOfWork;
-        private readonly IAcademicAccess access;
+        var editFile = request.FileName is not null || request.Language.HasValue || request.InitialCode is not null;
 
-        public UpdateLectureCommandHandler(
-            ILectureRepository repository,
-            IUnitOfWork unitOfWork,
-            IAcademicAccess access,
-            ILectureFileRepository files)
+        var entity = await repository.GetForManagementAsync(
+            request.Id, access.CurrentScope(), tracking: true,
+            include: editFile ? [lecture => lecture.File] : null, ct: cancellationToken)
+            ?? throw new NotFoundException("Lecture was not found.");
+
+        CommandChecks.Version(entity, request.Version);
+
+        if (!editFile && request.Title is null && request.ScheduledStart is null)
+            return;
+
+        entity.Update(request.Title ?? entity.Title, request.ScheduledStart ?? entity.ScheduledStart);
+
+        if (!editFile)
+            return;
+
+        var file = entity.File;
+        if (file is null)
         {
-            this.files = files;
-            this.repository = repository;
-            this.unitOfWork = unitOfWork;
-            this.access = access;
+            if (request.FileId.HasValue || request.FileVersion.HasValue)
+                throw new ConflictException("The lecture file no longer exists.");
+
+            if (request.FileName is null)
+                throw new ValidationException("A file name is required to create a lecture file.");
+
+            if (!string.IsNullOrEmpty(request.InitialCode))
+                throw new ValidationException("Create the lecture file before editing its content.");
+
+            files.Add(new LectureFile(entity.Id, request.FileName, request.Language ?? ProgrammingLanguage.Cpp));
+            return;
         }
 
-        public async Task Handle(UpdateLectureCommand request, CancellationToken cancellationToken)
-        {
-            var userId = access.CurrentScope().UserId;
+        if (request.FileId.HasValue && request.FileId != file.Id)
+            throw new ValidationException("The file does not belong to this lecture.");
 
-            var entity = await repository.GetById(request.Id,
-                [
-                    entity => entity.Section!.Enrollments
-                        .Where(enrollment => enrollment.StudentId == userId && enrollment.Status == EnrollmentStatus.Active),
-                    entity => entity.File
-                ], cancellationToken)
-                ?? throw new NotFoundException("Lecture was not found.");
-            access.ManageLecture(entity);
-            CommandChecks.Version(entity, request.Version);
+        if (request.FileVersion is Guid version)
+            CommandChecks.Version(file, version);
 
-            entity.Update(request.Title, request.ScheduledStart);
+        file.Update(
+            request.FileName ?? file.FileName,
+            request.Language ?? file.Language,
+            request.InitialCode ?? file.SavedContent);
 
-            try
-            {
-                if (request.FileName is not null)
-                {
-                    if (entity.File is null)
-                        await files.Add(new LectureFile(entity.Id, request.FileName, request.Language, request.InitialCode, 0));
-                    else
-                    {
-                        if (request.FileId != entity.File.Id)
-                            throw new CustomValidationException("The file does not belong to this lecture.");
-
-                        CommandChecks.Version(entity.File, request.FileVersion ?? Guid.Empty);
-                        entity.File.Update(request.FileName, request.Language, request.InitialCode, checked(entity.File.SavedRevision + 1));
-                        await files.Update(entity.File);
-                    }
-                }
-
-                await repository.Update(entity);
-                await unitOfWork.Commit(cancellationToken);
-            }
-            catch
-            {
-                await unitOfWork.Rollback(CancellationToken.None);
-                throw;
-            }
-
-        }
+        // Invalidate the actual file even when the patch omitted its ID.
+        request.FileId = file.Id;
     }
 }

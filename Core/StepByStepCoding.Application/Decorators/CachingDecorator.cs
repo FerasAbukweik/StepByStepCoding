@@ -1,108 +1,63 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Services;
-using StepByStepCoding.Application.Models;
-using StepByStepCoding.Application.Contracts.Caching;
-using StepByStepCoding.Application.Models.Caching;
+using StepByStepCoding.Application.Contracts.Services.Application;
+using StepByStepCoding.Application.Contracts.Services.Infrastructure;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Decorators
+namespace StepByStepCoding.Application.Decorators;
+
+public sealed class CachingDecorator<TRequest, TResponse>(
+    IHandler<TRequest, TResponse> inner,
+    IRedisService redis,
+    CommitActions actions,
+    IAcademicAccess access) : IHandler<TRequest, TResponse>
+    where TRequest : class, IRequest<TResponse>
 {
-    public sealed class CachingDecorator<TRequest, TResponse> : IRequestHandler<TRequest, TResponse>
-        where TRequest : class
+    public async Task<TResponse> Handle(TRequest request, CancellationToken ct = default)
     {
-        private readonly IRequestHandler<TRequest, TResponse> inner;
-        private readonly Lazy<IRedisService> redis;
-        private readonly Lazy<AcademicCachePolicy> policy;
-
-        public CachingDecorator(IRequestHandler<TRequest, TResponse> inner, Lazy<IRedisService> redis, Lazy<AcademicCachePolicy> policy)
+        if (request is ICacheable query)
         {
-            this.inner = inner;
-            this.redis = redis;
-            this.policy = policy;
-        }
+            var scope = access.CurrentScope();
+            var validator = inner as ICacheValidator<TRequest, TResponse>;
+            var admin = scope.Role == UserRole.Admin;
 
-        public async Task<TResponse> Handle(TRequest request, CancellationToken cancellationToken)
-        {
-            if (AcademicCachePolicy.Bypass(request))
-                return await inner.Handle(request, cancellationToken);
+            if (!admin && (query.AdminOnly || validator is null))
+                return await inner.Handle(request, ct);
 
-            if (request is CacheInvalidation update)
-            {
-                var prefix = update.Prefix;
-                ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
-                // Invalidate only after the handler has persisted the update.
-                var result = await inner.Handle(request, cancellationToken);
+            var key = query.FullKey;
+            if (!admin && request is PageRequestDTO)
+                key += $":{scope.Role}";
 
-                await redis.Value.RemoveByPrefix($"{prefix}:", CancellationToken.None);
+            var cached = await redis.Get<TResponse>(key, ct);
 
-                if (update.Key() != $"{prefix}:")
-                    await redis.Value.RemoveByPrefix(update.Key(), CancellationToken.None);
+            if (cached is not null && (validator is null || await validator.CanUseAsync(request, cached, ct)))
+                return cached;
 
-                return result;
-            }
-
-            if (request is not CacheableRequest cachable)
-                return await inner.Handle(request, cancellationToken);
-
-            cancellationToken.ThrowIfCancellationRequested();
-            var academic = AcademicCachePolicy.AppliesTo(request);
-            var scope = academic ? policy.Value.CurrentScope() : null;
-            var key = GetCacheKey(cachable, scope);
-            var cached = await redis.Value.Get<CachedResponse<TResponse>>(key, cancellationToken);
-
-            if (cached is not null)
-            {
-                if (!academic || await policy.Value.CanUse(request, cached.Value, cancellationToken))
-                    return cached.Value;
-
-                await redis.Value.RemoveByPrefix(cachable.Prefix == CacheGroups.File ? cachable.Key() : $"{cachable.Prefix}:", cancellationToken);
-            }
-
-            var response = await inner.Handle(request, cancellationToken);
-            await redis.Value.Set(key, new CachedResponse<TResponse>(response), cancellationToken: cancellationToken);
+            var response = await inner.Handle(request, ct);
+            if (validator is null || validator.CanStore(response))
+                await redis.Set(key, response, cancellationToken: ct);
 
             return response;
         }
 
-        private string GetCacheKey(CacheableRequest cachable, AcademicReadScope? scope)
-        {
-            var key = cachable.Key();
+        var result = await inner.Handle(request, ct);
 
-            // Personalized lists must not share cached results across users.
-            return scope is null || cachable.Prefix == CacheGroups.File
-                ? key
-                : $"{key}:user:{scope.UserId:D}:roles:{scope.IsAdmin}:{scope.IsInstructor}:{scope.IsStudent}";
-        }
+        if (request is IInvalidateCache command)
+            actions.Enqueue(() => command.InvalidateAsync(redis));
 
+        return result;
     }
+}
 
-    public sealed class CachingDecorator<TRequest> : IRequestHandler<TRequest>
-        where TRequest : class
+public sealed class CachingDecorator<TRequest>(
+    IHandler<TRequest> inner,
+    IRedisService redis,
+    CommitActions actions) : IHandler<TRequest>
+    where TRequest : class, IRequest, IInvalidateCache
+{
+    public async Task Handle(TRequest request, CancellationToken ct = default)
     {
-        private readonly IRequestHandler<TRequest> inner;
-        private readonly Lazy<IRedisService> redis;
-
-        public CachingDecorator(IRequestHandler<TRequest> inner, Lazy<IRedisService> redis)
-        {
-            this.inner = inner;
-            this.redis = redis;
-        }
-
-        public async Task Handle(TRequest request, CancellationToken cancellationToken)
-        {
-            if (request is not CacheInvalidation update)
-            {
-                await inner.Handle(request, cancellationToken);
-                return;
-            }
-
-            var prefix = update.Prefix;
-            ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
-            await inner.Handle(request, cancellationToken);
-            await redis.Value.RemoveByPrefix($"{prefix}:", CancellationToken.None);
-
-            if (update.Key() != $"{prefix}:")
-                await redis.Value.RemoveByPrefix(update.Key(), CancellationToken.None);
-        }
+        await inner.Handle(request, ct);
+        actions.Enqueue(() => request.InvalidateAsync(redis));
     }
 }

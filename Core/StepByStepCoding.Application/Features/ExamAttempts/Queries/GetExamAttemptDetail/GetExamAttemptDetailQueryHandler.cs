@@ -1,37 +1,26 @@
-using StepByStepCoding.Domain.Enums;
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.ExtensionMethods.DTOExtensionMethods;
+using StepByStepCoding.Application.Features.ExamAttempts.DTOs;
 using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.ExamAttempts.Queries.GetExamAttemptDetail
+namespace StepByStepCoding.Application.Features.ExamAttempts.Queries.GetExamAttemptDetail;
+
+public sealed class GetExamAttemptDetailQueryHandler(
+    IAcademicAccess access,
+    IUserDirectory users,
+    IExamAttemptRepository examAttemptRepository)
+    : IHandler<GetExamAttemptDetailQuery, ExamAttemptDTO>
 {
-    public sealed class GetExamAttemptDetailQueryHandler : IRequestHandler<GetExamAttemptDetailQuery, ExamAttemptDetailDTO>
+    public async Task<ExamAttemptDTO> Handle(GetExamAttemptDetailQuery request, CancellationToken cancellationToken)
     {
-        private readonly IAcademicAccess access;
-        private readonly IExamAttemptRepository examAttemptRepository;
+        var entity = await examAttemptRepository.GetVisibleAsync(request.Id, access.CurrentScope(), cancellationToken)
+            ?? throw new NotFoundException("Attempt was not found.");
 
-        public GetExamAttemptDetailQueryHandler(IAcademicAccess access,
-            IExamAttemptRepository examAttemptRepository)
-        {
-            this.access = access;
-            this.examAttemptRepository = examAttemptRepository;
-        }
+        var names = await users.GetNames([entity.StudentId], cancellationToken);
 
-        public async Task<ExamAttemptDetailDTO> Handle(GetExamAttemptDetailQuery request, CancellationToken cancellationToken)
-        {
-            var userId = access.CurrentScope().UserId;
-
-            var entity = await examAttemptRepository.GetById(request.Id,
-                [
-                    entity => entity.Exam!.Section!.Enrollments
-                        .Where(enrollment => enrollment.StudentId == userId && enrollment.Status == EnrollmentStatus.Active)
-                ], cancellationToken)
-                ?? throw new NotFoundException("Attempt was not found.");
-            access.ReadAttempt(entity);
-
-            return entity.ToDTO();
-        }
+        return entity.ToDTO(names.GetValueOrDefault(entity.StudentId, "Student"));
     }
 }

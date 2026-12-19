@@ -1,123 +1,184 @@
-using StepByStepCoding.Application.Contracts.Caching;
+using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.Contracts.Services.Application;
+using StepByStepCoding.Application.Contracts.Services.Infrastructure;
+using StepByStepCoding.Application.DTOs.Realtime;
 using StepByStepCoding.Application.Decorators;
-using StepByStepCoding.Application.Features.Courses.Commands.CreateCourse;
+using StepByStepCoding.Application.Enums;
+using StepByStepCoding.Application.Features.Exams.DTOs;
+using StepByStepCoding.Application.Features.Exams.Queries.GetExamsList;
+using StepByStepCoding.Application.Features.Files.Commands.SaveChanges;
 using StepByStepCoding.Application.Features.Files.Commands.UpdateLectureFile;
-using StepByStepCoding.Application.Models.Caching;
-using StepByStepCoding.Application.Services;
+using StepByStepCoding.Application.Features.Files.DTOs;
+using StepByStepCoding.Application.Features.Files.Queries.GetFileDetail;
+using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
 using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Application.Utilities.Caching;
 
-namespace StepByStepCoding.Security.Tests.Decorators
+namespace StepByStepCoding.Security.Tests.Decorators;
+
+public sealed class CachingDecoratorTests(ITestOutputHelper output) : TestBase(output)
 {
-    public sealed class CachingDecoratorTests : TestBase
+    #region Cached reads
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_ReturnsCachedValueOrStoresHandlerResult(bool hit)
     {
-        public CachingDecoratorTests(ITestOutputHelper output) : base(output) { }
+        // Arrange
+        var request = Fixture.Create<GetFileDetailQuery>();
+        var key = ((ICacheable)request).FullKey;
+        var expected = Fixture.Create<FileDetailDTO>();
+        var inner = new Mock<IHandler<GetFileDetailQuery, FileDetailDTO>>();
+        var redis = new Mock<IRedisService>();
+        redis.Setup(service => service.Get<FileDetailDTO>(key, CancellationToken.None)).ReturnsAsync(hit ? expected : null);
+        inner.Setup(handler => handler.Handle(request, CancellationToken.None)).ReturnsAsync(expected);
+        var scope = new AcademicReadScope(Fixture.Create<Guid>(), UserRole.Admin, Fixture.Create<Guid>());
+        var access = Mock.Of<IAcademicAccess>(service => service.CurrentScope() == scope);
+        var decorator = new CachingDecorator<GetFileDetailQuery, FileDetailDTO>(
+            inner.Object, redis.Object, new CommitActions(), access);
+        WriteOutput("Arranged input", (nameof(key), key), (nameof(hit), hit));
 
-        #region Cached reads
+        // Act
+        var result = await decorator.Handle(request);
+        WriteOutput("Act result", (nameof(result), result));
 
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public async Task Handle_ReturnsCachedValueOrStoresHandlerResult(bool hit)
-        {
-            // Arrange
-            var key = Fixture.Create<string>();
-            var expected = Fixture.Create<string>();
-            var request = new Mock<CacheableRequest<string>>("courses");
-            request.Setup(query => query.Key()).Returns(key);
-            var inner = new Mock<IRequestHandler<CacheableRequest<string>, string>>();
-            var redis = new Mock<IRedisService>();
-            redis.Setup(service => service.Get<CachedResponse<string>>(key, CancellationToken.None))
-                .ReturnsAsync(hit ? new CachedResponse<string>(expected) : null);
-            inner.Setup(handler => handler.Handle(request.Object, CancellationToken.None)).ReturnsAsync(expected);
-            var decorator = new CachingDecorator<CacheableRequest<string>, string>(inner.Object,
-                new Lazy<IRedisService>(() => redis.Object),
-                new Lazy<AcademicCachePolicy>(() => throw new InvalidOperationException("Non-academic requests do not need this policy.")));
-
-            WriteOutput("Arranged input", (nameof(key), key), (nameof(expected), expected), (nameof(hit), hit));
-
-            // Act
-            var result = await decorator.Handle(request.Object, CancellationToken.None);
-
-            WriteOutput("Act result", (nameof(result), result));
-
-            // Assert
-            result.Should().Be(expected);
-            inner.Verify(handler => handler.Handle(request.Object, CancellationToken.None), hit ? Times.Never() : Times.Once());
-            redis.Verify(service => service.Set(key, It.Is<CachedResponse<string>>(value => value.Value == expected),
-                null, null, CancellationToken.None), hit ? Times.Never() : Times.Once());
-        }
-
-        #endregion
-
-        #region Invalidation after writes
-
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public async Task Handle_InvalidatesPrefixOnlyAfterSuccessfulWrite(bool fails)
-        {
-            // Arrange
-            var request = Fixture.Create<CreateCourseCommand>();
-            var expected = Fixture.Create<Guid>();
-            var failure = new InvalidOperationException(Fixture.Create<string>());
-            var inner = new Mock<IRequestHandler<CreateCourseCommand, Guid>>();
-            var redis = new Mock<IRedisService>();
-            if (fails)
-                inner.Setup(handler => handler.Handle(request, CancellationToken.None)).ThrowsAsync(failure);
-            else
-                inner.Setup(handler => handler.Handle(request, CancellationToken.None)).ReturnsAsync(expected);
-
-            var decorator = new CachingDecorator<CreateCourseCommand, Guid>(inner.Object,
-                new Lazy<IRedisService>(() => redis.Object),
-                new Lazy<AcademicCachePolicy>(() => throw new InvalidOperationException("Writes do not need a read policy.")));
-            Guid? result = null;
-
-            WriteOutput("Arranged input", (nameof(request), request), (nameof(fails), fails));
-
-            // Act
-            var exception = await Record.ExceptionAsync(async () => result = await decorator.Handle(request, CancellationToken.None));
-
-            WriteOutput("Act result", (nameof(result), result), (nameof(exception), exception));
-
-            // Assert
-            if (fails)
-                exception.Should().BeSameAs(failure);
-            else
-            {
-                exception.Should().BeNull();
-                result.Should().Be(expected);
-            }
-
-            redis.Verify(service => service.RemoveByPrefix(request.Prefix + ":", CancellationToken.None), fails ? Times.Never() : Times.Once());
-        }
-
-        [Fact]
-        public async Task Handle_VoidUpdate_InvalidatesSharedPrefixAndFileKeyAfterHandler()
-        {
-            // Arrange
-            var request = Fixture.Create<UpdateLectureFileCommand>();
-            var inner = new Mock<IRequestHandler<UpdateLectureFileCommand>>(MockBehavior.Strict);
-            var redis = new Mock<IRedisService>(MockBehavior.Strict);
-            var sequence = new MockSequence();
-            inner.InSequence(sequence).Setup(handler => handler.Handle(request, CancellationToken.None)).Returns(Task.CompletedTask);
-            redis.InSequence(sequence).Setup(service => service.RemoveByPrefix(request.Prefix + ":", CancellationToken.None)).Returns(Task.CompletedTask);
-            redis.InSequence(sequence).Setup(service => service.RemoveByPrefix(request.Key(), CancellationToken.None)).Returns(Task.CompletedTask);
-            var decorator = new CachingDecorator<UpdateLectureFileCommand>(inner.Object, new Lazy<IRedisService>(() => redis.Object));
-
-            WriteOutput("Arranged input", (nameof(request), request));
-
-            // Act
-            var result = await Record.ExceptionAsync(() => decorator.Handle(request, CancellationToken.None));
-
-            WriteOutput("Act result", (nameof(result), result));
-
-            // Assert
-            result.Should().BeNull();
-            inner.VerifyAll();
-            redis.VerifyAll();
-        }
-
-        #endregion
+        // Assert
+        result.Should().Be(expected);
+        inner.Verify(handler => handler.Handle(request, CancellationToken.None), hit ? Times.Never() : Times.Once());
+        redis.Verify(service => service.Set(key, expected, null, null, CancellationToken.None), hit ? Times.Never() : Times.Once());
     }
+
+    [Theory]
+    [InlineData(UserRole.Student, true)]
+    [InlineData(UserRole.Instructor, true)]
+    [InlineData(UserRole.Student, false)]
+    [InlineData(UserRole.Instructor, false)]
+    public async Task Handle_SectionPage_RechecksCurrentAccessBeforeReturningCachedExams(UserRole role, bool allowed)
+    {
+        // Arrange
+        var scope = new AcademicReadScope(Fixture.Create<Guid>(), role, Fixture.Create<Guid>());
+        var sectionId = Fixture.Create<Guid>();
+        var request = new GetExamsListQuery { SectionId = sectionId };
+        var key = $"{((ICacheable)request).FullKey}:{role}";
+        var cached = Fixture.Create<Pagination<ExamDTO>>();
+        var empty = new Pagination<ExamDTO> { Items = [], AllItemsCount = 0 };
+
+        var access = Mock.Of<IAcademicAccess>(service => service.CurrentScope() == scope);
+        var sections = new Mock<ISectionRepository>();
+        sections.Setup(repo => repo.CanReadAsync(sectionId, scope, CancellationToken.None)).ReturnsAsync(allowed);
+
+        var exams = new Mock<IExamRepository>();
+        exams.Setup(repo => repo.GetPage(scope, sectionId, request, CancellationToken.None)).ReturnsAsync(empty);
+
+        var redis = new Mock<IRedisService>(MockBehavior.Strict);
+        redis.Setup(service => service.Get<Pagination<ExamDTO>>(key, CancellationToken.None)).ReturnsAsync(cached);
+
+        var handler = new GetExamsListQueryHandler(exams.Object, sections.Object, access);
+        var decorator = new CachingDecorator<GetExamsListQuery, Pagination<ExamDTO>>(
+            handler, redis.Object, new CommitActions(), access);
+
+        WriteOutput("Arranged input", (nameof(key), key), (nameof(allowed), allowed));
+
+        // Act
+        var result = await decorator.Handle(request);
+
+        WriteOutput("Act result", (nameof(result), result));
+
+        // Assert
+        result.Should().BeSameAs(allowed ? cached : empty);
+        sections.Verify(repo => repo.CanReadAsync(sectionId, scope, CancellationToken.None), Times.Once);
+        exams.Verify(repo => repo.GetPage(scope, sectionId, request, CancellationToken.None),
+            allowed ? Times.Never() : Times.Once());
+    }
+
+    [Fact]
+    public async Task Handle_UnfilteredStudentExams_BypassesSharedCache()
+    {
+        // Arrange
+        var scope = new AcademicReadScope(Fixture.Create<Guid>(), UserRole.Student, Fixture.Create<Guid>());
+        var request = new GetExamsListQuery();
+        var expected = Fixture.Create<Pagination<ExamDTO>>();
+        var access = Mock.Of<IAcademicAccess>(service => service.CurrentScope() == scope);
+        var redis = new Mock<IRedisService>(MockBehavior.Strict);
+        var exams = new Mock<IExamRepository>();
+        exams.Setup(repo => repo.GetPage(scope, null, request, CancellationToken.None)).ReturnsAsync(expected);
+
+        var handler = new GetExamsListQueryHandler(exams.Object, Mock.Of<ISectionRepository>(), access);
+        var decorator = new CachingDecorator<GetExamsListQuery, Pagination<ExamDTO>>(
+            handler, redis.Object, new CommitActions(), access);
+
+        WriteOutput("Arranged input", (nameof(request), request), (nameof(scope), scope));
+
+        // Act
+        var result = await decorator.Handle(request);
+
+        WriteOutput("Act result", (nameof(result), result));
+
+        // Assert
+        result.Should().BeSameAs(expected);
+        redis.VerifyNoOtherCalls();
+    }
+
+    #endregion
+
+    #region Invalidation
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_QueuesInvalidationOnlyForSuccessfulWrites(bool fails)
+    {
+        // Arrange
+        var request = Fixture.Create<SaveChangesCommand>();
+        var inner = new Mock<IHandler<SaveChangesCommand, CodeChangesDTO>>();
+        var redis = new Mock<IRedisService>();
+        var actions = new CommitActions();
+        var failure = new InvalidOperationException(Fixture.Create<string>());
+
+        if (fails)
+            inner.Setup(handler => handler.Handle(request, CancellationToken.None)).ThrowsAsync(failure);
+
+        var decorator = new CachingDecorator<SaveChangesCommand, CodeChangesDTO>(inner.Object, redis.Object, actions, Mock.Of<IAcademicAccess>());
+        WriteOutput("Arranged input", (nameof(request), request), (nameof(fails), fails));
+
+        // Act
+        var error = await Record.ExceptionAsync(() => decorator.Handle(request));
+        var beforeCommit = redis.Invocations.Count;
+        await actions.RunAsync();
+        WriteOutput("Act result", (nameof(error), error), (nameof(beforeCommit), beforeCommit));
+
+        // Assert
+        beforeCommit.Should().Be(0);
+        error.Should().BeSameAs(fails ? failure : null);
+        foreach (var group in request.Groups)
+            redis.Verify(service => service.RemoveByPrefix(group + ":", CancellationToken.None),
+                fails ? Times.Never() : Times.Once());
+
+        redis.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Handle_FileUpdate_DiscardsInvalidationOnRollback()
+    {
+        // Arrange
+        var request = Fixture.Create<UpdateLectureFileCommand>();
+        var inner = new Mock<IHandler<UpdateLectureFileCommand>>();
+        var redis = new Mock<IRedisService>();
+        var actions = new CommitActions();
+        var decorator = new CachingDecorator<UpdateLectureFileCommand>(inner.Object, redis.Object, actions);
+        WriteOutput("Arranged input", (nameof(request), request));
+
+        // Act
+        await decorator.Handle(request);
+        actions.Clear();
+        await actions.RunAsync();
+        WriteOutput("Act result", ("Cache operations", redis.Invocations.Count));
+
+        // Assert
+        inner.Verify(handler => handler.Handle(request, CancellationToken.None), Times.Once);
+        redis.VerifyNoOtherCalls();
+    }
+
+    #endregion
 }

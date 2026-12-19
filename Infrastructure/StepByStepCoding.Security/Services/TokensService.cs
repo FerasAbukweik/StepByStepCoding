@@ -1,60 +1,127 @@
-using System.Net;
-using StepByStepCoding.Application.Contracts.Persistence;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Identity;
-using StepByStepCoding.Application.Contracts.Security;
-using StepByStepCoding.Application.Models.Security;
-using StepByStepCoding.Application.Common;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using StepByStepCoding.Application.Constants;
+using StepByStepCoding.Application.Exceptions;
+using StepByStepCoding.Application.Features.Files.Commands.EnsureWorkspaceFile;
+using StepByStepCoding.Application.Utilities;
+using StepByStepCoding.Security.Contracts.Repositories;
+using StepByStepCoding.Security.Contracts.Services;
+using StepByStepCoding.Security.DTOs.Tokens;
 using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Options;
 
-namespace StepByStepCoding.Security.Services
+namespace StepByStepCoding.Security.Services;
+
+public sealed class TokensService(
+    UserManager<ApplicationUser> users,
+    IRefreshTokenRepository refreshTokens,
+    IOptions<JwtOptions> options,
+    IMediator mediator) : ITokensService
 {
-    public sealed class TokensService : ITokensService
+    public async Task<TokensDTO> GenerateAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        private readonly IAccessTokenService accessTokens;
-        private readonly IRefreshTokenService refreshTokens;
-        private readonly IUnitOfWork<ApplicationSecurityDbContext> unitOfWork;
-        private readonly UserManager<ApplicationUser> users;
+        cancellationToken.ThrowIfCancellationRequested();
 
-        public TokensService(
-            IAccessTokenService accessTokens,
-            IRefreshTokenService refreshTokens,
-            IUnitOfWork<ApplicationSecurityDbContext> unitOfWork,
-            UserManager<ApplicationUser> users)
+        var user = await users.FindByIdAsync(userId.ToString())
+            ?? throw new InvalidOperationException("User does not exist.");
+
+        return await IssueTokensAsync(user, cancellationToken);
+    }
+
+    public async Task<TokensDTO> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        const string error = "Invalid or expired refresh token.";
+
+        if (string.IsNullOrWhiteSpace(refreshToken))
+            throw new UnauthenticatedException(error);
+
+        var now = DateTimeOffset.UtcNow;
+        var storedToken = await refreshTokens.GetSingleAsync(
+            token => token.Token == refreshToken && token.ExpiresAt > now, cancellationToken)
+            ?? throw new UnauthenticatedException(error);
+
+        var user = await users.FindByIdAsync(storedToken.UserId.ToString());
+
+        if (user is null || await users.IsLockedOutAsync(user))
+            throw new UnauthenticatedException(error);
+
+        refreshTokens.Remove(storedToken);
+
+        return await IssueTokensAsync(user, cancellationToken);
+    }
+
+    private async Task<TokensDTO> IssueTokensAsync(ApplicationUser user, CancellationToken cancellationToken)
+    {
+        var roles = await users.GetRolesAsync(user);
+        if (roles.Count != 1)
+            throw new UnauthenticatedException("A single account role is required.");
+
+        var role = roles[0];
+        var fileId = await mediator.Send(new EnsureWorkspaceFileCommand { UserId = user.Id }, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var now = DateTimeOffset.UtcNow;
+
+        return new TokensDTO
         {
-            this.accessTokens = accessTokens;
-            this.refreshTokens = refreshTokens;
-            this.unitOfWork = unitOfWork;
-            this.users = users;
-        }
+            AccessToken = CreateAccessToken(user, role, fileId, now),
+            RefreshToken = CreateRefreshToken(user.Id, now)
+        };
+    }
 
-        public async Task<TokensDTO> GenerateAsync(Guid userId, CancellationToken cancellationToken = default)
+    private TokenDTO CreateAccessToken(ApplicationUser user, string role, Guid fileId, DateTimeOffset now)
+    {
+        var jwtOptions = options.Value;
+        var expiresAt = now.AddMinutes(jwtOptions.AccessTokenLifeTime);
+        var userId = user.Id.ToString();
+
+        var claims = new List<Claim>
         {
-            var access = await accessTokens.GenerateAsync(userId);
-            var refresh = await refreshTokens.CreateAsync(userId, cancellationToken);
+            new(JwtRegisteredClaimNames.Sub, userId),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
+            new(ClaimTypes.NameIdentifier, userId),
+            new(ClaimTypes.Name, user.UserName ?? userId),
+            new(ClaimTypes.Email, user.Email ?? ""),
+            new(AccountClaimTypes.FullName, user.FullName),
+            new(AccountClaimTypes.WorkspaceFileId, fileId.ToString()),
+            new(ClaimTypes.Role, role)
+        };
 
-            return new TokensDTO
-            {
-                AccessToken = access.AccessToken,
-                AccessTokenExpiresAt = access.AccessTokenExpiresAt,
-                RefreshToken = refresh.RefreshToken,
-                RefreshTokenExpiresAt = refresh.RefreshTokenExpiresAt
-            };
-        }
+        var credentials = new SigningCredentials(
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
+            SecurityAlgorithms.HmacSha256);
 
-        public Task<Result<TokensDTO>> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
+        var jwt = new JwtSecurityToken(
+            jwtOptions.Issuer,
+            jwtOptions.Audience,
+            claims,
+            now.UtcDateTime,
+            expiresAt.UtcDateTime,
+            credentials);
+
+        return new TokenDTO
         {
-            return unitOfWork.ExecuteInTransaction(async token =>
-            {
-                var userId = await refreshTokens.ConsumeAsync(refreshToken, token);
-                var user = userId.HasValue ? await users.FindByIdAsync(userId.Value.ToString()) : null;
+            Value = new JwtSecurityTokenHandler().WriteToken(jwt),
+            ExpiresAt = expiresAt
+        };
+    }
 
-                if (user is null || await users.IsLockedOutAsync(user))
-                    return Result<TokensDTO>.Failure("Invalid or expired refresh token.", HttpStatusCode.Unauthorized);
+    private TokenDTO CreateRefreshToken(Guid userId, DateTimeOffset now)
+    {
+        var token = new TokenDTO
+        {
+            Value = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)),
+            ExpiresAt = now.AddMinutes(options.Value.RefreshTokenLifeTime)
+        };
 
-                var tokens = await GenerateAsync(user.Id, token);
+        refreshTokens.Add(new RefreshToken(userId, token.Value, now, token.ExpiresAt));
 
-                return Result<TokensDTO>.Success(tokens);
-            }, shouldCommit: result => result.IsSuccess, cancellationToken: cancellationToken);
-        }
+        return token;
     }
 }

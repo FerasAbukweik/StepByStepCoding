@@ -1,22 +1,21 @@
-using StepByStepCoding.Domain.Common;
 using StepByStepCoding.Domain.Enums;
 
-namespace StepByStepCoding.Domain.Entities
+namespace StepByStepCoding.Domain.Entities;
+
+public sealed class WorkspaceFile : CodeFile
 {
-    public sealed class WorkspaceFile : CodeFile
+    public Guid UserId { get; private set; }
+
+    private WorkspaceFile() { }
+
+    public WorkspaceFile(Guid userId)
     {
-        public Guid UserId
-        {
-            get; private set;
-        }
+        var errors = new List<string>();
 
-        private WorkspaceFile()
-        {
-        }
+        if (userId == Guid.Empty)
+            errors.Add("UserId is required.");
 
-        public WorkspaceFile(Guid userId) : base("main.cpp", ProgrammingLanguage.Cpp, "", 0)
-        {
-            UserId = AcademicRules.Reference(userId, nameof(UserId));
-        }
+        Apply(errors, "main.cpp", ProgrammingLanguage.Cpp, "");
+        UserId = userId;
     }
 }

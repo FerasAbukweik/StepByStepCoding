@@ -1,9 +1,14 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.Constants;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Features.Courses.DTOs;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Courses.Queries.GetCoursesList
+namespace StepByStepCoding.Application.Features.Courses.Queries.GetCoursesList;
+
+public sealed class GetCoursesListQuery : PageRequestDTO, IRequest<Pagination<CourseDTO>>, ICacheable
 {
-    public sealed class GetCoursesListQuery() : CacheablePageRequest<PaginatedDTO<CourseListDTO>>(CacheGroups.Courses)
-    {
-    }
+    public string GroupName => CacheGroups.Course.List;
+
+    public string Key() => $"page={Page}:size={PageSize}";
 }

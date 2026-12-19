@@ -3,16 +3,12 @@ import { ExamsService } from './exams-service';
 import { Injectable, inject } from '@angular/core';
 import { ExamQuestionsApiService } from '../api/exam-questions-api-service';
 import { ResourceState } from '../../Utilities/resource-state';
-import { ExamQuestionListDTO } from '../../DTO/examquestions/exam-question-list.dto';
-import { ExamQuestionDetailDTO } from '../../DTO/examquestions/exam-question-detail.dto';
-import { CreateExamQuestionDTO } from '../../DTO/examquestions/create-exam-question.dto';
+import { ExamQuestionDTO } from '../../DTO/examquestions/exam-question.dto';
+import { CreateExamQuestionsDTO } from '../../DTO/examquestions/create-exam-questions.dto';
 import { UpdateExamQuestionDTO } from '../../DTO/examquestions/update-exam-question.dto';
 
 @Injectable({ providedIn: 'root' })
-export class ExamQuestionsService extends ResourceState<
-  ExamQuestionListDTO,
-  ExamQuestionDetailDTO
-> {
+export class ExamQuestionsService extends ResourceState<ExamQuestionDTO> {
   private readonly exams = inject(ExamsService);
   private readonly api = inject(ExamQuestionsApiService);
 
@@ -29,24 +25,23 @@ export class ExamQuestionsService extends ResourceState<
   }
 
   get(id: string) {
-    return this.detail(this.api.get(id));
+    const question = this.find(id);
+    return question ? of(question) : this.detail(this.api.get(id));
   }
 
-  create(request: CreateExamQuestionDTO) {
+  createQuestions(request: CreateExamQuestionsDTO) {
     return this.write(
       this.api
-        .create(request)
+        .createQuestions(request)
         .pipe(switchMap((created) => this.refreshExam(request.examId).pipe(map(() => created)))),
-      'Could not create this question.',
+      'Could not add the questions.',
     );
   }
 
   update(id: string, request: UpdateExamQuestionDTO) {
     return this.write(
-      this.parentId(id).pipe(
-        switchMap((examId) =>
-          this.api.update(id, request).pipe(switchMap(() => this.refreshExam(examId))),
-        ),
+      this.api.update(id, request).pipe(
+        switchMap(() => this.refreshExam(request.examId)),
         map(() => undefined),
       ),
       'Could not update this question.',
@@ -64,9 +59,9 @@ export class ExamQuestionsService extends ResourceState<
       'Could not delete this question.',
     );
   }
+
   private parentId(id: string) {
-    const question = this.find(id);
-    return question ? of(question.examId) : this.get(id).pipe(map((item) => item.examId));
+    return this.get(id).pipe(map((question) => question.examId));
   }
 
   private refreshExam(examId: string) {

@@ -1,4 +1,5 @@
-namespace StepByStepCoding.Application.Models
-{
-    public sealed record AcademicReadScope(Guid UserId, bool IsAdmin, bool IsInstructor, bool IsStudent, DateTimeOffset Now);
-}
+using StepByStepCoding.Application.Enums;
+
+namespace StepByStepCoding.Application.Models;
+
+public sealed record AcademicReadScope(Guid UserId, UserRole Role, Guid WorkspaceFileId);

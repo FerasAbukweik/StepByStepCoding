@@ -67,13 +67,27 @@ describe('memoryCacheInterceptor', () => {
     requests.expectOne('/api/auth/me').flush({ id: 'user' });
   });
 
-  it('invalidates saved file reads after a successful POST', () => {
-    http.get('/api/files/file').subscribe();
-    requests.expectOne('/api/files/file').flush({ savedRevision: 0 });
-    http.post('/api/files/file/run', { code: 'draft', stdin: '' }).subscribe();
-    requests.expectOne('/api/files/file/run').flush({ run: { stdout: '42' } });
-    http.get('/api/files/file').subscribe();
-    requests.expectOne('/api/files/file').flush({ savedRevision: 0 });
+  it('always rechecks the latest file revision when opening the editor', () => {
+    const revisions: number[] = [];
+    for (const savedRevision of [1, 2]) {
+      http.get<{ savedRevision: number }>('/api/files/file').subscribe((file) => {
+        revisions.push(file.savedRevision);
+      });
+      requests.expectOne('/api/files/file').flush({ savedRevision });
+    }
+
+    expect(revisions).toEqual([1, 2]);
+  });
+
+  it('keeps file lists cached when executing a draft', () => {
+    http.get('/api/files?page=1').subscribe();
+    requests.expectOne('/api/files?page=1').flush({ items: [], totalCount: 0 });
+    http
+      .post('/api/files/run', { language: 3, fileName: 'main.py', code: 'print(42)', stdin: '' })
+      .subscribe();
+    requests.expectOne('/api/files/run').flush({ run: { stdout: '42' } });
+    http.get('/api/files?page=1').subscribe();
+    requests.expectNone('/api/files?page=1');
   });
 
   it('invalidates cached reads after a successful mutation', () => {

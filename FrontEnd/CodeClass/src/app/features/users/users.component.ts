@@ -17,7 +17,8 @@ export class UsersComponent {
   protected readonly service = inject(UsersService);
   protected readonly auth = inject(AuthService);
   protected readonly created = signal('');
-  protected readonly roleError = signal(false);
+  protected readonly instructorRole = 2;
+  protected readonly studentRole = 3;
   private readonly toast = inject(ToastService);
   private readonly destroy = inject(DestroyRef);
   private readonly formBuilder = inject(FormBuilder).nonNullable;
@@ -25,27 +26,23 @@ export class UsersComponent {
   protected readonly form = this.formBuilder.group({
     fullName: ['', [Validators.required, Validators.maxLength(250)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(256)]],
+    studentId: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(256)]],
     password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
-    instructor: false,
-    student: true,
+    role: this.studentRole,
   });
 
   save(): void {
     this.form.markAllAsTouched();
     const value = this.form.getRawValue();
-    const roles = [
-      ...(this.auth.hasRole('Admin') && value.instructor ? [2] : []),
-      ...(value.student ? [3] : []),
-    ];
-    this.roleError.set(!roles.length);
-    if (this.form.invalid || !roles.length || this.service.saving() || !value.fullName.trim())
-      return;
+    if (this.form.invalid || this.service.saving() || !value.fullName.trim()) return;
+
     this.service
       .create({
         fullName: value.fullName.trim(),
         email: value.email.trim(),
+        studentId: value.studentId.trim(),
         password: value.password,
-        roles,
+        role: value.role,
       })
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe(() => {
@@ -54,9 +51,9 @@ export class UsersComponent {
         this.form.reset({
           fullName: '',
           email: '',
+          studentId: '',
           password: '',
-          instructor: false,
-          student: true,
+          role: this.studentRole,
         });
       });
   }

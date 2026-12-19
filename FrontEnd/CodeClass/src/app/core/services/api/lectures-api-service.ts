@@ -1,9 +1,9 @@
+import { VersionDTO } from '../../DTO/common/version.dto';
 import { UpdateLectureDTO } from '../../DTO/lectures/update-lecture.dto';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Urls } from '../../constants/urls';
-import { LectureListDTO } from '../../DTO/lectures/lecture-list.dto';
-import { LectureDetailDTO } from '../../DTO/lectures/lecture-detail.dto';
+import { LectureDTO } from '../../DTO/lectures/lecture.dto';
 import { PageDTO } from '../../DTO/common/page.dto';
 import { CreateLectureDTO } from '../../DTO/lectures/create-lecture.dto';
 import { CreatedDTO } from '../../DTO/common/created.dto';
@@ -19,11 +19,11 @@ export class LecturesApiService {
       if (value !== undefined) params[key] = value;
     }
 
-    return this.http.get<PageDTO<LectureListDTO>>(this.url, { params });
+    return this.http.get<PageDTO<LectureDTO>>(this.url, { params });
   }
 
   get(id: string) {
-    return this.http.get<LectureDetailDTO>(`${this.url}/${id}`);
+    return this.http.get<LectureDTO>(`${this.url}/${id}`);
   }
 
   create(request: CreateLectureDTO) {
@@ -31,14 +31,14 @@ export class LecturesApiService {
   }
 
   start(id: string, version: string) {
-    return this.http.post<void>(`${this.url}/${id}/start`, { version });
+    return this.http.post<void>(`${this.url}/${id}/start`, { version } satisfies VersionDTO);
   }
 
   end(id: string, version: string) {
-    return this.http.post<void>(`${this.url}/${id}/end`, { version });
+    return this.http.post<void>(`${this.url}/${id}/end`, { version } satisfies VersionDTO);
   }
   update(id: string, request: UpdateLectureDTO) {
-    return this.http.put<void>(`${this.url}/${id}`, request);
+    return this.http.patch<void>(`${this.url}/${id}`, request);
   }
 
   remove(id: string, version: string) {

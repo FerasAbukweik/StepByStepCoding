@@ -1,37 +1,17 @@
-using StepByStepCoding.Domain.Enums;
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.Features.Exams.DTOs;
 using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Exams.Queries.GetExamDetail
+namespace StepByStepCoding.Application.Features.Exams.Queries.GetExamDetail;
+
+public sealed class GetExamDetailQueryHandler(IAcademicAccess access, IExamRepository examRepository)
+    : IHandler<GetExamDetailQuery, ExamDTO>
 {
-    public sealed class GetExamDetailQueryHandler : IRequestHandler<GetExamDetailQuery, ExamDetailDTO>
+    public async Task<ExamDTO> Handle(GetExamDetailQuery request, CancellationToken cancellationToken)
     {
-        private readonly IAcademicAccess access;
-        private readonly IExamRepository examRepository;
-
-        public GetExamDetailQueryHandler(IAcademicAccess access,
-            IExamRepository examRepository)
-        {
-            this.access = access;
-            this.examRepository = examRepository;
-        }
-
-        public async Task<ExamDetailDTO> Handle(GetExamDetailQuery request, CancellationToken cancellationToken)
-        {
-            var userId = access.CurrentScope().UserId;
-
-            var entity = await examRepository.GetById(request.Id,
-                [
-                    entity => entity.Section!.Enrollments
-                        .Where(enrollment => enrollment.StudentId == userId && enrollment.Status == EnrollmentStatus.Active)
-                ], cancellationToken)
-                ?? throw new NotFoundException("Exam was not found.");
-            access.ReadExam(entity);
-
-            return entity.ToDTO();
-        }
+        return await examRepository.GetDetailAsync(request.Id, access.CurrentScope(), cancellationToken)
+            ?? throw new NotFoundException("Exam was not found.");
     }
 }

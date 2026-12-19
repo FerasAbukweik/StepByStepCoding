@@ -1,14 +1,13 @@
 using FluentValidation;
+using StepByStepCoding.Application.DTOs;
 
-namespace StepByStepCoding.Application.Features.Lectures.Queries.GetLecturesList
+namespace StepByStepCoding.Application.Features.Lectures.Queries.GetLecturesList;
+
+public sealed class GetLecturesListQueryValidator : AbstractValidator<GetLecturesListQuery>
 {
-    public sealed class GetLecturesListQueryValidator : AbstractValidator<GetLecturesListQuery>
+    public GetLecturesListQueryValidator()
     {
-        public GetLecturesListQueryValidator()
-        {
-            RuleFor(request => request.Page).InclusiveBetween(1, int.MaxValue / 100);
-            RuleFor(request => request.RecordsPerPage).InclusiveBetween(1, 100);
-            RuleFor(request => request.SectionId).Must(id => !id.HasValue || id.Value != Guid.Empty);
-        }
+        Include(new PageRequestValidator());
+        RuleFor(request => request.SectionId).Must(id => !id.HasValue || id.Value != Guid.Empty);
     }
 }

@@ -1,15 +1,22 @@
-using StepByStepCoding.Application.Models.Pagination;
-using StepByStepCoding.Domain.Entities;
+using System.Linq.Expressions;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Features.ExamQuestions.DTOs;
 using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Domain.Entities;
 
-namespace StepByStepCoding.Application.Contracts.Repositories
+namespace StepByStepCoding.Application.Contracts.Repositories;
+
+public interface IExamQuestionRepository : IRepository<ExamQuestion>
 {
-    public interface IExamQuestionRepository : IRepository<ExamQuestion>
-    {
-        Task<PaginatedDTO<ExamQuestion>> GetPage(AcademicReadScope scope, Guid? parentId, int page, int recordsPerPage, CancellationToken cancellationToken = default);
+    Task<ExamQuestion?> GetForManagementAsync(
+        Guid id,
+        AcademicReadScope scope,
+        bool tracking,
+        Expression<Func<ExamQuestion, object?>>?[]? include = null,
+        CancellationToken ct = default);
 
-        Task<int> Count(AcademicReadScope scope, Guid? parentId, CancellationToken cancellationToken = default);
+    Task<ExamQuestionDTO?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
 
-        Task<bool> HasDependents(Guid id, CancellationToken cancellationToken = default);
-    }
+    Task<Pagination<ExamQuestionDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default);
 }

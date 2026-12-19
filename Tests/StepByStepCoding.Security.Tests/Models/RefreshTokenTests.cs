@@ -8,6 +8,8 @@ namespace StepByStepCoding.Security.Tests.Models
         {
         }
 
+        private static readonly string ValidToken = Convert.ToBase64String(new byte[64]);
+
         #region Constructor
 
         [Fact]
@@ -20,7 +22,7 @@ namespace StepByStepCoding.Security.Tests.Models
             WriteOutput("Arranged input", (nameof(now), now), (nameof(userId), userId));
 
             // Act
-            var token = new RefreshToken(userId, new string('A', 64), now, now.AddMinutes(10));
+            var token = new RefreshToken(userId, ValidToken, now, now.AddMinutes(10));
 
             WriteOutput(
                 "Act result",
@@ -46,7 +48,7 @@ namespace StepByStepCoding.Security.Tests.Models
             WriteOutput("Arranged input", (nameof(now), now));
 
             // Act
-            var operationException1 = Record.Exception(() => new RefreshToken(Guid.Empty, new string('A', 64), now, now.AddMinutes(10)));
+            var operationException1 = Record.Exception(() => new RefreshToken(Guid.Empty, ValidToken, now, now.AddMinutes(10)));
 
             WriteOutput("Act result", (nameof(operationException1), operationException1));
 
@@ -58,17 +60,15 @@ namespace StepByStepCoding.Security.Tests.Models
         [InlineData(null)]
         [InlineData("")]
         [InlineData(" ")]
-        [InlineData("invalid")]
-        [InlineData("ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ")]
-        public void Constructor_WithInvalidHash_Throws(string? hash)
+        public void Constructor_WithInvalidToken_Throws(string? value)
         {
             // Arrange
             var now = Fixture.Create<DateTimeOffset>();
 
-            WriteOutput("Arranged input", (nameof(hash), hash), (nameof(now), now));
+            WriteOutput("Arranged input", (nameof(value), value), (nameof(now), now));
 
             // Act
-            var operationException1 = Record.Exception(() => new RefreshToken(Fixture.Create<Guid>(), hash!, now, now.AddMinutes(10)));
+            var operationException1 = Record.Exception(() => new RefreshToken(Fixture.Create<Guid>(), value!, now, now.AddMinutes(10)));
 
             WriteOutput("Act result", (nameof(operationException1), operationException1));
 
@@ -87,12 +87,30 @@ namespace StepByStepCoding.Security.Tests.Models
             WriteOutput("Arranged input", (nameof(minutes), minutes), (nameof(now), now));
 
             // Act
-            var operationException1 = Record.Exception(() => new RefreshToken(Fixture.Create<Guid>(), new string('A', 64), now, now.AddMinutes(minutes)));
+            var operationException1 = Record.Exception(() => new RefreshToken(Fixture.Create<Guid>(), ValidToken, now, now.AddMinutes(minutes)));
 
             WriteOutput("Act result", (nameof(operationException1), operationException1));
 
             // Assert
             operationException1.Should().BeOfType<ArgumentException>();
+        }
+
+        [Fact]
+        public void Constructor_WithMultipleInvalidFields_ReportsAllErrors()
+        {
+            // Arrange
+            var now = Fixture.Create<DateTimeOffset>();
+
+            WriteOutput("Arranged input", ("userId", Guid.Empty), ("token", ""), ("createdAt", now), ("expiresAt", now));
+
+            // Act
+            var error = Record.Exception(() => new RefreshToken(Guid.Empty, "", now, now));
+
+            WriteOutput("Act result", (nameof(error), error));
+
+            // Assert
+            error.Should().BeOfType<ArgumentException>().Which.Message.Should().Be(
+                "A user is required. A valid refresh token is required. Expiration must follow creation.");
         }
 
         #endregion

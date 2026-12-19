@@ -1,93 +1,93 @@
-using StepByStepCoding.Application.Models.Pagination;
 using Microsoft.AspNetCore.Authorization;
-using StepByStepCoding.Application.Enums;
 using Microsoft.AspNetCore.Mvc;
-using StepByStepCoding.Application.Utilities;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Enums;
+using StepByStepCoding.Application.Features.Sections.Commands.CreateSection;
+using StepByStepCoding.Application.Features.Sections.Commands.DeleteSection;
+using StepByStepCoding.Application.Features.Sections.Commands.UpdateSection;
+using StepByStepCoding.Application.Features.Sections.DTOs;
 using StepByStepCoding.Application.Features.Sections.Queries.GetSectionDetail;
 using StepByStepCoding.Application.Features.Sections.Queries.GetSectionsList;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
 using StepByStepCoding.DTOs.Sections;
-using StepByStepCoding.Application.Features.Sections.Commands.CreateSection;
-using StepByStepCoding.Application.Features.Sections.Commands.UpdateSection;
-using StepByStepCoding.Application.Features.Sections.Commands.DeleteSection;
+using StepByStepCoding.Filters;
 
-namespace StepByStepCoding.Controllers
+namespace StepByStepCoding.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/sections")]
+public sealed class SectionsController(IMediator mediator) : ControllerBase
 {
-    [ApiController]
-    [Authorize]
-    [Route("api/sections")]
-    public sealed class SectionsController : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<Pagination<SectionDTO>>> GetList(
+        [FromQuery] PageRequestDTO pagination,
+        [FromQuery(Name = "RecordsPerPage")] int? recordsPerPage,
+        [FromQuery] Guid? courseId,
+        CancellationToken cancellationToken)
     {
-        private readonly IMediator mediator;
-
-        public SectionsController(IMediator mediator)
+        var result = await mediator.Send(new GetSectionsListQuery
         {
-            this.mediator = mediator;
-        }
+            Page = pagination.Page,
+            PageSize = recordsPerPage ?? pagination.PageSize,
+            CourseId = courseId
+        }, cancellationToken);
 
-        [HttpGet]
-        public async Task<ActionResult<PaginatedDTO<SectionListDTO>>> GetList(
-            [FromQuery] GetSectionsListQuery query, CancellationToken cancellationToken)
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<SectionDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        return Ok(await mediator.Send(new GetSectionDetailQuery
         {
-            var result = await mediator.Send(query, cancellationToken);
+            Id = id
+        }, cancellationToken));
+    }
 
-            return Ok(result);
-        }
-
-        [HttpGet("{id:guid}")]
-        public async Task<ActionResult<SectionDetailDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    [Authorize(Roles = nameof(UserRole.Admin))]
+    [ApplicationTransactional]
+    [HttpPost]
+    public async Task<IActionResult> CreateSection([FromBody] CreateSectionDTO request, CancellationToken cancellationToken)
+    {
+        var id = await mediator.Send(new CreateSectionCommand
         {
-            return Ok(await mediator.Send(new GetSectionDetailQuery
-            {
-                Id = id
-            }, cancellationToken));
-        }
+            CourseId = request.CourseId,
+            InstructorId = request.InstructorId,
+            Name = request.Name
+        }, cancellationToken);
 
-        [Authorize(Roles = nameof(UserRole.Admin))]
-        [HttpPost]
-        public async Task<IActionResult> CreateSection(CreateSectionDTO request, CancellationToken cancellationToken)
+        return CreatedAtAction(nameof(GetById), new { id }, new { id });
+    }
+
+    [Authorize(Roles = nameof(UserRole.Admin))]
+    [ApplicationTransactional]
+    [HttpPatch("{id:guid}")]
+    public async Task<IActionResult> UpdateSection(Guid id, [FromBody] UpdateSectionDTO request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new UpdateSectionCommand
         {
-            var id = await mediator.Send(new CreateSectionCommand
-            {
-                CourseId = request.CourseId,
-                InstructorId = request.InstructorId,
-                Name = request.Name
-            }, cancellationToken);
+            Id = id,
+            Version = request.Version,
+            InstructorId = request.InstructorId,
+            Name = request.Name
+        }, cancellationToken);
 
-            return CreatedAtAction(nameof(GetById), new
-            {
-                id
-            }, new
-            {
-                id
-            });
-        }
+        return NoContent();
+    }
 
-        [Authorize(Roles = nameof(UserRole.Admin))]
-        [HttpPut("{id:guid}")]
-        public async Task<IActionResult> UpdateSection(Guid id, UpdateSectionDTO request, CancellationToken cancellationToken)
+    [Authorize(Roles = nameof(UserRole.Admin))]
+    [ApplicationTransactional]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteSection(Guid id, [FromQuery] Guid version, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new DeleteSectionCommand
         {
-            await mediator.Send(new UpdateSectionCommand
-            {
-                Id = id,
-                Version = request.Version,
-                InstructorId = request.InstructorId,
-                Name = request.Name
-            }, cancellationToken);
+            Id = id,
+            Version = version
+        }, cancellationToken);
 
-            return NoContent();
-        }
-
-        [Authorize(Roles = nameof(UserRole.Admin))]
-        [HttpDelete("{id:guid}")]
-        public async Task<IActionResult> DeleteSection(Guid id, [FromQuery] Guid version, CancellationToken cancellationToken)
-        {
-            await mediator.Send(new DeleteSectionCommand
-            {
-                Id = id,
-                Version = version
-            }, cancellationToken);
-
-            return NoContent();
-        }
+        return NoContent();
     }
 }

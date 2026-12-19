@@ -1,63 +1,136 @@
-using StepByStepCoding.Application.Features.Courses.Queries.GetCoursesList;
+using StepByStepCoding.Application.Constants;
+using StepByStepCoding.Application.Features.Courses.Commands.UpdateCourse;
+using StepByStepCoding.Application.Features.ExamQuestions.Commands.UpdateExamQuestion;
+using StepByStepCoding.Application.Features.Exams.Queries.GetExamsList;
+using StepByStepCoding.Application.Features.Files.Commands.CreateLectureFile;
+using StepByStepCoding.Application.Features.Files.Commands.DeleteLectureFile;
+using StepByStepCoding.Application.Features.Files.Commands.SaveChanges;
+using StepByStepCoding.Application.Features.Lectures.Commands.CreateLecture;
+using StepByStepCoding.Application.Features.Lectures.Commands.UpdateLecture;
 using StepByStepCoding.Application.Features.Files.Commands.UpdateLectureFile;
 using StepByStepCoding.Application.Features.Files.Queries.GetFileDetail;
-using StepByStepCoding.Application.Utilities.Caching;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Security.Tests.Application.Utilities
+namespace StepByStepCoding.Security.Tests.Application.Utilities;
+
+public sealed class CacheKeyTests(ITestOutputHelper output) : TestBase(output)
 {
-    public sealed class CacheKeyTests : TestBase
+    #region Academic queries
+
+    [Fact]
+    public void ExamPages_SeparateSectionsPageNumbersAndPageSizes()
     {
-        public CacheKeyTests(ITestOutputHelper output) : base(output) { }
+        // Arrange
+        var section = Fixture.Create<Guid>();
+        ICacheable[] requests =
+        [
+            new GetExamsListQuery { SectionId = section, Page = 1, PageSize = 20 },
+            new GetExamsListQuery { SectionId = section, Page = 2, PageSize = 20 },
+            new GetExamsListQuery { SectionId = section, Page = 1, PageSize = 10 },
+            new GetExamsListQuery { SectionId = Fixture.Create<Guid>(), Page = 1, PageSize = 20 }
+        ];
 
-        #region Shared file keys
+        WriteOutput("Arranged input", (nameof(section), section));
 
-        [Fact]
-        public void Key_FileQueryAndUpdate_UseSameFileId()
-        {
-            // Arrange
-            var id = Fixture.Create<Guid>();
-            var query = Fixture.Build<GetFileDetailQuery>().With(request => request.Id, id).Create();
-            var command = Fixture.Build<UpdateLectureFileCommand>().With(request => request.Id, id).Create();
+        // Act
+        var keys = requests.Select(request => request.FullKey).ToArray();
 
-            WriteOutput("Arranged input", (nameof(query), query), (nameof(command), command));
+        WriteOutput("Act result", (nameof(keys), keys));
 
-            // Act
-            var queryKey = query.Key();
-            var updateKey = command.Key();
-
-            WriteOutput("Act result", (nameof(queryKey), queryKey), (nameof(updateKey), updateKey));
-
-            // Assert
-            queryKey.Should().Be($"{CacheGroups.File}:{id:D}");
-            updateKey.Should().Be(queryKey);
-        }
-
-        #endregion
-
-        #region Serialized request keys
-
-        [Fact]
-        public void Key_DifferentPages_HaveDifferentKeysWithSamePrefix()
-        {
-            // Arrange
-            var first = new GetCoursesListQuery { Page = 1, RecordsPerPage = 10 };
-            var second = new GetCoursesListQuery { Page = 2, RecordsPerPage = 10 };
-
-            WriteOutput("Arranged input", (nameof(first), first), (nameof(second), second));
-
-            // Act
-            var firstKey = first.Key();
-            var secondKey = second.Key();
-
-            WriteOutput("Act result", (nameof(firstKey), firstKey), (nameof(secondKey), secondKey));
-
-            // Assert
-            firstKey.Should().NotBe(secondKey);
-            firstKey.Should().StartWith(first.Prefix + ":");
-            secondKey.Should().StartWith(first.Prefix + ":");
-            firstKey.Should().NotContain("\"Prefix\"").And.NotContain("\"Key\"");
-        }
-
-        #endregion
+        // Assert
+        keys.Should().OnlyHaveUniqueItems();
+        keys.Should().OnlyContain(key => key.StartsWith(CacheGroups.Exam.List + ":"));
     }
+
+    [Fact]
+    public void RelatedChanges_InvalidateParentVersionsAndProjectedNames()
+    {
+        // Arrange
+        var question = Fixture.Create<UpdateExamQuestionCommand>();
+        var course = Fixture.Create<UpdateCourseCommand>();
+
+        WriteOutput("Arranged input", (nameof(question), question), (nameof(course), course));
+
+        // Act
+        var examGroups = question.Groups.ToArray();
+        var courseGroups = course.Groups.ToArray();
+
+        WriteOutput("Act result", (nameof(examGroups), examGroups), (nameof(courseGroups), courseGroups));
+
+        // Assert
+        examGroups.Should().BeEquivalentTo(CacheGroups.Exam.ItemAndLists(question.ExamId));
+        courseGroups.Should().Contain(CacheGroups.Section.All);
+        courseGroups.Should().Contain(CacheGroups.Course.ItemAndLists(course.Id));
+    }
+
+    #endregion
+
+    #region File groups
+
+    [Fact]
+    public void ItemAndLists_IsolatesResourcesWithTheSameId()
+    {
+        // Arrange
+        var id = Fixture.Create<Guid>();
+        var exams = new CacheGroup("exam");
+        WriteOutput("Arranged input", (nameof(id), id));
+
+        // Act
+        var groups = exams.ItemAndLists(id).ToArray();
+        WriteOutput("Act result", (nameof(groups), groups));
+
+        // Assert
+        groups.Should().Equal($"exam:{id}", "exam:list");
+        groups.Should().NotIntersectWith(CacheGroups.File.ItemAndLists(id));
+    }
+
+    [Fact]
+    public void FileChanges_TargetTheFileAndAllListPages()
+    {
+        // Arrange
+        var id = Fixture.Create<Guid>();
+        ICacheable query = new GetFileDetailQuery { Id = id };
+        ICacheable other = new GetFileDetailQuery { Id = Fixture.Create<Guid>() };
+        IInvalidateCache[] commands =
+        [
+            Fixture.Build<UpdateLectureFileCommand>().With(item => item.Id, id).Create(),
+            Fixture.Build<DeleteLectureFileCommand>().With(item => item.Id, id).Create(),
+            Fixture.Build<SaveChangesCommand>().With(item => item.FileId, id).Create(),
+            Fixture.Build<UpdateLectureCommand>().With(item => item.FileId, id).Create()
+        ];
+        WriteOutput("Arranged input", (nameof(id), id));
+
+        // Act
+        var prefixes = commands.Select(command => command.Groups.Select(group => group + ":").ToArray()).ToArray();
+        WriteOutput("Act result", (nameof(prefixes), prefixes));
+
+        // Assert
+        query.FullKey.Should().Be($"file:{id}:content");
+        foreach (var groups in prefixes)
+        {
+            groups.Should().Contain([$"file:{id}:", "file:list:"]);
+            groups.Should().Contain(prefix => query.FullKey.StartsWith(prefix));
+            groups.Should().NotContain(prefix => other.FullKey.StartsWith(prefix));
+        }
+    }
+
+    [Fact]
+    public void FileCreation_InvalidatesLectureAndLists()
+    {
+        // Arrange
+        var create = Fixture.Create<CreateLectureFileCommand>();
+        var lecture = Fixture.Create<CreateLectureCommand>();
+        WriteOutput("Arranged input", (nameof(create), create), (nameof(lecture), lecture));
+
+        // Act
+        var groups = create.Groups.ToArray();
+        var lectureGroups = lecture.Groups.ToArray();
+        WriteOutput("Act result", (nameof(groups), groups), (nameof(lectureGroups), lectureGroups));
+
+        // Assert
+        groups.Should().BeEquivalentTo(CacheGroups.File.List, CacheGroups.Lecture.Item(create.LectureId), CacheGroups.Lecture.List);
+        lectureGroups.Should().BeEquivalentTo(CacheGroups.Lecture.List, CacheGroups.File.List);
+    }
+
+    #endregion
 }

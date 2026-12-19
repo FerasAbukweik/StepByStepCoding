@@ -1,70 +1,42 @@
-using StepByStepCoding.Application.Contracts.Realtime;
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Contracts.Persistence;
-using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Contracts.Services.Api;
+using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Application.Features.Common;
 using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Domain.Entities;
 using StepByStepCoding.Domain.Enums;
-using StepByStepCoding.Domain.Common;
 
-namespace StepByStepCoding.Application.Features.Files.Commands.DeleteLectureFile
+namespace StepByStepCoding.Application.Features.Files.Commands.DeleteLectureFile;
+
+public sealed class DeleteLectureFileCommandHandler(
+    ILectureFileRepository repository,
+    IAcademicAccess access,
+    ISignalRService signalR,
+    CommitActions actions)
+    : IHandler<DeleteLectureFileCommand>
 {
-    public sealed class DeleteLectureFileCommandHandler : IRequestHandler<DeleteLectureFileCommand>
+    public async Task Handle(DeleteLectureFileCommand request, CancellationToken cancellationToken)
     {
-        private readonly ILectureFileRepository repository;
-        private readonly IUnitOfWork unitOfWork;
-        private readonly ISignalRService signalR;
-        private readonly IAcademicAccess access;
-        private readonly ILectureRepository lectures;
+        var entity = await repository.GetForManagementAsync(
+            request.Id, access.CurrentScope(), tracking: false,
+            include: [file => file.Lecture], ct: cancellationToken)
+            ?? throw new NotFoundException("Lecture file was not found.");
 
-        public DeleteLectureFileCommandHandler(
-            ILectureFileRepository repository,
-            IUnitOfWork unitOfWork,
-            IAcademicAccess access,
-            ILectureRepository lectures,
-            ISignalRService signalR)
-        {
-            this.repository = repository;
-            this.unitOfWork = unitOfWork;
-            this.signalR = signalR;
-            this.access = access;
-            this.lectures = lectures;
-        }
+        var lecture = entity.Lecture!;
 
-        public async Task Handle(DeleteLectureFileCommand request, CancellationToken cancellationToken)
-        {
-            var userId = access.CurrentScope().UserId;
+        if (lecture.Status == LectureStatus.Ended)
+            throw new ConflictException("Ended lecture files are read-only.");
 
-            var entity = await repository.GetWithEnrollment(request.Id, userId, cancellationToken)
-                ?? throw new NotFoundException("Lecture file was not found.");
-            access.ManageFile(entity);
-            var lecture = entity.Lecture!;
-            if (lecture.Status == LectureStatus.Live)
-                throw new ConflictException("The code file cannot be deleted during a live lecture.");
+        if (lecture.Status == LectureStatus.Live)
+            throw new ConflictException("The code file cannot be deleted during a live lecture.");
 
-            lecture.RegisterFileChange();
-            CommandChecks.Version(entity, request.Version);
+        CommandChecks.Version(entity, request.Version);
 
-            if (await repository.HasDependents(entity.Id, cancellationToken))
-                throw new ConflictException("Remove related records before deleting this record.");
+        // Remove attaches the graph, so EF captures the parent's original version before it changes.
+        repository.Remove(entity);
+        lecture.RegisterFileChange();
+        request.LectureId = lecture.Id;
 
-            try
-            {
-                await lectures.Update(lecture);
-                await repository.Delete(entity);
-                await unitOfWork.Commit(cancellationToken);
-            }
-            catch
-            {
-                await unitOfWork.Rollback(CancellationToken.None);
-                throw;
-            }
-
-            await signalR.FileDeleted(entity.LectureId, entity.Id);
-
-        }
+        actions.Enqueue(() => signalR.FileDeleted(entity.LectureId, entity.Id));
     }
 }

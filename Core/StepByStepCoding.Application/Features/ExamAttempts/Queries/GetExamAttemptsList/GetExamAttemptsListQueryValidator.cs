@@ -1,14 +1,13 @@
 using FluentValidation;
+using StepByStepCoding.Application.DTOs;
 
-namespace StepByStepCoding.Application.Features.ExamAttempts.Queries.GetExamAttemptsList
+namespace StepByStepCoding.Application.Features.ExamAttempts.Queries.GetExamAttemptsList;
+
+public sealed class GetExamAttemptsListQueryValidator : AbstractValidator<GetExamAttemptsListQuery>
 {
-    public sealed class GetExamAttemptsListQueryValidator : AbstractValidator<GetExamAttemptsListQuery>
+    public GetExamAttemptsListQueryValidator()
     {
-        public GetExamAttemptsListQueryValidator()
-        {
-            RuleFor(request => request.Page).InclusiveBetween(1, int.MaxValue / 100);
-            RuleFor(request => request.RecordsPerPage).InclusiveBetween(1, 100);
-            RuleFor(request => request.ExamId).Must(id => !id.HasValue || id.Value != Guid.Empty);
-        }
+        Include(new PageRequestValidator());
+        RuleFor(request => request.ExamId).Must(id => !id.HasValue || id.Value != Guid.Empty);
     }
 }

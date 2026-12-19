@@ -1,11 +1,11 @@
+import { UpdateEnrollmentDTO } from '../../DTO/enrollments/update-enrollment.dto';
 import { Injectable, inject } from '@angular/core';
 import { EnrollmentsApiService } from '../api/enrollments-api-service';
 import { ResourceState } from '../../Utilities/resource-state';
-import { EnrollmentListDTO } from '../../DTO/enrollments/enrollment-list.dto';
-import { EnrollmentDetailDTO } from '../../DTO/enrollments/enrollment-detail.dto';
+import { EnrollmentDTO } from '../../DTO/enrollments/enrollment.dto';
 
 @Injectable({ providedIn: 'root' })
-export class EnrollmentsService extends ResourceState<EnrollmentListDTO, EnrollmentDetailDTO> {
+export class EnrollmentsService extends ResourceState<EnrollmentDTO> {
   private readonly api = inject(EnrollmentsApiService);
 
   list(sectionId: string, page = 1) {
@@ -22,8 +22,8 @@ export class EnrollmentsService extends ResourceState<EnrollmentListDTO, Enrollm
     return this.write(this.api.create(sectionId, studentId), 'Could not enroll this student.');
   }
 
-  update(id: string, version: string, active: boolean) {
-    return this.write(this.api.update(id, version, active), 'Could not update this enrollment.');
+  update(id: string, request: UpdateEnrollmentDTO) {
+    return this.write(this.api.update(id, request), 'Could not update this enrollment.');
   }
 
   remove(id: string, version: string) {

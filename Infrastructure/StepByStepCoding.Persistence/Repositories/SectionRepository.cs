@@ -1,45 +1,55 @@
-using StepByStepCoding.Application.Models.Pagination;
-using StepByStepCoding.EntityFrameworkCore.Repositories;
 using Microsoft.EntityFrameworkCore;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.DTOs;
 using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
-using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Infrastructure.ExtensionMethods;
+using StepByStepCoding.Infrastructure.Repositories;
+using StepByStepCoding.Persistence.ExtensionMethods;
 
-namespace StepByStepCoding.Persistence.Repositories
+namespace StepByStepCoding.Persistence.Repositories;
+
+public sealed class SectionRepository(ApplicationDbContext context) : Repository<Section>(context), ISectionRepository
 {
-    public sealed class SectionRepository : Repository<Section, ApplicationDbContext>, ISectionRepository
+    public Task<bool> CanReadAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
+        => Visible(scope).AnyAsync(section => section.Id == id, ct);
+
+    public Task<bool> CanManageAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
+        => context.Sections.VisibleTo(scope, forManagement: true).AnyAsync(section => section.Id == id, ct);
+
+    public Task<SectionResult?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
+        => Project(Visible(scope)).SingleOrDefaultAsync(entity => entity.Id == id, ct);
+
+    public Task<Pagination<SectionResult>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
     {
-        public SectionRepository(ApplicationDbContext context) : base(context) { }
+        return Project(Visible(scope, parentId))
+            .OrderBy(entity => entity.Name)
+            .ThenBy(entity => entity.Id)
+            .ToPaginationAsync(page, cancellationToken);
+    }
 
-        public Task<PaginatedDTO<Section>> GetPage(AcademicReadScope scope, Guid? parentId, int page,
-            int recordsPerPage, CancellationToken cancellationToken = default)
-        {
-            return GetPageWithCount(Visible(scope, parentId).Include(entity => entity.Course).OrderBy(entity => entity.Name).ThenBy(entity => entity.Id),
-                page, recordsPerPage, cancellationToken);
-        }
+    private static IQueryable<SectionResult> Project(IQueryable<Section> query)
+    {
+        return query
+            .Select(entity => new SectionResult
+            {
+                Id = entity.Id,
+                Version = entity.Version,
+                CourseId = entity.CourseId,
+                InstructorId = entity.InstructorId,
+                Name = entity.Name,
+                CourseName = entity.Course!.Name
+            });
+    }
 
-        public async Task<bool> HasDependents(Guid id, CancellationToken cancellationToken = default)
-        {
-            return await context.Enrollments.AnyAsync(entity => entity.SectionId == id, cancellationToken)
-                || await context.Lectures.AnyAsync(entity => entity.SectionId == id, cancellationToken)
-                || await context.Exams.AnyAsync(entity => entity.SectionId == id, cancellationToken);
-        }
+    private IQueryable<Section> Visible(AcademicReadScope scope, Guid? parentId = null)
+    {
+        var query = context.Sections.AsNoTracking().VisibleTo(scope);
 
-        private IQueryable<Section> Visible(AcademicReadScope scope, Guid? parentId)
-        {
-            var query = context.Sections.AsNoTracking()
-                .Where(entity => (scope.IsAdmin
-                    || (scope.IsInstructor
-                    && entity.InstructorId == scope.UserId)
-                    || (scope.IsStudent
-                    && entity.Enrollments.Any(e => e.StudentId == scope.UserId
-                    && e.Status == EnrollmentStatus.Active))));
+        if (parentId.HasValue)
+            query = query.Where(entity => entity.CourseId == parentId.Value);
 
-            if (parentId.HasValue)
-                query = query.Where(entity => entity.CourseId == parentId.Value);
-
-            return query;
-        }
+        return query;
     }
 }

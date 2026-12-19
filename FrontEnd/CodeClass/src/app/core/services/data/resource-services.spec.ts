@@ -208,24 +208,39 @@ describe('Resource data services', () => {
       .expectOne((request) => request.url === '/api/examquestions')
       .flush({ items: [], totalCount: 0 });
     const saved = vi.fn();
-    questions
-      .create({
-        examId: 'exam',
-        title: 'New',
-        description: 'Code',
-        imagePath: null,
-        maxScore: 10,
-        displayOrder: 0,
-      })
-      .subscribe(saved);
-    requests.expectOne((request) => request.url === '/api/examquestions').flush({ id: 'question' });
+    const batch = {
+      examId: 'exam',
+      questions: [
+        { title: 'New', description: 'Code', imagePath: null, maxScore: 10, displayOrder: 0 },
+      ],
+    };
+    questions.createQuestions(batch).subscribe(saved);
+
+    const create = requests.expectOne({ method: 'POST', url: '/api/examquestions' });
+    expect(create.request.body).toEqual(batch);
+    create.flush({ ids: ['question'] });
     requests.expectOne('/api/exams/exam').flush({ id: 'exam', version: 'v2' });
     requests
       .expectOne((request) => request.url === '/api/examquestions')
       .flush({ items: [{ id: 'question', examId: 'exam' }], totalCount: 1 });
-    expect(saved).toHaveBeenCalledWith({ id: 'question' });
+    expect(saved).toHaveBeenCalledWith({ ids: ['question'] });
     expect(questions.saving()).toBe(false);
     expect(questions.items().get(1)?.[0].id).toBe('question');
+  });
+
+  it('patches only the requested question fields and refreshes its exam', () => {
+    const questions = TestBed.inject(ExamQuestionsService);
+    const patch = { examId: 'exam', version: 'v1', maxScore: 5 };
+    questions.update('question', patch).subscribe();
+
+    const request = requests.expectOne({ method: 'PATCH', url: '/api/examquestions/question' });
+    expect(request.request.body).toEqual(patch);
+    request.flush(null);
+
+    requests.expectOne('/api/exams/exam').flush({ id: 'exam', version: 'v2' });
+    requests
+      .expectOne((request) => request.url === '/api/examquestions')
+      .flush({ items: [], totalCount: 0 });
   });
 
   it('keeps saved pages when a mutation fails', () => {

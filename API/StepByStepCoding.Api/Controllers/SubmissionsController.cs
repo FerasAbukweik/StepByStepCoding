@@ -1,80 +1,81 @@
-using StepByStepCoding.Application.Models.Pagination;
 using Microsoft.AspNetCore.Authorization;
-using StepByStepCoding.Application.Enums;
 using Microsoft.AspNetCore.Mvc;
-using StepByStepCoding.Application.Utilities;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Enums;
+using StepByStepCoding.Application.Features.Submissions.Commands.GradeSubmission;
+using StepByStepCoding.Application.Features.Submissions.Commands.SubmitCode;
+using StepByStepCoding.Application.Features.Submissions.DTOs;
 using StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionDetail;
 using StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionsList;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
 using StepByStepCoding.DTOs.Submissions;
-using StepByStepCoding.Application.Features.Submissions.Commands.SubmitCode;
-using StepByStepCoding.Application.Features.Submissions.Commands.GradeSubmission;
+using StepByStepCoding.Filters;
 
-namespace StepByStepCoding.Controllers
+namespace StepByStepCoding.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/submissions")]
+public sealed class SubmissionsController(IMediator mediator) : ControllerBase
 {
-    [ApiController]
-    [Authorize]
-    [Route("api/submissions")]
-    public sealed class SubmissionsController : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<Pagination<SubmissionListDTO>>> GetList(
+        [FromQuery] PageRequestDTO pagination,
+        [FromQuery(Name = "RecordsPerPage")] int? recordsPerPage,
+        [FromQuery] Guid? questionId,
+        [FromQuery] Guid? attemptId,
+        CancellationToken cancellationToken)
     {
-        private readonly IMediator mediator;
-
-        public SubmissionsController(IMediator mediator)
+        var result = await mediator.Send(new GetSubmissionsListQuery
         {
-            this.mediator = mediator;
-        }
+            Page = pagination.Page,
+            PageSize = recordsPerPage ?? pagination.PageSize,
+            QuestionId = questionId,
+            AttemptId = attemptId
+        }, cancellationToken);
 
-        [HttpGet]
-        public async Task<ActionResult<PaginatedDTO<SubmissionListDTO>>> GetList(
-            [FromQuery] GetSubmissionsListQuery query, CancellationToken cancellationToken)
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<SubmissionDetailDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        return Ok(await mediator.Send(new GetSubmissionDetailQuery
         {
-            var result = await mediator.Send(query, cancellationToken);
+            Id = id
+        }, cancellationToken));
+    }
 
-            return Ok(result);
-        }
-
-        [HttpGet("{id:guid}")]
-        public async Task<ActionResult<SubmissionDetailDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    [Authorize(Roles = nameof(UserRole.Student))]
+    [ApplicationTransactional]
+    [HttpPost]
+    public async Task<IActionResult> SubmitCode([FromBody] SubmitCodeDTO request, CancellationToken cancellationToken)
+    {
+        var id = await mediator.Send(new SubmitCodeCommand
         {
-            return Ok(await mediator.Send(new GetSubmissionDetailQuery
-            {
-                Id = id
-            }, cancellationToken));
-        }
+            AttemptId = request.AttemptId,
+            QuestionId = request.QuestionId,
+            SubmittedCode = request.SubmittedCode,
+            Language = request.Language
+        }, cancellationToken);
 
-        [Authorize(Roles = nameof(UserRole.Student))]
-        [HttpPost]
-        public async Task<IActionResult> SubmitCode(SubmitCodeDTO request, CancellationToken cancellationToken)
+        return CreatedAtAction(nameof(GetById), new { id }, new { id });
+    }
+
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
+    [ApplicationTransactional]
+    [HttpPost("{id:guid}/grade")]
+    public async Task<IActionResult> GradeSubmission(Guid id, [FromBody] GradeSubmissionDTO request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new GradeSubmissionCommand
         {
-            var id = await mediator.Send(new SubmitCodeCommand
-            {
-                AttemptId = request.AttemptId,
-                QuestionId = request.QuestionId,
-                SubmittedCode = request.SubmittedCode,
-                Language = request.Language
-            }, cancellationToken);
+            Id = id,
+            Version = request.Version,
+            Score = request.Score,
+            Feedback = request.Feedback
+        }, cancellationToken);
 
-            return CreatedAtAction(nameof(GetById), new
-            {
-                id
-            }, new
-            {
-                id
-            });
-        }
-
-        [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Instructor)}")]
-        [HttpPost("{id:guid}/grade")]
-        public async Task<IActionResult> GradeSubmission(Guid id, GradeSubmissionDTO request, CancellationToken cancellationToken)
-        {
-            await mediator.Send(new GradeSubmissionCommand
-            {
-                Id = id,
-                Version = request.Version,
-                Score = request.Score,
-                Feedback = request.Feedback
-            }, cancellationToken);
-
-            return NoContent();
-        }
+        return NoContent();
     }
 }

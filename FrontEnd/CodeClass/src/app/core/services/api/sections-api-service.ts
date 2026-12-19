@@ -4,8 +4,7 @@ import { CreatedDTO } from '../../DTO/common/created.dto';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Urls } from '../../constants/urls';
-import { SectionListDTO } from '../../DTO/sections/section-list.dto';
-import { SectionDetailDTO } from '../../DTO/sections/section-detail.dto';
+import { SectionDTO } from '../../DTO/sections/section.dto';
 import { PageDTO } from '../../DTO/common/page.dto';
 
 @Injectable({ providedIn: 'root' })
@@ -19,11 +18,11 @@ export class SectionsApiService {
       if (value !== undefined) params[key] = value;
     }
 
-    return this.http.get<PageDTO<SectionListDTO>>(this.url, { params });
+    return this.http.get<PageDTO<SectionDTO>>(this.url, { params });
   }
 
   get(id: string) {
-    return this.http.get<SectionDetailDTO>(`${this.url}/${id}`);
+    return this.http.get<SectionDTO>(`${this.url}/${id}`);
   }
 
   create(request: CreateSectionDTO) {
@@ -31,7 +30,7 @@ export class SectionsApiService {
   }
 
   update(id: string, request: UpdateSectionDTO) {
-    return this.http.put<void>(`${this.url}/${id}`, request);
+    return this.http.patch<void>(`${this.url}/${id}`, request);
   }
 
   remove(id: string, version: string) {

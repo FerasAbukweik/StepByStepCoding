@@ -30,14 +30,14 @@
           }
 
           <div>
-            <label class="block text-sm font-medium text-text-primary mb-1.5" for="email">
-              University email
+            <label class="block text-sm font-medium text-text-primary mb-1.5" for="student-id">
+              Student ID or admin email
             </label>
             <input
               class="w-full bg-editor border border-border rounded-[4px] px-3 py-3 text-base text-text-primary placeholder:text-text-muted focus-ring"
-              id="email"
-              type="email"
-              formControlName="email"
+              id="student-id"
+              type="text"
+              formControlName="studentId"
               autocomplete="off"
               [readOnly]="loading()"
             />
@@ -81,7 +81,7 @@
             {{ loading() ? 'Signing in…' : 'Sign in' }}
           </button>
           @if (form.invalid && form.touched) {
-            <p class="text-statusError text-xs">Enter a valid email address and your password.</p>
+            <p class="text-statusError text-xs">Enter your student ID or admin email and password.</p>
           }
         </form>
 

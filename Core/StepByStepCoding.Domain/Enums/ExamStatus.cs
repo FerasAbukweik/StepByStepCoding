@@ -1,9 +1,8 @@
-namespace StepByStepCoding.Domain.Enums
+namespace StepByStepCoding.Domain.Enums;
+
+public enum ExamStatus
 {
-    public enum ExamStatus
-    {
-        Draft = 1,
-        Published = 2,
-        Closed = 3
-    }
+    Draft = 1,
+    Published = 2,
+    Closed = 3
 }

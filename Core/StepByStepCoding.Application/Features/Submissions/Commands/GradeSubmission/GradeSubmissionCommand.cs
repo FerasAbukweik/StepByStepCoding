@@ -1,28 +1,14 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Submissions.Commands.GradeSubmission
+namespace StepByStepCoding.Application.Features.Submissions.Commands.GradeSubmission;
+
+public sealed class GradeSubmissionCommand : IRequest
 {
-    public sealed class GradeSubmissionCommand() : CacheInvalidatingRequest(CacheGroups.Academic)
-    {
-        public required Guid Id
-        {
-            get; set;
-        }
+    public required Guid Id { get; set; }
 
-        public required Guid Version
-        {
-            get; set;
-        }
+    public required Guid Version { get; set; }
 
-        public required decimal Score
-        {
-            get; set;
-        }
+    public required decimal Score { get; set; }
 
-        public required string? Feedback
-        {
-            get; set;
-        }
-    }
+    public required string? Feedback { get; set; }
 }

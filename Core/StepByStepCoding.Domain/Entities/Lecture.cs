@@ -1,87 +1,97 @@
 using StepByStepCoding.Domain.Common;
 using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Domain.Exceptions;
 
-namespace StepByStepCoding.Domain.Entities
+namespace StepByStepCoding.Domain.Entities;
+
+public sealed class Lecture : AcademicEntity
 {
-    public sealed class Lecture : AcademicEntity
+    public Guid SectionId { get; private set; }
+
+    public string Title { get; private set; } = null!;
+
+    public DateTimeOffset ScheduledStart { get; private set; }
+
+    public DateTimeOffset? StartedAt { get; private set; }
+
+    public DateTimeOffset? EndedAt { get; private set; }
+
+    public LectureStatus Status { get; private set; }
+
+    public Section? Section { get; private set; }
+
+    public LectureFile? File { get; private set; }
+
+    private Lecture() { }
+
+    public Lecture(Guid sectionId, string title, DateTimeOffset scheduledStart)
     {
-        public Guid SectionId
-        {
-            get; private set;
-        }
+        var errors = new List<string>();
 
-        public string Title { get; private set; } = null!;
+        if (sectionId == Guid.Empty)
+            errors.Add("SectionId is required.");
 
-        public DateTimeOffset ScheduledStart
-        {
-            get; private set;
-        }
+        if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > 250)
+            errors.Add("Title is required and must not exceed 250 characters.");
 
-        public DateTimeOffset? StartedAt
-        {
-            get; private set;
-        }
+        if (errors.Count > 0)
+            throw new BusinessRuleException(string.Join(" ", errors));
 
-        public DateTimeOffset? EndedAt
-        {
-            get; private set;
-        }
+        SectionId = sectionId;
+        Title = title.Trim();
+        ScheduledStart = scheduledStart.ToUniversalTime();
+        Status = LectureStatus.Scheduled;
+    }
 
-        public LectureStatus Status
-        {
-            get; private set;
-        }
+    public void EnsureCanDelete()
+    {
+        if (Status != LectureStatus.Scheduled)
+            throw new BusinessRuleException("Only scheduled lectures can be deleted.");
+    }
 
-        public Section? Section
-        {
-            get; private set;
-        }
+    public void RegisterFileChange()
+    {
+        if (Status == LectureStatus.Ended)
+            throw new BusinessRuleException("Ended lecture files are read-only.");
 
-        public LectureFile? File
-        {
-            get; private set;
-        }
+        MarkChanged();
+    }
 
-        private Lecture()
-        {
-        }
+    public void Update(string title, DateTimeOffset scheduledStart)
+    {
+        var errors = new List<string>();
 
-        public Lecture(Guid sectionId, string title, DateTimeOffset scheduledStart)
-        {
-            SectionId = AcademicRules.Reference(sectionId, nameof(SectionId));
-            Title = AcademicRules.Text(title, nameof(Title), 250);
-            ScheduledStart = scheduledStart.ToUniversalTime();
-            Status = LectureStatus.Scheduled;
-        }
+        if (Status != LectureStatus.Scheduled)
+            errors.Add("Only scheduled lectures can be edited.");
 
-        public void RegisterFileChange()
-        {
-            AcademicRules.Require(Status != LectureStatus.Ended, "Ended lecture files are read-only.");
-            MarkChanged();
-        }
+        if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > 250)
+            errors.Add("Title is required and must not exceed 250 characters.");
 
-        public void Update(string title, DateTimeOffset scheduledStart)
-        {
-            AcademicRules.Require(Status == LectureStatus.Scheduled, "Only scheduled lectures can be edited.");
-            Title = AcademicRules.Text(title, nameof(Title), 250);
-            ScheduledStart = scheduledStart.ToUniversalTime();
-            MarkChanged();
-        }
+        if (errors.Count > 0)
+            throw new BusinessRuleException(string.Join(" ", errors));
 
-        public void Start(DateTimeOffset now)
-        {
-            AcademicRules.Require(Status == LectureStatus.Scheduled, "Only a scheduled lecture can be started.");
-            StartedAt = now.ToUniversalTime();
-            Status = LectureStatus.Live;
-            MarkChanged();
-        }
+        Title = title.Trim();
+        ScheduledStart = scheduledStart.ToUniversalTime();
+        MarkChanged();
+    }
 
-        public void End(DateTimeOffset now)
-        {
-            AcademicRules.Require(Status == LectureStatus.Live && now >= StartedAt, "Only a live lecture can be ended.");
-            EndedAt = now.ToUniversalTime();
-            Status = LectureStatus.Ended;
-            MarkChanged();
-        }
+    public void Start(DateTimeOffset now)
+    {
+        if (Status != LectureStatus.Scheduled)
+            throw new BusinessRuleException("Only a scheduled lecture can be started.");
+
+        StartedAt = now.ToUniversalTime();
+        Status = LectureStatus.Live;
+        MarkChanged();
+    }
+
+    public void End(DateTimeOffset now)
+    {
+        if (Status != LectureStatus.Live || StartedAt is null || now < StartedAt)
+            throw new BusinessRuleException("Only a live lecture can be ended.");
+
+        EndedAt = now.ToUniversalTime();
+        Status = LectureStatus.Ended;
+        MarkChanged();
     }
 }

@@ -1,3 +1,4 @@
+import { changedFields } from '../../../../core/Utilities/changed-fields';
 import { formatDate } from '@angular/common';
 import { CreatedDTO } from '../../../../core/DTO/common/created.dto';
 import { AuthService } from '../../../../core/services/data/auth-service';
@@ -18,8 +19,8 @@ import { Observable, finalize, tap } from 'rxjs';
 import { DialogComponent } from '../../../../shared/components/dialog/dialog.component';
 import { ExamsService } from '../../../../core/services/data/exams-service';
 import { SectionsService } from '../../../../core/services/data/sections-service';
-import { ExamDetailDTO } from '../../../../core/DTO/exams/exam-detail.dto';
-import { SectionListDTO } from '../../../../core/DTO/sections/section-list.dto';
+import { ExamDTO } from '../../../../core/DTO/exams/exam.dto';
+import { SectionDTO } from '../../../../core/DTO/sections/section.dto';
 import { ToastService } from '../../../../core/services/local/toast-service';
 import { catchErrorToast } from '../../../../core/Utilities/catch-error-toast';
 import { apiError } from '../../../../core/utils/api-error';
@@ -31,11 +32,11 @@ import { apiError } from '../../../../core/utils/api-error';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExamFormComponent implements OnInit {
-  readonly exam = input<ExamDetailDTO | null>(null);
+  readonly exam = input<ExamDTO | null>(null);
   readonly sectionId = input('');
   readonly closed = output<void>();
   readonly saved = output<string>();
-  protected readonly sections = signal<SectionListDTO[]>([]);
+  protected readonly sections = signal<SectionDTO[]>([]);
   protected readonly saving = signal(false);
   protected readonly sectionsLoading = signal(false);
   protected readonly moreSections = signal(true);
@@ -127,16 +128,22 @@ export class ExamFormComponent implements OnInit {
     }
     this.saving.set(true);
     this.localError.set('');
+    const exam = this.exam();
     const request = {
       title: value.title.trim(),
       instructions: value.instructions.trim() || null,
-      startsAt: new Date(value.startsAt).toISOString(),
-      deadline: new Date(value.deadline).toISOString(),
+      startsAt:
+        exam && !this.form.controls.startsAt.dirty
+          ? exam.startsAt
+          : new Date(value.startsAt).toISOString(),
+      deadline:
+        exam && !this.form.controls.deadline.dirty
+          ? exam.deadline
+          : new Date(value.deadline).toISOString(),
       durationMinutes: value.durationMinutes,
     };
-    const exam = this.exam();
     const action: Observable<unknown> = exam
-      ? this.examsData.update(exam.id, { ...request, version: exam.version })
+      ? this.examsData.update(exam.id, { version: exam.version, ...changedFields(exam, request) })
       : this.examsData.create({ ...request, sectionId: value.sectionId });
 
     action

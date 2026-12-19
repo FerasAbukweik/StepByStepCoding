@@ -8,6 +8,51 @@ namespace StepByStepCoding.Security.Tests.Domain
     {
         public AcademicEntityTests(ITestOutputHelper output) : base(output) { }
 
+        #region Multiple validation errors
+
+        [Fact]
+        public void Exam_UpdateWithInvalidFields_ReportsAllErrorsWithoutChangingTheExam()
+        {
+            // Arrange
+            var now = DateTimeOffset.UtcNow;
+            var exam = new Exam(Fixture.Create<Guid>(), "Original", null, now, now.AddHours(1), 60);
+            var version = exam.Version;
+
+            WriteOutput("Arranged input", ("title", ""), ("instructionsLength", 8001), ("duration", 0), ("deadline", now));
+
+            // Act
+            var error = Record.Exception(() => exam.Update("", new string('x', 8001), now, now, 0));
+
+            WriteOutput("Act result", (nameof(error), error));
+
+            // Assert
+            error.Should().BeOfType<BusinessRuleException>().Which.Message.Should()
+                .ContainAll("deadline", "duration", "Title", "Instructions");
+            exam.Title.Should().Be("Original");
+            exam.Version.Should().Be(version);
+        }
+
+        [Fact]
+        public void Section_InvalidUpdate_DoesNotChangeInstructor()
+        {
+            // Arrange
+            var instructorId = Fixture.Create<Guid>();
+            var section = new Section(Fixture.Create<Guid>(), instructorId, "A");
+
+            WriteOutput("Arranged input", (nameof(instructorId), instructorId), ("name", ""));
+
+            // Act
+            var error = Record.Exception(() => section.Update(Fixture.Create<Guid>(), ""));
+
+            WriteOutput("Act result", (nameof(error), error));
+
+            // Assert
+            error.Should().BeOfType<BusinessRuleException>();
+            section.InstructorId.Should().Be(instructorId);
+        }
+
+        #endregion
+
         #region Courses
 
         [Theory]
@@ -52,6 +97,31 @@ namespace StepByStepCoding.Security.Tests.Domain
         #endregion
 
         #region Lectures
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Lecture_Delete_RequiresScheduledStatus(bool started)
+        {
+            // Arrange
+            var now = DateTimeOffset.UtcNow;
+            var lecture = new Lecture(Fixture.Create<Guid>(), Fixture.Create<string>(), now);
+            if (started)
+                lecture.Start(now);
+
+            WriteOutput("Arranged input", ("Status", lecture.Status));
+
+            // Act
+            var error = Record.Exception(lecture.EnsureCanDelete);
+
+            WriteOutput("Act result", (nameof(error), error));
+
+            // Assert
+            if (started)
+                error.Should().BeOfType<BusinessRuleException>();
+            else
+                error.Should().BeNull();
+        }
 
         [Fact]
         public void Lecture_StartAndEnd_ChangesStatusAndStoresUtcDates()
@@ -99,6 +169,38 @@ namespace StepByStepCoding.Security.Tests.Domain
         #region Exams and attempts
 
         [Theory]
+        [InlineData(-1, false)]
+        [InlineData(0, true)]
+        [InlineData(30, false)]
+        public void Exam_StartAttempt_RespectsExamWindowAndDeadline(int offsetMinutes, bool allowed)
+        {
+            // Arrange
+            var start = DateTimeOffset.UtcNow;
+            var exam = new Exam(Fixture.Create<Guid>(), Fixture.Create<string>(), null, start, start.AddMinutes(30), 60);
+            exam.Publish(1, start);
+            var studentId = Fixture.Create<Guid>();
+            var now = start.AddMinutes(offsetMinutes);
+
+            WriteOutput("Arranged input", (nameof(studentId), studentId), (nameof(now), now), ("Deadline", exam.Deadline));
+
+            // Act
+            ExamAttempt? attempt = null;
+            var error = Record.Exception(() => attempt = exam.StartAttempt(studentId, now));
+
+            WriteOutput("Act result", (nameof(attempt), attempt), (nameof(error), error));
+
+            // Assert
+            if (allowed)
+            {
+                error.Should().BeNull();
+                attempt!.ExpiresAt.Should().Be(exam.Deadline);
+                attempt.StudentId.Should().Be(studentId);
+            }
+            else
+                error.Should().BeOfType<BusinessRuleException>();
+        }
+
+        [Theory]
         [InlineData(0)]
         [InlineData(-1)]
         [InlineData(1441)]
@@ -132,7 +234,7 @@ namespace StepByStepCoding.Security.Tests.Domain
             WriteOutput("Arranged input", (nameof(questionCount), questionCount), (nameof(exam), exam));
 
             // Act
-            var result = Record.Exception(() => exam.Publish(questionCount));
+            var result = Record.Exception(() => exam.Publish(questionCount, now));
 
             WriteOutput("Act result", (nameof(result), result), (nameof(exam), exam));
 
@@ -214,24 +316,31 @@ namespace StepByStepCoding.Security.Tests.Domain
         }
 
         [Theory]
-        [InlineData(-1)]
-        [InlineData(0)]
-        public void File_Update_RejectsNonIncreasingRevision(long revision)
+        [InlineData(true)]
+        [InlineData(false)]
+        public void File_Update_OnlySuccessfulChangesAdvanceRevision(bool workspace)
         {
             // Arrange
-            var file = new WorkspaceFile(Fixture.Create<Guid>());
+            CodeFile file = workspace
+                ? new WorkspaceFile(Fixture.Create<Guid>())
+                : new LectureFile(Fixture.Create<Guid>(), "main.cpp", ProgrammingLanguage.Cpp);
             var content = Fixture.Create<string>();
 
-            WriteOutput("Arranged input", (nameof(file), file), (nameof(revision), revision), (nameof(content), content));
+            WriteOutput("Arranged input", (nameof(file), file), (nameof(content), content));
 
             // Act
-            var result = Record.Exception(() => file.Update(file.FileName, file.Language, content, revision));
+            file.Update(file.FileName, file.Language, content);
+            file.Update("updated.cpp", file.Language, content);
+            var version = file.Version;
+            var error = Record.Exception(() => file.Update("", file.Language, ""));
 
-            WriteOutput("Act result", (nameof(result), result));
+            WriteOutput("Act result", (nameof(file), file), (nameof(error), error));
 
             // Assert
-            result.Should().BeOfType<BusinessRuleException>();
-            file.SavedRevision.Should().Be(0);
+            error.Should().BeOfType<BusinessRuleException>();
+            file.SavedRevision.Should().Be(2);
+            file.Version.Should().Be(version);
+            file.SavedContent.Should().Be(content);
         }
 
         #endregion

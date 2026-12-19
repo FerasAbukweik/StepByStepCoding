@@ -23,7 +23,7 @@ Content-Type: application/json
 }
 
 ### UpdateExam
-PUT {{host}}/api/exams/{{id}}
+PATCH {{host}}/api/exams/{{id}}
 Content-Type: application/json
 
 {

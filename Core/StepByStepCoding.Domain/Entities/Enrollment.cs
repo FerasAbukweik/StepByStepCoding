@@ -1,45 +1,42 @@
 using StepByStepCoding.Domain.Common;
 using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Domain.Exceptions;
 
-namespace StepByStepCoding.Domain.Entities
+namespace StepByStepCoding.Domain.Entities;
+
+public sealed class Enrollment : AcademicEntity
 {
-    public sealed class Enrollment : AcademicEntity
+    public Guid SectionId { get; private set; }
+
+    public Guid StudentId { get; private set; }
+
+    public EnrollmentStatus Status { get; private set; }
+
+    public Section? Section { get; private set; }
+
+    private Enrollment() { }
+
+    public Enrollment(Guid sectionId, Guid studentId)
     {
-        public Guid SectionId
-        {
-            get; private set;
-        }
+        var errors = new List<string>();
 
-        public Guid StudentId
-        {
-            get; private set;
-        }
+        if (sectionId == Guid.Empty)
+            errors.Add("SectionId is required.");
 
-        public EnrollmentStatus Status
-        {
-            get; private set;
-        }
+        if (studentId == Guid.Empty)
+            errors.Add("StudentId is required.");
 
-        public Section? Section
-        {
-            get; private set;
-        }
+        if (errors.Count > 0)
+            throw new BusinessRuleException(string.Join(" ", errors));
 
-        private Enrollment()
-        {
-        }
+        SectionId = sectionId;
+        StudentId = studentId;
+        Status = EnrollmentStatus.Active;
+    }
 
-        public Enrollment(Guid sectionId, Guid studentId)
-        {
-            SectionId = AcademicRules.Reference(sectionId, nameof(SectionId));
-            StudentId = AcademicRules.Reference(studentId, nameof(StudentId));
-            Status = EnrollmentStatus.Active;
-        }
-
-        public void Update(bool active)
-        {
-            Status = active ? EnrollmentStatus.Active : EnrollmentStatus.Inactive;
-            MarkChanged();
-        }
+    public void Update(bool active)
+    {
+        Status = active ? EnrollmentStatus.Active : EnrollmentStatus.Inactive;
+        MarkChanged();
     }
 }

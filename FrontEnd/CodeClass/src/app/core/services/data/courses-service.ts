@@ -1,13 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { CoursesApiService } from '../api/courses-api-service';
 import { ResourceState } from '../../Utilities/resource-state';
-import { CourseListDTO } from '../../DTO/courses/course-list.dto';
-import { CourseDetailDTO } from '../../DTO/courses/course-detail.dto';
+import { CourseDTO } from '../../DTO/courses/course.dto';
 import { CreateCourseDTO } from '../../DTO/courses/create-course.dto';
 import { UpdateCourseDTO } from '../../DTO/courses/update-course.dto';
 
 @Injectable({ providedIn: 'root' })
-export class CoursesService extends ResourceState<CourseListDTO, CourseDetailDTO> {
+export class CoursesService extends ResourceState<CourseDTO> {
   private readonly api = inject(CoursesApiService);
 
   list(page = 1, filters: Record<string, string | undefined> = {}) {

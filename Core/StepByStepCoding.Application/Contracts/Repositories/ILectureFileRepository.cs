@@ -1,17 +1,34 @@
-using StepByStepCoding.Application.Models.Pagination;
-using StepByStepCoding.Domain.Entities;
+using System.Linq.Expressions;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Features.Files.DTOs;
 using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Domain.Entities;
 
-namespace StepByStepCoding.Application.Contracts.Repositories
+namespace StepByStepCoding.Application.Contracts.Repositories;
+
+public interface ILectureFileRepository : IRepository<LectureFile>
 {
-    public interface ILectureFileRepository : IRepository<LectureFile>
-    {
-        Task<PaginatedDTO<LectureFile>> GetPage(AcademicReadScope scope, Guid? parentId, int page, int recordsPerPage, CancellationToken cancellationToken = default);
+    void AddWorkspaceFile(WorkspaceFile file);
 
-        Task<LectureFile?> GetWithEnrollment(Guid fileId, Guid userId, CancellationToken cancellationToken = default);
+    Task<Guid?> GetWorkspaceFileIdAsync(Guid userId, CancellationToken ct = default);
 
-        Task<LectureFile?> GetByLecture(Guid lectureId, CancellationToken cancellationToken = default);
+    Task<CodeFile?> GetWorkspaceFileAsync(Guid id, AcademicReadScope scope, bool forEdit, CancellationToken ct = default);
 
-        Task<bool> HasDependents(Guid id, CancellationToken cancellationToken = default);
-    }
+    Task<LectureFile?> GetAccessibleAsync(Guid id, AcademicReadScope scope, bool forEdit, CancellationToken ct = default);
+
+    Task<Guid?> GetVisibleVersionAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
+
+    Task<LectureFile?> GetForManagementAsync(
+        Guid id,
+        AcademicReadScope scope,
+        bool tracking,
+        Expression<Func<LectureFile, object?>>?[]? include = null,
+        CancellationToken ct = default);
+
+    Task<Guid?> GetIdByLectureAsync(Guid lectureId, AcademicReadScope scope, CancellationToken ct = default);
+
+    Task<LectureFile?> GetByLectureAsync(Guid lectureId, AcademicReadScope scope, CancellationToken ct = default);
+
+    Task<Pagination<LectureFileListDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default);
 }

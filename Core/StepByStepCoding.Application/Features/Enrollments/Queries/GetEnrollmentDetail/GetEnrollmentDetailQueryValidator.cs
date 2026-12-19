@@ -1,12 +1,11 @@
 using FluentValidation;
 
-namespace StepByStepCoding.Application.Features.Enrollments.Queries.GetEnrollmentDetail
+namespace StepByStepCoding.Application.Features.Enrollments.Queries.GetEnrollmentDetail;
+
+public sealed class GetEnrollmentDetailQueryValidator : AbstractValidator<GetEnrollmentDetailQuery>
 {
-    public sealed class GetEnrollmentDetailQueryValidator : AbstractValidator<GetEnrollmentDetailQuery>
+    public GetEnrollmentDetailQueryValidator()
     {
-        public GetEnrollmentDetailQueryValidator()
-        {
-            RuleFor(request => request.Id).NotEmpty();
-        }
+        RuleFor(request => request.Id).NotEmpty();
     }
 }

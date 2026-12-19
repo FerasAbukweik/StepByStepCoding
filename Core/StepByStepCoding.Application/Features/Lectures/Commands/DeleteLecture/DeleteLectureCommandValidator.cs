@@ -1,13 +1,12 @@
 using FluentValidation;
 
-namespace StepByStepCoding.Application.Features.Lectures.Commands.DeleteLecture
+namespace StepByStepCoding.Application.Features.Lectures.Commands.DeleteLecture;
+
+public sealed class DeleteLectureCommandValidator : AbstractValidator<DeleteLectureCommand>
 {
-    public sealed class DeleteLectureCommandValidator : AbstractValidator<DeleteLectureCommand>
+    public DeleteLectureCommandValidator()
     {
-        public DeleteLectureCommandValidator()
-        {
-            RuleFor(request => request.Id).NotEmpty();
-            RuleFor(request => request.Version).NotEmpty();
-        }
+        RuleFor(request => request.Id).NotEmpty();
+        RuleFor(request => request.Version).NotEmpty();
     }
 }

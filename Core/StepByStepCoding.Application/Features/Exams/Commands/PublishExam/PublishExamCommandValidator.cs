@@ -1,13 +1,12 @@
 using FluentValidation;
 
-namespace StepByStepCoding.Application.Features.Exams.Commands.PublishExam
+namespace StepByStepCoding.Application.Features.Exams.Commands.PublishExam;
+
+public sealed class PublishExamCommandValidator : AbstractValidator<PublishExamCommand>
 {
-    public sealed class PublishExamCommandValidator : AbstractValidator<PublishExamCommand>
+    public PublishExamCommandValidator()
     {
-        public PublishExamCommandValidator()
-        {
-            RuleFor(request => request.Id).NotEmpty();
-            RuleFor(request => request.Version).NotEmpty();
-        }
+        RuleFor(request => request.Id).NotEmpty();
+        RuleFor(request => request.Version).NotEmpty();
     }
 }

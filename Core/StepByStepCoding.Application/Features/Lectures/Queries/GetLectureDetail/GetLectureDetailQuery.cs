@@ -1,13 +1,14 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.Constants;
+using StepByStepCoding.Application.Features.Lectures.DTOs;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Lectures.Queries.GetLectureDetail
+namespace StepByStepCoding.Application.Features.Lectures.Queries.GetLectureDetail;
+
+public sealed class GetLectureDetailQuery : IRequest<LectureDTO>, ICacheable
 {
-    public sealed class GetLectureDetailQuery() : CacheableRequest<LectureDetailDTO>(CacheGroups.Lectures)
-    {
-        public required Guid Id
-        {
-            get; set;
-        }
-    }
+    public required Guid Id { get; set; }
+
+    public string GroupName => CacheGroups.Lecture.Item(Id);
+
+    public string Key() => "detail";
 }

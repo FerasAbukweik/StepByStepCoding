@@ -66,6 +66,7 @@ export class CodePageComponent implements OnInit, OnChanges, OnDestroy {
     const file = this.file();
     return (
       !!file &&
+      !this.loading() &&
       !this.readOnly() &&
       !this.conflict() &&
       (file.userId ? file.userId === this.auth.user()?.id : this.auth.canTeach())
@@ -129,6 +130,7 @@ export class CodePageComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   async load(): Promise<void> {
+    clearTimeout(this.timer);
     const generation = ++this.generation;
     const id = this.fileId();
     this.loading.set(true);
@@ -138,6 +140,7 @@ export class CodePageComponent implements OnInit, OnChanges, OnDestroy {
     try {
       // Join first, then replay broadcasts that arrived while fetching the snapshot.
       await this.hub.join(id);
+      if (this.closed || generation !== this.generation) return;
       const file = await firstValueFrom(this.files.get(id));
       if (this.closed || generation !== this.generation) return;
       this.file.set(file);
@@ -232,7 +235,7 @@ export class CodePageComponent implements OnInit, OnChanges, OnDestroy {
 
     try {
       await this.files.save(file.id, batch);
-      if (this.pending?.batchId === batch.batchId) await this.load();
+      if (!this.closed && this.pending?.batchId === batch.batchId) await this.load();
     } catch {
       if (this.closed || this.fileId() !== file.id) return;
       this.conflict.set(true);
@@ -341,7 +344,12 @@ export class CodePageComponent implements OnInit, OnChanges, OnDestroy {
     const id = file.id;
 
     this.runRequest = this.files
-      .run(id, this.code(), this.stdin())
+      .run({
+        language: file.language,
+        fileName: file.fileName,
+        code: this.code(),
+        stdin: this.stdin(),
+      })
       .pipe(
         finalize(() => {
           if (this.fileId() === id) this.running.set(false);

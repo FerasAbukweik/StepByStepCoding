@@ -1,71 +1,54 @@
 using System.Reflection;
-using System.Runtime.ExceptionServices;
 using FluentValidation;
 using StepByStepCoding.Application.Exceptions;
 
-namespace StepByStepCoding.Application.Utilities
+namespace StepByStepCoding.Application.Utilities;
+
+public sealed class Mediator(IServiceProvider serviceProvider) : IMediator
 {
-    public sealed class Mediator : IMediator
+    public async Task<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default)
     {
-        private readonly IServiceProvider serviceProvider;
+        await ApplyValidator(request, cancellationToken);
 
-        public Mediator(IServiceProvider serviceProvider)
-        {
-            this.serviceProvider = serviceProvider;
-        }
+        var handlerType = typeof(IHandler<,>).MakeGenericType(request.GetType(), typeof(TResponse));
 
-        public async Task<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken)
-        {
-            await ApplyValidation(request, cancellationToken);
+        return await (Task<TResponse>)InvokeHandler(request, handlerType, cancellationToken);
+    }
 
-            var handlerType = typeof(IRequestHandler<,>).MakeGenericType(request.GetType(), typeof(TResponse));
-            var task = (Task<TResponse>)InvokeHandler(handlerType, request, cancellationToken);
+    public async Task Send(IRequest request, CancellationToken cancellationToken = default)
+    {
+        await ApplyValidator(request, cancellationToken);
 
-            return await task;
-        }
+        var handlerType = typeof(IHandler<>).MakeGenericType(request.GetType());
 
-        public async Task Send(IRequest request, CancellationToken cancellationToken)
-        {
-            await ApplyValidation(request, cancellationToken);
+        await InvokeHandler(request, handlerType, cancellationToken);
+    }
 
-            var handlerType = typeof(IRequestHandler<>).MakeGenericType(request.GetType());
+    private async Task ApplyValidator(object request, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
 
-            await (Task)InvokeHandler(handlerType, request, cancellationToken);
-        }
+        var validatorType = typeof(IValidator<>).MakeGenericType(request.GetType());
 
-        private object InvokeHandler(Type handlerType, object request, CancellationToken cancellationToken)
-        {
-            var handler = serviceProvider.GetService(handlerType)
-                ?? throw new MediatorException($"Handler was not found for {handlerType}.");
-            var handleMethod = handlerType.GetMethod(nameof(IRequestHandler<object>.Handle))
-                ?? throw new MediatorException($"Handle method was not found for {handlerType}.");
+        if (serviceProvider.GetService(validatorType) is not IValidator validator)
+            return;
 
-            try
-            {
-                // Invoke the interface method so explicit handler implementations work too.
-                return handleMethod.Invoke(handler, [request, cancellationToken])
-                    ?? throw new MediatorException($"Handler {handlerType} returned no task.");
-            }
-            catch (TargetInvocationException exception) when (exception.InnerException is not null)
-            {
-                // Preserve the original exception type for the API's error mapping.
-                ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
-                throw;
-            }
-        }
+        var result = await validator.ValidateAsync(new ValidationContext<object>(request), ct);
 
-        private async Task ApplyValidation(object request, CancellationToken cancellationToken)
-        {
-            var validatorType = typeof(IValidator<>).MakeGenericType(request.GetType());
-            var validator = (IValidator?)serviceProvider.GetService(validatorType);
+        if (!result.IsValid)
+            throw new ValidationException(result.Errors);
+    }
 
-            if (validator is null)
-                return;
+    private Task InvokeHandler(object request, Type handlerType, CancellationToken ct)
+    {
+        var handler = serviceProvider.GetService(handlerType)
+            ?? throw new MediatorException($"Handler was not found for {request.GetType().Name}.");
 
-            var result = await validator.ValidateAsync(new ValidationContext<object>(request), cancellationToken);
+        var method = handlerType.GetMethod(nameof(IHandler<>.Handle))
+            ?? throw new MediatorException($"Handle was not found on {handlerType}.");
 
-            if (!result.IsValid)
-                throw new CustomValidationException(result);
-        }
+        // Preserve the original exception so the API can map it to the correct status code.
+        return method.Invoke(handler, BindingFlags.DoNotWrapExceptions, null, [request, ct], null) as Task
+            ?? throw new MediatorException($"Handle returned no task for {request.GetType().Name}.");
     }
 }

@@ -18,7 +18,11 @@ describe('MemoryCacheService', () => {
     const cache = new MemoryCacheService();
     cache.set('/api/files/1', 'file');
     cache.set('/api/courses', 'course');
+    const version = cache.version;
+    const responseVersion = cache.responseVersion;
     cache.clear('/api/files');
+    expect(cache.version).toBe(version);
+    expect(cache.responseVersion).not.toBe(responseVersion);
     expect(cache.get('/api/files/1')).toBeUndefined();
     expect(cache.get('/api/courses')).toBe('course');
     cache.clear();

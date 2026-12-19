@@ -36,6 +36,20 @@
         />
       </label>
       <label class="form-label">
+        Student ID
+        <input
+          class="form-input mt-2"
+          formControlName="studentId"
+          autocomplete="off"
+          maxlength="256"
+        />
+        @if (form.controls.role.value === studentRole) {
+          <span class="mt-1 block text-sm text-textSecondary">
+            The student signs in with this number.
+          </span>
+        }
+      </label>
+      <label class="form-label">
         Password
         <input
           class="form-input mt-2"
@@ -49,12 +63,13 @@
         Use at least 8 characters with uppercase and lowercase letters, a number, and a symbol.
       </p>
       <fieldset class="space-y-3 rounded-lg border border-borderPrimary p-4">
-        <legend class="px-2 font-medium">Roles</legend>
+        <legend class="px-2 font-medium">Role</legend>
         @if (auth.hasRole('Admin')) {
           <label class="flex items-start gap-3">
             <input
-              type="checkbox"
-              formControlName="instructor"
+              type="radio"
+              formControlName="role"
+              [value]="instructorRole"
               class="mt-1 h-4 w-4 accent-accentBlue"
             />
             <span>
@@ -66,7 +81,12 @@
           </label>
         }
         <label class="flex items-start gap-3">
-          <input type="checkbox" formControlName="student" class="mt-1 h-4 w-4 accent-accentBlue" />
+          <input
+            type="radio"
+            formControlName="role"
+            [value]="studentRole"
+            class="mt-1 h-4 w-4 accent-accentBlue"
+          />
           <span>
             Student
             <span class="mt-1 block text-sm text-textSecondary">
@@ -75,9 +95,9 @@
           </span>
         </label>
       </fieldset>
-      @if ((form.invalid && form.touched) || roleError()) {
+      @if (form.invalid && form.touched) {
         <p class="text-sm text-statusError" role="alert">
-          Complete the account details and select at least one role.
+          Complete the required account details.
         </p>
       }
       @if (service.actionError()) {

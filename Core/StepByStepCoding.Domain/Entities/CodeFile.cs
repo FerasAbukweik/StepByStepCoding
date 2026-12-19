@@ -1,50 +1,46 @@
 using StepByStepCoding.Domain.Common;
 using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Domain.Exceptions;
 
-namespace StepByStepCoding.Domain.Entities
+namespace StepByStepCoding.Domain.Entities;
+
+public abstract class CodeFile : AcademicEntity
 {
-    public abstract class CodeFile : AcademicEntity
+    public string FileName { get; private set; } = null!;
+
+    public ProgrammingLanguage Language { get; private set; }
+
+    public string SavedContent { get; private set; } = null!;
+
+    public long SavedRevision { get; private set; }
+
+    protected CodeFile() { }
+
+    public void Update(string fileName, ProgrammingLanguage language, string savedContent)
     {
-        public string FileName { get; private set; } = null!;
+        var nextRevision = checked(SavedRevision + 1);
 
-        public ProgrammingLanguage Language
-        {
-            get; private set;
-        }
+        Apply([], fileName, language, savedContent);
+        SavedRevision = nextRevision;
+        MarkChanged();
+    }
 
-        public string SavedContent { get; private set; } = null!;
+    protected void Apply(List<string> errors, string fileName, ProgrammingLanguage language, string savedContent)
+    {
+        if (!Enum.IsDefined(language))
+            errors.Add("Unsupported programming language.");
 
-        public long SavedRevision
-        {
-            get; private set;
-        }
+        if (savedContent is null || savedContent.Length > 100000)
+            errors.Add("File content must not exceed 100000 characters.");
 
+        if (string.IsNullOrWhiteSpace(fileName) || fileName.Trim().Length > 250)
+            errors.Add("FileName is required and must not exceed 250 characters.");
 
-        protected CodeFile()
-        {
-        }
+        if (errors.Count > 0)
+            throw new BusinessRuleException(string.Join(" ", errors));
 
-        protected CodeFile(string fileName, ProgrammingLanguage language, string content, long revision)
-        {
-            Apply(fileName, language, content, revision);
-        }
-
-        public void Update(string fileName, ProgrammingLanguage language, string savedContent, long savedRevision)
-        {
-            AcademicRules.Require(savedRevision > SavedRevision, "The saved revision must increase.");
-            Apply(fileName, language, savedContent, savedRevision);
-            MarkChanged();
-        }
-
-        private void Apply(string fileName, ProgrammingLanguage language, string savedContent, long savedRevision)
-        {
-            AcademicRules.Require(Enum.IsDefined(language), "Unsupported programming language.");
-            AcademicRules.Require(savedContent is not null && savedContent.Length <= 100000, "File content must not exceed 100000 characters.");
-            AcademicRules.Require(savedRevision >= 0, "Saved revision cannot be negative.");
-            FileName = AcademicRules.Text(fileName, nameof(FileName), 250);
-            Language = language;
-            SavedContent = savedContent!;
-            SavedRevision = savedRevision;
-        }
+        FileName = fileName.Trim();
+        Language = language;
+        SavedContent = savedContent!;
     }
 }

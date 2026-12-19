@@ -1,20 +1,13 @@
+using Scalar.AspNetCore;
 using Serilog;
-using StepByStepCoding.Application;
-using StepByStepCoding.Infrastructure;
-using StepByStepCoding.Persistence;
-using StepByStepCoding;
-using StepByStepCoding.Security;
-using StepByStepCoding.MiddleWares;
+using StepByStepCoding.Application.ExtensionMethods;
 using StepByStepCoding.ExtensionMethods;
+using StepByStepCoding.Infrastructure.ExtensionMethods;
+using StepByStepCoding.Middlewares;
+using StepByStepCoding.Persistence.ExtensionMethods;
+using StepByStepCoding.Security.ExtensionMethods;
 
 var builder = WebApplication.CreateBuilder(args);
-
-builder.Host.UseSerilog((context, services, configuration) =>
-{
-    configuration
-        .ReadFrom.Configuration(context.Configuration)
-        .ReadFrom.Services(services);
-});
 
 builder.Services
     .AddApiServices(builder.Configuration)
@@ -26,7 +19,16 @@ builder.Services
 var app = builder.Build();
 
 app.UseSerilogRequestLogging();
-app.UseGlobalExceptionMiddleWare();
+app.UseMiddleware<GlobalExceptionMiddleware>();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
+
 app.UseStaticFiles();
 app.UseRouting();
 app.UseCors("CorsPolicy");

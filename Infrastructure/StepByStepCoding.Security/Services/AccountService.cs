@@ -1,76 +1,99 @@
-using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Application.Features.Files.Commands.EnsureWorkspaceFile;
+using FluentValidation;
 using Microsoft.AspNetCore.Identity;
-using StepByStepCoding.Application.Contracts.Persistence;
-using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Models.Security;
 using StepByStepCoding.Security.Contracts.Repositories;
+using StepByStepCoding.Security.Contracts.Services;
+using StepByStepCoding.Security.DTOs.Account;
+using StepByStepCoding.Security.DTOs.Users;
+using StepByStepCoding.Security.ExtensionMethods;
 using StepByStepCoding.Security.Models;
 
-namespace StepByStepCoding.Security.Services
+namespace StepByStepCoding.Security.Services;
+
+public sealed class AccountService(
+    UserManager<ApplicationUser> users,
+    IUsersRepository repository) : IAccountService
 {
-    public sealed class AccountService : IAccountService
+    public async Task<UserDTO> Create(
+        CreateAccountOptions newAccount,
+        UserRole role,
+        CancellationToken cancellationToken = default)
     {
-        private readonly UserManager<ApplicationUser> users;
-        private readonly IMediator mediator;
-        private readonly IUserService currentUser;
-        private readonly IRefreshTokenRepository refreshTokens;
-        private readonly IUnitOfWork<ApplicationSecurityDbContext> unitOfWork;
+        var email = newAccount.Email.Trim();
+        var studentId = newAccount.StudentId.Trim();
 
-        public AccountService(UserManager<ApplicationUser> users, IUserService currentUser, IMediator mediator,
-            IRefreshTokenRepository refreshTokens, IUnitOfWork<ApplicationSecurityDbContext> unitOfWork)
+        await ThrowIfUsed(
+            new CheckUsedOptions(
+            users.NormalizeEmail(email) ?? email,
+            users.NormalizeName(studentId) ?? studentId),
+            cancellationToken);
+
+        var newUser = new ApplicationUser
         {
-            this.users = users;
-            this.mediator = mediator;
-            this.currentUser = currentUser;
-            this.refreshTokens = refreshTokens;
-            this.unitOfWork = unitOfWork;
+            Id = Guid.CreateVersion7(),
+            FullName = newAccount.FullName.Trim(),
+            Email = email,
+            UserName = studentId
+        };
+
+        var createAccountResult = await users.CreateAsync(newUser, newAccount.Password);
+        if (!createAccountResult.Succeeded)
+            throw new ValidationException(createAccountResult.ErrorsMessage());
+
+        var roleName = role.ToString();
+        var addToRoleResult = await users.AddToRoleAsync(newUser, roleName);
+        if (!addToRoleResult.Succeeded)
+        {
+            throw new InvalidOperationException(
+                "Could not assign a role to the new account.",
+                new Exception(addToRoleResult.ErrorsMessage()));
         }
 
-        public async Task<UserDTO> Me(CancellationToken cancellationToken = default)
+        return new UserDTO
         {
-            var user = await GetUser(cancellationToken);
+            Id = newUser.Id,
+            FullName = newUser.FullName,
+            Email = email,
+            StudentId = studentId,
+            Role = roleName
+        };
+    }
 
-            return new UserDTO
-            {
-                Id = user.Id,
-                FileId = await mediator.Send(new EnsureWorkspaceFileCommand(), cancellationToken),
-                FullName = user.FullName,
-                Email = user.Email ?? "",
-                Roles = (await users.GetRolesAsync(user)).ToArray()
-            };
-        }
+    public async Task ChangePassword(Guid userId, ChangePasswordDTO request, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
 
-        public async Task ChangePassword(ChangePasswordDTO request, CancellationToken cancellationToken = default)
+        var user = await users.FindByIdAsync(userId.ToString())
+                   ?? throw new UnauthenticatedException("This account is no longer available.");
+
+        var result = await users.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+
+        if (!result.Succeeded)
+            throw new ValidationException(result.ErrorsMessage());
+    }
+
+    private async Task ThrowIfUsed(CheckUsedOptions options, CancellationToken cancellationToken)
+    {
+        var errorMessage = await GenerateUsedError(options, cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(errorMessage))
+            throw new ConflictException(errorMessage);
+    }
+
+    private async Task<string> GenerateUsedError(CheckUsedOptions options, CancellationToken cancellationToken)
+    {
+        var used = await repository.GetUsedFieldsAsync(options, cancellationToken);
+        var errors = new List<string>();
+
+        if (used.EmailUsed) errors.Add("Email");
+        if (used.StudentIdUsed) errors.Add("Student ID");
+
+        return errors.Count switch
         {
-            await unitOfWork.ExecuteInTransaction(async token =>
-            {
-                var user = await GetUser(token);
-                var result = await users.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
-
-                if (!result.Succeeded)
-                    throw new CustomValidationException(string.Join(" ", result.Errors.Select(error => error.Description)));
-
-                await refreshTokens.DeleteForUser(user.Id, token);
-
-                return true;
-            }, cancellationToken: cancellationToken);
-        }
-
-        public async Task Logout(CancellationToken cancellationToken = default)
-        {
-            var id = currentUser.GetUserId() ?? throw new UnauthenticatedException("Authentication is required.");
-            await refreshTokens.DeleteForUser(id, cancellationToken);
-        }
-
-        private async Task<ApplicationUser> GetUser(CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var id = currentUser.GetUserId() ?? throw new UnauthenticatedException("Authentication is required.");
-
-            return await users.FindByIdAsync(id.ToString())
-                ?? throw new UnauthenticatedException("This account is no longer available.");
-        }
+            0 => "",
+            1 => $"{errors[0]} is used",
+            _ => $"{string.Join(", ", errors)} are used"
+        };
     }
 }

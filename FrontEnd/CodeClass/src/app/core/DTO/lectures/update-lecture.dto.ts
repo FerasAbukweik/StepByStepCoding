@@ -5,6 +5,6 @@ export interface UpdateLectureDTO {
   language?: number;
   initialCode?: string;
   version: string;
-  title: string;
-  scheduledStart: string;
+  title?: string;
+  scheduledStart?: string;
 }

@@ -1,55 +1,55 @@
-namespace StepByStepCoding.Security.Models
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace StepByStepCoding.Security.Models;
+
+public sealed class RefreshToken
 {
-    public sealed class RefreshToken
+    public Guid Id { get; private set; }
+
+    [Required, Column(TypeName = "varchar(150)")]
+    public string Token { get; private set; } = null!;
+
+    [Required]
+    public Guid UserId { get; private set; }
+
+    [Required]
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    [Required]
+    public DateTimeOffset ExpiresAt { get; private set; }
+
+    private RefreshToken() { }
+
+    public RefreshToken(Guid userId, string token, DateTimeOffset createdAt, DateTimeOffset expiresAt)
     {
-        public Guid Id
-        {
-            get; private set;
-        }
+        EnforceTokenBusinessRules(userId, token, createdAt, expiresAt);
 
-        public string TokenHash { get; private set; } = null!;
+        Id = Guid.CreateVersion7();
+        UserId = userId;
+        Token = token;
+        CreatedAt = createdAt.ToUniversalTime();
+        ExpiresAt = expiresAt.ToUniversalTime();
+    }
 
-        public Guid UserId
-        {
-            get; private set;
-        }
+    private static void EnforceTokenBusinessRules(
+        Guid userId,
+        string token,
+        DateTimeOffset createdAt,
+        DateTimeOffset expiresAt)
+    {
+        var errors = new List<string>();
 
-        public DateTimeOffset CreatedAt
-        {
-            get; private set;
-        }
+        if (userId == Guid.Empty)
+            errors.Add("A user is required.");
 
-        public DateTimeOffset ExpiresAt
-        {
-            get; private set;
-        }
+        if (string.IsNullOrWhiteSpace(token))
+            errors.Add("A valid refresh token is required.");
 
-        private RefreshToken()
+        if (expiresAt <= createdAt)
+            errors.Add("Expiration must follow creation.");
 
-        {
-        }
-
-        public RefreshToken(Guid userId, string tokenHash, DateTimeOffset createdAt, DateTimeOffset expiresAt)
-        {
-            EnforceTokenBusinessRules(userId, tokenHash, createdAt, expiresAt);
-            Id = Guid.CreateVersion7();
-            UserId = userId;
-            TokenHash = tokenHash;
-            CreatedAt = createdAt.ToUniversalTime();
-            ExpiresAt = expiresAt.ToUniversalTime();
-        }
-
-        private static void EnforceTokenBusinessRules(Guid userId, string tokenHash,
-            DateTimeOffset createdAt, DateTimeOffset expiresAt)
-        {
-            if (userId == Guid.Empty)
-                throw new ArgumentException("A user is required.", nameof(userId));
-
-            if (string.IsNullOrWhiteSpace(tokenHash) || tokenHash.Length != 64 || !tokenHash.All(Uri.IsHexDigit))
-                throw new ArgumentException("A SHA-256 token hash is required.", nameof(tokenHash));
-
-            if (expiresAt <= createdAt)
-                throw new ArgumentException("Expiration must follow creation.", nameof(expiresAt));
-        }
+        if (errors.Count > 0)
+            throw new ArgumentException(string.Join(" ", errors));
     }
 }

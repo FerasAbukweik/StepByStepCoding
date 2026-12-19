@@ -1,33 +1,16 @@
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.Contracts.Services.Application;
+using StepByStepCoding.Application.Features.Submissions.DTOs;
+using StepByStepCoding.Application.Results;
 using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionsList
+namespace StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionsList;
+
+public sealed class GetSubmissionsListQueryHandler(ISubmissionRepository repository, IAcademicAccess access)
+    : IHandler<GetSubmissionsListQuery, Pagination<SubmissionListDTO>>
 {
-    public sealed class GetSubmissionsListQueryHandler : IRequestHandler<GetSubmissionsListQuery, PaginatedDTO<SubmissionListDTO>>
+    public Task<Pagination<SubmissionListDTO>> Handle(GetSubmissionsListQuery request, CancellationToken cancellationToken)
     {
-        private readonly ISubmissionRepository repository;
-        private readonly IAcademicAccess access;
-
-        public GetSubmissionsListQueryHandler(ISubmissionRepository repository, IAcademicAccess access)
-        {
-            this.repository = repository;
-            this.access = access;
-        }
-
-        public async Task<PaginatedDTO<SubmissionListDTO>> Handle(GetSubmissionsListQuery request, CancellationToken cancellationToken)
-        {
-            var scope = access.CurrentScope();
-
-            var result = await repository.GetPage(scope, request.AttemptId, request.Page, request.RecordsPerPage, request.QuestionId, cancellationToken);
-
-            return new PaginatedDTO<SubmissionListDTO>
-            {
-                Items = result.Items.Select(entity => entity.ToDTO()).ToArray(),
-                TotalCount = result.TotalCount
-            };
-        }
+        return repository.GetPage(access.CurrentScope(), request.AttemptId, request, request.QuestionId, cancellationToken);
     }
 }

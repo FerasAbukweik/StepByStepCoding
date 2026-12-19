@@ -1,40 +1,22 @@
-using StepByStepCoding.Domain.Enums;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Contracts.Academic;
-using StepByStepCoding.Application.Features.Files.Queries.GetFileDetail;
+using StepByStepCoding.Application.ExtensionMethods.DTOExtensionMethods;
+using StepByStepCoding.Application.Features.Files.DTOs;
 using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Files.Queries.GetLectureFileByLecture
+namespace StepByStepCoding.Application.Features.Files.Queries.GetLectureFileByLecture;
+
+public sealed class GetLectureFileByLectureQueryHandler(
+    IAcademicAccess access,
+    ILectureFileRepository files)
+    : IHandler<GetLectureFileByLectureQuery, FileDetailDTO>
 {
-    public sealed class GetLectureFileByLectureQueryHandler : IRequestHandler<GetLectureFileByLectureQuery, FileDetailDTO>
+    public async Task<FileDetailDTO> Handle(GetLectureFileByLectureQuery request, CancellationToken cancellationToken)
     {
-        private readonly IAcademicAccess access;
-        private readonly ILectureRepository lectureRepository;
+        var file = await files.GetByLectureAsync(request.LectureId, access.CurrentScope(), cancellationToken)
+            ?? throw new NotFoundException("Lecture file was not found.");
 
-        public GetLectureFileByLectureQueryHandler(IAcademicAccess access,
-            ILectureRepository lectureRepository)
-        {
-            this.access = access;
-            this.lectureRepository = lectureRepository;
-        }
-
-        public async Task<FileDetailDTO> Handle(GetLectureFileByLectureQuery request, CancellationToken cancellationToken)
-        {
-            var userId = access.CurrentScope().UserId;
-
-            var lecture = await lectureRepository.GetById(request.LectureId,
-                [
-                    entity => entity.Section!.Enrollments
-                        .Where(enrollment => enrollment.StudentId == userId && enrollment.Status == EnrollmentStatus.Active),
-                    entity => entity.File
-                ], cancellationToken)
-                ?? throw new NotFoundException("Lecture was not found.");
-            access.ReadLecture(lecture);
-            var file = lecture.File ?? throw new NotFoundException("Lecture file was not found.");
-            access.ReadFile(file);
-
-            return file.ToDTO();
-        }
+        return file.ToDTO();
     }
 }

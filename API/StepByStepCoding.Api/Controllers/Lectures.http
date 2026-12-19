@@ -20,7 +20,7 @@ Content-Type: application/json
 }
 
 ### UpdateLecture
-PUT {{host}}/api/lectures/{{id}}
+PATCH {{host}}/api/lectures/{{id}}
 Content-Type: application/json
 
 {
@@ -58,12 +58,11 @@ Content-Type: application/json
   "title": "Python introduction",
   "scheduledStart": "2027-01-01T10:00:00Z",
   "fileName": "main.py",
-  "language": 3,
-  "initialCode": "print('hello')"
+  "language": 3
 }
 
 ### UpdateScheduledLectureAndFile (use current lecture and file versions)
-PUT {{host}}/api/lectures/{{id}}
+PATCH {{host}}/api/lectures/{{id}}
 Content-Type: application/json
 
 {

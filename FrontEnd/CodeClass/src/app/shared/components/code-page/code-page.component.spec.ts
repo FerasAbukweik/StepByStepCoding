@@ -122,7 +122,12 @@ describe('CodePageComponent', () => {
     expect(button).toBeTruthy();
     button.click();
     fixture.detectChanges();
-    expect(api.run).toHaveBeenCalledWith('file', { code: '', stdin: '' });
+    expect(api.run).toHaveBeenCalledWith({
+      language: 1,
+      fileName: 'main.cpp',
+      code: '',
+      stdin: '',
+    });
     expect(fixture.nativeElement.textContent).toContain('42');
     expect(hub.save).not.toHaveBeenCalled();
     expect(TestBed.inject(FilesService).file()?.savedRevision).toBe(0);

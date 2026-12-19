@@ -4,7 +4,6 @@ WORKDIR /src
 
 COPY Core/StepByStepCoding.Domain/*.csproj Core/StepByStepCoding.Domain/
 COPY Core/StepByStepCoding.Application/*.csproj Core/StepByStepCoding.Application/
-COPY Infrastructure/StepByStepCoding.EntityFrameworkCore/*.csproj Infrastructure/StepByStepCoding.EntityFrameworkCore/
 COPY Infrastructure/StepByStepCoding.Persistence/*.csproj Infrastructure/StepByStepCoding.Persistence/
 COPY Infrastructure/StepByStepCoding.Infrastructure/*.csproj Infrastructure/StepByStepCoding.Infrastructure/
 COPY Infrastructure/StepByStepCoding.Security/*.csproj Infrastructure/StepByStepCoding.Security/

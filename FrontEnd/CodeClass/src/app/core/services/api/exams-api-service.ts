@@ -1,11 +1,11 @@
+import { VersionDTO } from '../../DTO/common/version.dto';
 import { CreateExamDTO } from '../../DTO/exams/create-exam.dto';
 import { UpdateExamDTO } from '../../DTO/exams/update-exam.dto';
 import { CreatedDTO } from '../../DTO/common/created.dto';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Urls } from '../../constants/urls';
-import { ExamListDTO } from '../../DTO/exams/exam-list.dto';
-import { ExamDetailDTO } from '../../DTO/exams/exam-detail.dto';
+import { ExamDTO } from '../../DTO/exams/exam.dto';
 import { PageDTO } from '../../DTO/common/page.dto';
 
 @Injectable({ providedIn: 'root' })
@@ -19,11 +19,11 @@ export class ExamsApiService {
       if (value !== undefined) params[key] = value;
     }
 
-    return this.http.get<PageDTO<ExamListDTO>>(this.url, { params });
+    return this.http.get<PageDTO<ExamDTO>>(this.url, { params });
   }
 
   get(id: string) {
-    return this.http.get<ExamDetailDTO>(`${this.url}/${id}`);
+    return this.http.get<ExamDTO>(`${this.url}/${id}`);
   }
 
   create(request: CreateExamDTO) {
@@ -31,15 +31,15 @@ export class ExamsApiService {
   }
 
   update(id: string, request: UpdateExamDTO) {
-    return this.http.put<void>(`${this.url}/${id}`, request);
+    return this.http.patch<void>(`${this.url}/${id}`, request);
   }
 
   publish(id: string, version: string) {
-    return this.http.post<void>(`${this.url}/${id}/publish`, { version });
+    return this.http.post<void>(`${this.url}/${id}/publish`, { version } satisfies VersionDTO);
   }
 
   close(id: string, version: string) {
-    return this.http.post<void>(`${this.url}/${id}/close`, { version });
+    return this.http.post<void>(`${this.url}/${id}/close`, { version } satisfies VersionDTO);
   }
   remove(id: string, version: string) {
     return this.http.delete<void>(`${this.url}/${id}`, { params: { version } });

@@ -1,30 +1,26 @@
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.ExtensionMethods.DTOExtensionMethods;
+using StepByStepCoding.Application.Features.Enrollments.DTOs;
 using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Enrollments.Queries.GetEnrollmentDetail
+namespace StepByStepCoding.Application.Features.Enrollments.Queries.GetEnrollmentDetail;
+
+public sealed class GetEnrollmentDetailQueryHandler(
+    IAcademicAccess access,
+    IUserDirectory users,
+    IEnrollmentRepository enrollmentRepository)
+    : IHandler<GetEnrollmentDetailQuery, EnrollmentDTO>
 {
-    public sealed class GetEnrollmentDetailQueryHandler : IRequestHandler<GetEnrollmentDetailQuery, EnrollmentDetailDTO>
+    public async Task<EnrollmentDTO> Handle(GetEnrollmentDetailQuery request, CancellationToken cancellationToken)
     {
-        private readonly IAcademicAccess access;
-        private readonly IEnrollmentRepository enrollmentRepository;
+        var entity = await enrollmentRepository.GetVisibleAsync(request.Id, access.CurrentScope(), cancellationToken)
+            ?? throw new NotFoundException("Enrollment was not found.");
 
-        public GetEnrollmentDetailQueryHandler(IAcademicAccess access,
-            IEnrollmentRepository enrollmentRepository)
-        {
-            this.access = access;
-            this.enrollmentRepository = enrollmentRepository;
-        }
+        var names = await users.GetNames([entity.StudentId], cancellationToken);
 
-        public async Task<EnrollmentDetailDTO> Handle(GetEnrollmentDetailQuery request, CancellationToken cancellationToken)
-        {
-            var entity = await enrollmentRepository.GetById(request.Id, [entity => entity.Section], cancellationToken)
-                ?? throw new NotFoundException("Enrollment was not found.");
-            access.ReadEnrollment(entity);
-
-            return entity.ToDTO();
-        }
+        return entity.ToDTO(names.GetValueOrDefault(entity.StudentId, "Student"));
     }
 }

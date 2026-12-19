@@ -1,12 +1,11 @@
 using FluentValidation;
 
-namespace StepByStepCoding.Application.Features.Courses.Queries.GetCourseDetail
+namespace StepByStepCoding.Application.Features.Courses.Queries.GetCourseDetail;
+
+public sealed class GetCourseDetailQueryValidator : AbstractValidator<GetCourseDetailQuery>
 {
-    public sealed class GetCourseDetailQueryValidator : AbstractValidator<GetCourseDetailQuery>
+    public GetCourseDetailQueryValidator()
     {
-        public GetCourseDetailQueryValidator()
-        {
-            RuleFor(request => request.Id).NotEmpty();
-        }
+        RuleFor(request => request.Id).NotEmpty();
     }
 }

@@ -1,13 +1,9 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.Features.Submissions.DTOs;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionDetail
+namespace StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionDetail;
+
+public sealed class GetSubmissionDetailQuery : IRequest<SubmissionDetailDTO>
 {
-    public sealed class GetSubmissionDetailQuery() : CacheableRequest<SubmissionDetailDTO>(CacheGroups.Submissions)
-    {
-        public required Guid Id
-        {
-            get; set;
-        }
-    }
+    public required Guid Id { get; set; }
 }

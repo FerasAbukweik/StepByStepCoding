@@ -1,13 +1,11 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Domain.Enums;
+using StepByStepCoding.Application.Constants;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Courses.Commands.CreateCourse
+namespace StepByStepCoding.Application.Features.Courses.Commands.CreateCourse;
+
+public sealed class CreateCourseCommand : IRequest<Guid>, IInvalidateCache
 {
-    public sealed class CreateCourseCommand() : CacheInvalidatingRequest<Guid>(CacheGroups.Academic)
-    {
-        public required string Name
-        {
-            get; set;
-        }
-    }
+    public required string Name { get; set; }
+
+    public IEnumerable<string> Groups => [CacheGroups.Course.List];
 }

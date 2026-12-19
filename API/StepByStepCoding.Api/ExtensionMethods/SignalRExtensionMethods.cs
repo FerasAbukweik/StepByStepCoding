@@ -1,30 +1,28 @@
-using Microsoft.AspNetCore.SignalR;
-using StepByStepCoding.Application.Contracts.Realtime;
+using StepByStepCoding.Application.Contracts.Services.Api;
 using StepByStepCoding.Hubs;
 using StepByStepCoding.Services;
 
-namespace StepByStepCoding.ExtensionMethods
+namespace StepByStepCoding.ExtensionMethods;
+
+public static class SignalRExtensionMethods
 {
-    public static class SignalRExtensionMethods
+    public static IServiceCollection AddRealtime(this IServiceCollection services)
     {
-        public static IServiceCollection AddRealtime(this IServiceCollection services)
+        services.AddSignalR(options =>
         {
-            services.AddSignalR(options =>
-            {
-                options.EnableDetailedErrors = false;
-                options.MaximumReceiveMessageSize = 1024 * 1024;
-            });
-            services.AddScoped<ISignalRService, SignalRService>();
+            options.EnableDetailedErrors = false;
+            options.MaximumReceiveMessageSize = 1024 * 1024;
+        });
+        services.AddScoped<ISignalRService, SignalRService>();
 
-            return services;
-        }
+        return services;
+    }
 
-        public static IEndpointRouteBuilder MapRealtime(this IEndpointRouteBuilder endpoints)
-        {
-            endpoints.MapHub<AppHub>(AppHub.Route, options => options.CloseOnAuthenticationExpiration = true)
-                .RequireCors("CorsPolicy");
+    public static IEndpointRouteBuilder MapRealtime(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapHub<AppHub>(AppHub.Route, options => options.CloseOnAuthenticationExpiration = true)
+            .RequireCors("CorsPolicy");
 
-            return endpoints;
-        }
+        return endpoints;
     }
 }

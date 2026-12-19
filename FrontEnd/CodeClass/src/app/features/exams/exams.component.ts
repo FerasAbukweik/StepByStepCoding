@@ -17,7 +17,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ExamsService } from '../../core/services/data/exams-service';
 import { AuthService } from '../../core/services/data/auth-service';
 import { SectionsService } from '../../core/services/data/sections-service';
-import { ExamListDTO } from '../../core/DTO/exams/exam-list.dto';
+import { ExamDTO } from '../../core/DTO/exams/exam.dto';
 import { StatePanelComponent } from '../../shared/components/state-panel/state-panel.component';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { ExamFormComponent } from './components/exam-form/exam-form.component';
@@ -66,7 +66,7 @@ export class ExamsComponent implements OnInit {
     void this.router.navigate(['/exams', id]);
   }
 
-  status(exam: ExamListDTO): string {
+  status(exam: ExamDTO): string {
     if (exam.status === 1) return 'Draft';
     if (exam.status === 3 || Date.now() >= new Date(exam.deadline).getTime()) return 'Closed';
     return Date.now() < new Date(exam.startsAt).getTime() ? 'Upcoming' : 'Open';

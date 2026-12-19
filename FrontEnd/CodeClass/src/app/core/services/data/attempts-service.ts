@@ -2,11 +2,10 @@ import { Injectable, inject, signal } from '@angular/core';
 import { map, switchMap, tap } from 'rxjs';
 import { AttemptsApiService } from '../api/attempts-api-service';
 import { ResourceState } from '../../Utilities/resource-state';
-import { ExamAttemptListDTO } from '../../DTO/examattempts/exam-attempt-list.dto';
-import { ExamAttemptDetailDTO } from '../../DTO/examattempts/exam-attempt-detail.dto';
+import { ExamAttemptDTO } from '../../DTO/examattempts/exam-attempt.dto';
 
 @Injectable({ providedIn: 'root' })
-export class AttemptsService extends ResourceState<ExamAttemptListDTO, ExamAttemptDetailDTO> {
+export class AttemptsService extends ResourceState<ExamAttemptDTO> {
   private readonly api = inject(AttemptsApiService);
   readonly refreshRequired = signal(false);
 
@@ -52,7 +51,7 @@ export class AttemptsService extends ResourceState<ExamAttemptListDTO, ExamAttem
     this.refreshRequired.set(false);
   }
 
-  private accept(attempt: ExamAttemptDetailDTO): void {
+  private accept(attempt: ExamAttemptDTO): void {
     this.current.set(attempt);
     this.refreshRequired.set(false);
     this.updateItems((items) =>

@@ -81,8 +81,10 @@ The setup installs the pinned language versions from `.env` into the
 The initial installation needs internet access and may take several minutes.
 The execution API is available only inside the Docker network; no host port is exposed.
 
-`POST /api/files/{id}/run` accepts `code` and `stdin`. File access is checked
-before calling Piston. Compilation/runtime failures are returned as results;
-an unavailable engine returns 503. Two executions can run concurrently;
+`POST /api/files/run` requires authentication. Send `language` (1 for C++,
+2 for Java, 3 for Python), `fileName`, `code`, and optional `stdin`.
+The API runs the submitted code through Piston without reading or saving a file.
+Compilation and runtime errors appear in the result. An unavailable engine
+returns 503. Two executions can run concurrently and
 additional requests receive 429. Requests do not cache or invalidate saved files.
 Ordinary `docker compose up` does not start the privileged execution profile.

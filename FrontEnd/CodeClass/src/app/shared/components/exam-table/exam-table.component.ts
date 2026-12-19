@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ExamListDTO } from '../../../core/DTO/exams/exam-list.dto';
+import { ExamDTO } from '../../../core/DTO/exams/exam.dto';
 import { SectionsService } from '../../../core/services/data/sections-service';
 
 @Component({
@@ -19,7 +19,7 @@ import { SectionsService } from '../../../core/services/data/sections-service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExamTableComponent {
-  readonly exams = input.required<ExamListDTO[]>();
+  readonly exams = input.required<ExamDTO[]>();
   protected readonly sectionsData = inject(SectionsService);
   private readonly now = signal(Date.now());
   protected readonly openCount = computed(
@@ -31,7 +31,7 @@ export class ExamTableComponent {
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
-  isOpen(exam: ExamListDTO): boolean {
+  isOpen(exam: ExamDTO): boolean {
     return (
       exam.status === 2 &&
       new Date(exam.startsAt).getTime() <= this.now() &&
@@ -39,7 +39,7 @@ export class ExamTableComponent {
     );
   }
 
-  status(exam: ExamListDTO): string {
+  status(exam: ExamDTO): string {
     return exam.status === 1
       ? 'Draft'
       : this.isOpen(exam)

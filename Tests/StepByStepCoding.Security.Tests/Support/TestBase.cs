@@ -1,7 +1,5 @@
-using AutoFixture;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Xunit.Abstractions;
 
 namespace StepByStepCoding.Security.Tests.Support
 {

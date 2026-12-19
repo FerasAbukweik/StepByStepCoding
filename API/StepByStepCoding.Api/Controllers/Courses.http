@@ -18,7 +18,7 @@ Content-Type: application/json
 }
 
 ### UpdateCourse
-PUT {{host}}/api/courses/{{id}}
+PATCH {{host}}/api/courses/{{id}}
 Content-Type: application/json
 
 {

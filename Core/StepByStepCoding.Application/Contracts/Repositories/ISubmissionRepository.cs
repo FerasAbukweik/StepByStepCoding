@@ -1,14 +1,16 @@
-using StepByStepCoding.Application.Models.Pagination;
-using StepByStepCoding.Domain.Entities;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Features.Submissions.DTOs;
 using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Domain.Entities;
 
-namespace StepByStepCoding.Application.Contracts.Repositories
+namespace StepByStepCoding.Application.Contracts.Repositories;
+
+public interface ISubmissionRepository : IRepository<Submission>
 {
-    public interface ISubmissionRepository : IRepository<Submission>
-    {
-        Task<PaginatedDTO<Submission>> GetPage(AcademicReadScope scope, Guid? parentId, int page,
-            int recordsPerPage, Guid? questionId = null, CancellationToken cancellationToken = default);
+    Task<(Submission Submission, decimal MaxScore)?> GetForGradingAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
 
-        Task<bool> HasDependents(Guid id, CancellationToken cancellationToken = default);
-    }
+    Task<Submission?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
+
+    Task<Pagination<SubmissionListDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, Guid? questionId = null, CancellationToken cancellationToken = default);
 }

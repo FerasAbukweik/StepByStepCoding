@@ -1,56 +1,46 @@
-using StepByStepCoding.Security.Contracts.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using StepByStepCoding.Application.Contracts.Repositories;
+using Microsoft.Extensions.Options;
+using StepByStepCoding.Security.Contracts.Repositories;
+using StepByStepCoding.Security.Options;
 
-namespace StepByStepCoding.Security.BackgroundServices
+namespace StepByStepCoding.Security.BackgroundServices;
+
+public sealed class ExpiredRefreshTokensCleanupService(
+    IServiceScopeFactory scopeFactory,
+    IOptions<RefreshTokenCleanupOptions> options,
+    ILogger<ExpiredRefreshTokensCleanupService> logger) : BackgroundService
 {
-    public sealed class ExpiredRefreshTokensCleanupService : BackgroundService
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        private readonly IServiceScopeFactory scopeFactory;
-        private readonly ILogger<ExpiredRefreshTokensCleanupService> logger;
-
-        public ExpiredRefreshTokensCleanupService(IServiceScopeFactory scopeFactory,
-            ILogger<ExpiredRefreshTokensCleanupService> logger)
+        try
         {
-            this.scopeFactory = scopeFactory;
-            this.logger = logger;
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                await RemoveExpiredTokens(stoppingToken);
+                await Task.Delay(options.Value.Interval, stoppingToken);
+            }
         }
-
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
+            // Normal host shutdown.
+        }
+    }
 
-            try
-            {
-                do
-                {
-                    try
-                    {
-                        // Hosted services are singletons; each run needs its own scoped DbContext.
-                        await using var scope = scopeFactory.CreateAsyncScope();
-                        var repository = scope.ServiceProvider.GetRequiredService<IRefreshTokenRepository>();
+    private async Task RemoveExpiredTokens(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var repository = scope.ServiceProvider.GetRequiredService<IRefreshTokenRepository>();
+            var deleted = await repository.DeleteExpired(cancellationToken);
 
-                        var deleted = await repository.DeleteExpired(DateTimeOffset.UtcNow, stoppingToken);
-
-                        logger.LogInformation("Removed {Count} expired refresh tokens.", deleted);
-                    }
-                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                    {
-                        return;
-                    }
-                    catch (Exception exception)
-                    {
-                        logger.LogError(exception, "Expired refresh-token cleanup failed; it will run again next hour.");
-                    }
-                }
-                while (await timer.WaitForNextTickAsync(stoppingToken));
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                // Normal host shutdown while waiting for the next run.
-            }
+            logger.LogInformation("Removed {Count} expired refresh tokens.", deleted);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogError(exception, "Expired refresh-token cleanup failed. It will retry on the next run.");
         }
     }
 }

@@ -5,10 +5,11 @@ export function apiError(error: unknown): string {
   if (error.status === 0) return "Can't reach CodeClass. Check your connection and try again.";
 
   const body = error.error as {
+    detail?: string;
     message?: string;
     title?: string;
     errors?: string[] | Record<string, string[]>;
   } | null;
   if (body?.errors) return Object.values(body.errors).flat().join(' ');
-  return body?.message || body?.title || 'The request could not be completed. Please try again.';
+  return body?.detail || body?.message || body?.title || 'The request could not be completed. Please try again.';
 }

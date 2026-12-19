@@ -1,33 +1,16 @@
-using StepByStepCoding.Application.Utilities.Caching;
+using StepByStepCoding.Application.Constants;
+using StepByStepCoding.Application.Utilities;
 using StepByStepCoding.Domain.Enums;
 
-namespace StepByStepCoding.Application.Features.Files.Commands.CreateLectureFile
+namespace StepByStepCoding.Application.Features.Files.Commands.CreateLectureFile;
+
+public sealed class CreateLectureFileCommand : IRequest<Guid>, IInvalidateCache
 {
-    public sealed class CreateLectureFileCommand() : CacheInvalidatingRequest<Guid>(CacheGroups.Academic)
-    {
-        public required Guid LectureId
-        {
-            get; set;
-        }
+    public required Guid LectureId { get; set; }
 
-        public required string FileName
-        {
-            get; set;
-        }
+    public required string FileName { get; set; }
 
-        public required ProgrammingLanguage Language
-        {
-            get; set;
-        }
+    public required ProgrammingLanguage Language { get; set; }
 
-        public required string SavedContent
-        {
-            get; set;
-        }
-
-        public required long SavedRevision
-        {
-            get; set;
-        }
-    }
+    public IEnumerable<string> Groups => [CacheGroups.File.List, .. CacheGroups.Lecture.ItemAndLists(LectureId)];
 }

@@ -1,46 +1,42 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using StepByStepCoding.Application.Contracts.Security;
-using StepByStepCoding.Application.Models.Security;
-using StepByStepCoding.Contracts.Cookie;
+using StepByStepCoding.Application.Utilities;
+using StepByStepCoding.Contracts;
+using StepByStepCoding.ExtensionMethods;
+using StepByStepCoding.Filters;
+using StepByStepCoding.Security.Contracts.Services;
+using StepByStepCoding.Security.DTOs.Account;
 
-namespace StepByStepCoding.Controllers
+namespace StepByStepCoding.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/auth")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class AccountController(
+    IAccountService account,
+    ICookieService cookies,
+    CommitActions actions) : ControllerBase
 {
-    [ApiController]
-    [Authorize]
-    [Route("api/auth")]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public sealed class AccountController : ControllerBase
+    [HttpGet("me")]
+    public ActionResult<UserDTO> Me() => Ok(User.ToUserDTO());
+
+    [HttpPost("logout")]
+    public IActionResult Logout()
     {
-        private readonly IAccountService account;
-        private readonly ICookieService cookies;
+        cookies.RemoveTokens();
 
-        public AccountController(IAccountService account, ICookieService cookies)
-        {
-            this.account = account;
-            this.cookies = cookies;
-        }
+        return NoContent();
+    }
 
-        [HttpGet("me")]
-        public async Task<ActionResult<UserDTO>> Me(CancellationToken cancellationToken)
-            => Ok(await account.Me(cancellationToken));
+    [SecurityTransactional]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDTO request, CancellationToken cancellationToken)
+    {
+        var userId = User.GetRequiredId();
+        await account.ChangePassword(userId, request, cancellationToken);
+        actions.Enqueue(cookies.RemoveTokens);
 
-        [HttpPost("logout")]
-        public async Task<IActionResult> Logout(CancellationToken cancellationToken)
-        {
-            await account.Logout(cancellationToken);
-            cookies.RemoveTokens();
-
-            return NoContent();
-        }
-
-        [HttpPost("change-password")]
-        public async Task<IActionResult> ChangePassword(ChangePasswordDTO request, CancellationToken cancellationToken)
-        {
-            await account.ChangePassword(request, cancellationToken);
-            cookies.RemoveTokens();
-
-            return NoContent();
-        }
+        return NoContent();
     }
 }

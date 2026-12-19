@@ -1,4 +1,4 @@
 export interface LoginDTO {
-  email: string;
+  studentId: string;
   password: string;
 }

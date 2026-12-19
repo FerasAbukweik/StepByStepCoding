@@ -49,13 +49,51 @@ identity and external execution contracts. Scrutor adds logging and cache
 decorators at composition time. Separate EF Core contexts own academic data
 and security data.
 
+### Database structure
+
+The academic database stores teaching data and saved code. Each lecture has at most one file. Each user has at most one personal workspace file, created on first use.
+
+```mermaid
+erDiagram
+    Courses ||--o{ Sections : contains
+    Sections ||--o{ Enrollments : accepts
+    Sections ||--o{ Lectures : schedules
+    Lectures ||--o| LectureFiles : owns
+    Sections ||--o{ Exams : assigns
+    Exams ||--o{ ExamQuestions : contains
+    Exams ||--o{ ExamAttempts : receives
+    ExamAttempts ||--o{ Submissions : includes
+    ExamQuestions ||--o{ Submissions : receives
+    WorkspaceFiles {
+        uniqueidentifier Id PK
+        uniqueidentifier UserId UK
+        nvarchar SavedContent
+        bigint SavedRevision
+    }
+```
+
+A student can have one attempt per exam and one submission per question in that attempt. The submission stores the code, grade, reviewer and feedback.
+
+The security database stores Identity accounts, roles and refresh tokens. The application links these accounts to workspace owners, instructors, students and reviewers by user ID. SQL foreign keys stay within each database.
+
+```mermaid
+erDiagram
+    AspNetUsers ||--o{ AspNetUserRoles : receives
+    AspNetRoles ||--o{ AspNetUserRoles : grants
+    AspNetRoles ||--o{ AspNetRoleClaims : includes
+    AspNetUsers ||--o{ AspNetUserClaims : holds
+    AspNetUsers ||--o{ AspNetUserLogins : uses
+    AspNetUsers ||--o{ AspNetUserTokens : owns
+    AspNetUsers ||--o{ RefreshTokens : rotates
+```
+
 ## Design decisions
 
 ### Cache scope
 
 - **Problem** · Repeated read requests can hit the same application data from multiple views.
-- **Solution** · Selected server reads use Redis decorators. The Angular GET cache shares pending requests and invalidates on relevant writes and real-time events.
-- **Trade-off** · Two cache layers require deliberate invalidation; session lookups stay outside the browser GET cache.
+- **Solution** · Selected server reads use Redis decorators. Angular caches completed reads and clears affected entries after writes and real-time events. File details and session checks always reach the API.
+- **Trade-off** · Two cache layers require deliberate invalidation. Redis runs in memory and loses its cached entries on restart.
 
 ### Live file synchronization
 
@@ -100,7 +138,7 @@ Use Docker with Compose. For a host frontend build use Node.js 24, as in its Doc
 ```bash
 git clone https://github.com/FerasAbukweik/StepByStepCoding.git
 cd StepByStepCoding
-cp .env.example .env
+cp .example.env .env
 ```
 
 Set `SA_PASSWORD`, `JWT_KEY`, `REDIS_PASSWORD` and
@@ -164,8 +202,7 @@ npm test
 Backend tests cover authentication, token rotation, cookies, authorization,
 domain entities, cache decorators, SignalR delivery and code execution service
 behavior. Frontend tests cover caching, dialogs, editor behavior, unsaved
-changes and exam work areas. One existing backend exception-response
-assertion fails against the current middleware.
+changes and exam work areas.
 
 ## Project structure
 
@@ -175,7 +212,7 @@ Core/                 # Application handlers and domain entities
 Infrastructure/       # SQL persistence, Identity, Redis and execution adapters
 FrontEnd/CodeClass/    # Angular classroom and Monaco editor
 Tests/                # Backend test suite
-artifacts/            # Walkthrough and screenshots
+docs/screenshots/     # Project screenshots
 compose.yaml          # Services, migration runner and optional execution profile
 ```
 
@@ -183,11 +220,11 @@ compose.yaml          # Services, migration runner and optional execution profil
 
 The API exposes authentication and users, courses, sections, enrollments,
 lectures and files, exams and questions, attempts and submissions. File
-execution is under `/api/files/{id}/run`. The current API startup does not
-map an interactive Swagger UI.
+execution uses `POST /api/files/run`. In Development, open `/scalar/v1`
+for interactive API documentation or `/openapi/v1.json` for the schema.
 
-See the [hub documentation](API/StepByStepCoding.Api/Hubs/README.md) for file
-subscription and save behavior.
+The [SignalR hub](API/StepByStepCoding.Api/Hubs/AppHub.cs) broadcasts committed
+edits to the entire file group, including the sender.
 
 ## Author
 

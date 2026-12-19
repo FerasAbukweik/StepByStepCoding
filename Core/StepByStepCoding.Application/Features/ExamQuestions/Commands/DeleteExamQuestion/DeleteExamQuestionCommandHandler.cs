@@ -1,65 +1,27 @@
-using StepByStepCoding.Application.Contracts.Academic;
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Contracts.Persistence;
-using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Application.Features.Common;
 using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Domain.Entities;
-using StepByStepCoding.Domain.Enums;
-using StepByStepCoding.Domain.Common;
 
-namespace StepByStepCoding.Application.Features.ExamQuestions.Commands.DeleteExamQuestion
+namespace StepByStepCoding.Application.Features.ExamQuestions.Commands.DeleteExamQuestion;
+
+public sealed class DeleteExamQuestionCommandHandler(IExamQuestionRepository repository, IAcademicAccess access)
+    : IHandler<DeleteExamQuestionCommand>
 {
-    public sealed class DeleteExamQuestionCommandHandler : IRequestHandler<DeleteExamQuestionCommand>
+    public async Task Handle(DeleteExamQuestionCommand request, CancellationToken cancellationToken)
     {
-        private readonly IExamQuestionRepository repository;
-        private readonly IUnitOfWork unitOfWork;
-        private readonly IAcademicAccess access;
-        private readonly IExamRepository exams;
+        var entity = await repository.GetForManagementAsync(
+            request.Id, access.CurrentScope(), tracking: false,
+            include: [question => question.Exam], ct: cancellationToken)
+            ?? throw new NotFoundException("Question was not found.");
 
-        public DeleteExamQuestionCommandHandler(
-            IExamQuestionRepository repository,
-            IUnitOfWork unitOfWork,
-            IAcademicAccess access,
-            IExamRepository exams)
-        {
-            this.repository = repository;
-            this.unitOfWork = unitOfWork;
-            this.access = access;
-            this.exams = exams;
-        }
+        var exam = entity.Exam!;
+        CommandChecks.Version(entity, request.Version);
 
-        public async Task Handle(DeleteExamQuestionCommand request, CancellationToken cancellationToken)
-        {
-            var userId = access.CurrentScope().UserId;
-
-            var entity = await repository.GetById(request.Id,
-                [
-                    entity => entity.Exam!.Section!.Enrollments
-                        .Where(enrollment => enrollment.StudentId == userId && enrollment.Status == EnrollmentStatus.Active)
-                ], cancellationToken)
-                ?? throw new NotFoundException("Question was not found.");
-            var exam = entity.Exam!;
-            access.ManageExam(exam);
-            exam.RegisterQuestionChange();
-            CommandChecks.Version(entity, request.Version);
-
-            if (await repository.HasDependents(entity.Id, cancellationToken))
-                throw new ConflictException("Remove related records before deleting this record.");
-
-            try
-            {
-                await exams.Update(exam);
-                await repository.Delete(entity);
-                await unitOfWork.Commit(cancellationToken);
-            }
-            catch
-            {
-                await unitOfWork.Rollback(CancellationToken.None);
-                throw;
-            }
-
-        }
+        // Remove attaches the graph, so EF captures the parent's original version before it changes.
+        repository.Remove(entity);
+        exam.RegisterQuestionChange();
+        request.ExamId = exam.Id;
     }
 }

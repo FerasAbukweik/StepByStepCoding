@@ -1,28 +1,23 @@
-using StepByStepCoding.Domain.Common;
 using StepByStepCoding.Domain.Enums;
 
-namespace StepByStepCoding.Domain.Entities
+namespace StepByStepCoding.Domain.Entities;
+
+public sealed class LectureFile : CodeFile
 {
-    public sealed class LectureFile : CodeFile
+    public Guid LectureId { get; private set; }
+
+    public Lecture? Lecture { get; private set; }
+
+    private LectureFile() { }
+
+    public LectureFile(Guid lectureId, string fileName, ProgrammingLanguage language)
     {
-        public Guid LectureId
-        {
-            get; private set;
-        }
+        var errors = new List<string>();
 
-        public Lecture? Lecture
-        {
-            get; private set;
-        }
+        if (lectureId == Guid.Empty)
+            errors.Add("LectureId is required.");
 
-        private LectureFile()
-        {
-        }
-
-        public LectureFile(Guid lectureId, string fileName, ProgrammingLanguage language, string savedContent, long savedRevision)
-            : base(fileName, language, savedContent, savedRevision)
-        {
-            LectureId = AcademicRules.Reference(lectureId, nameof(LectureId));
-        }
+        Apply(errors, fileName, language, string.Empty);
+        LectureId = lectureId;
     }
 }

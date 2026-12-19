@@ -1,56 +1,42 @@
-using StepByStepCoding.Application.Enums;
+using FluentValidation;
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Application.Contracts.Persistence;
 using StepByStepCoding.Application.Contracts.Security;
+using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Exceptions;
-using StepByStepCoding.Application.Features.Common;
 using StepByStepCoding.Application.Utilities;
 using StepByStepCoding.Domain.Entities;
-using StepByStepCoding.Domain.Enums;
-using StepByStepCoding.Domain.Common;
 
-namespace StepByStepCoding.Application.Features.Sections.Commands.CreateSection
+namespace StepByStepCoding.Application.Features.Sections.Commands.CreateSection;
+
+public sealed class CreateSectionCommandHandler(
+    ISectionRepository repository,
+    ICourseRepository courses,
+    IUserDirectory users)
+    : IHandler<CreateSectionCommand, Guid>
 {
-    public sealed class CreateSectionCommandHandler : IRequestHandler<CreateSectionCommand, Guid>
+    public async Task<Guid> Handle(CreateSectionCommand request, CancellationToken cancellationToken)
     {
-        private readonly ISectionRepository repository;
-        private readonly IUnitOfWork unitOfWork;
-        private readonly ICourseRepository courses;
-        private readonly IUserDirectory users;
+        var courseId = request.CourseId;
 
-        public CreateSectionCommandHandler(
-            ISectionRepository repository,
-            IUnitOfWork unitOfWork,
-            ICourseRepository courses,
-            IUserDirectory users)
-        {
-            this.repository = repository;
-            this.unitOfWork = unitOfWork;
-            this.courses = courses;
-            this.users = users;
-        }
+        var courseExists = await courses.AnyAsync(course => course.Id == courseId, cancellationToken);
+        var errors = new List<string>();
 
-        public async Task<Guid> Handle(CreateSectionCommand request, CancellationToken cancellationToken)
-        {
-            _ = await courses.GetById(request.CourseId) ?? throw new NotFoundException("Course was not found.");
+        if (!courseExists)
+            errors.Add("Course was not found.");
 
-            if (!await users.IsInRole(request.InstructorId, nameof(UserRole.Instructor), cancellationToken))
-                throw new CustomValidationException("The assigned user must be an instructor.");
+        if (!await users.IsInRole(request.InstructorId, UserRole.Instructor, cancellationToken))
+            errors.Add("The assigned user must be an instructor.");
 
-            var entity = new Section(request.CourseId, request.InstructorId, request.Name);
+        if (!courseExists)
+            throw new NotFoundException(string.Join(" ", errors));
 
-            try
-            {
-                await repository.Add(entity);
-                await unitOfWork.Commit(cancellationToken);
-            }
-            catch
-            {
-                await unitOfWork.Rollback(CancellationToken.None);
-                throw;
-            }
+        if (errors.Count > 0)
+            throw new ValidationException(string.Join(" ", errors));
 
-            return entity.Id;
-        }
+        var entity = new Section(request.CourseId, request.InstructorId, request.Name);
+
+        repository.Add(entity);
+
+        return entity.Id;
     }
 }

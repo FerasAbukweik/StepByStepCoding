@@ -19,8 +19,8 @@ import { AuthService } from '../../core/services/data/auth-service';
 import { SectionsService } from '../../core/services/data/sections-service';
 import { ToastService } from '../../core/services/local/toast-service';
 import { catchErrorToast } from '../../core/Utilities/catch-error-toast';
-import { CourseListDTO } from '../../core/DTO/courses/course-list.dto';
-import { SectionListDTO } from '../../core/DTO/sections/section-list.dto';
+import { CourseDTO } from '../../core/DTO/courses/course.dto';
+import { SectionDTO } from '../../core/DTO/sections/section.dto';
 
 @Component({
   selector: 'app-courses',
@@ -51,10 +51,10 @@ export class CoursesComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly tab = signal<'sections' | 'courses'>('sections');
   protected readonly formType = signal<'course' | 'section' | null>(null);
-  protected readonly editing = signal<CourseListDTO | SectionListDTO | null>(null);
+  protected readonly editing = signal<CourseDTO | SectionDTO | null>(null);
   protected readonly deleting = signal<{
     type: 'course' | 'section';
-    item: CourseListDTO | SectionListDTO;
+    item: CourseDTO | SectionDTO;
   } | null>(null);
   private readonly destroy = inject(DestroyRef);
   private request?: Subscription;
@@ -79,7 +79,7 @@ export class CoursesComponent implements OnInit {
     this.load();
   }
 
-  form(type: 'course' | 'section', item: CourseListDTO | SectionListDTO | null = null): void {
+  form(type: 'course' | 'section', item: CourseDTO | SectionDTO | null = null): void {
     this.coursesData.actionError.set('');
     this.sectionsData.actionError.set('');
     this.editing.set(item);

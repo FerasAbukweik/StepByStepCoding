@@ -1,13 +1,9 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Features.Files.Queries.GetFileDetail;
+using StepByStepCoding.Application.Features.Files.DTOs;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Files.Queries.GetLectureFileByLecture
+namespace StepByStepCoding.Application.Features.Files.Queries.GetLectureFileByLecture;
+
+public sealed class GetLectureFileByLectureQuery : IRequest<FileDetailDTO>
 {
-    public sealed class GetLectureFileByLectureQuery() : CacheableRequest<FileDetailDTO>(CacheGroups.LectureFiles)
-    {
-        public required Guid LectureId
-        {
-            get; set;
-        }
-    }
+    public required Guid LectureId { get; set; }
 }

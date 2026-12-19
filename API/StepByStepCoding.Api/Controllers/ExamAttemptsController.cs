@@ -1,75 +1,77 @@
-using StepByStepCoding.Application.Models.Pagination;
 using Microsoft.AspNetCore.Authorization;
-using StepByStepCoding.Application.Enums;
 using Microsoft.AspNetCore.Mvc;
-using StepByStepCoding.Application.Utilities;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Enums;
+using StepByStepCoding.Application.Features.ExamAttempts.Commands.FinishExamAttempt;
+using StepByStepCoding.Application.Features.ExamAttempts.Commands.StartExamAttempt;
+using StepByStepCoding.Application.Features.ExamAttempts.DTOs;
 using StepByStepCoding.Application.Features.ExamAttempts.Queries.GetExamAttemptDetail;
 using StepByStepCoding.Application.Features.ExamAttempts.Queries.GetExamAttemptsList;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
+using StepByStepCoding.DTOs;
 using StepByStepCoding.DTOs.ExamAttempts;
-using StepByStepCoding.Application.Features.ExamAttempts.Commands.StartExamAttempt;
-using StepByStepCoding.Application.Features.ExamAttempts.Commands.FinishExamAttempt;
+using StepByStepCoding.ExtensionMethods;
+using StepByStepCoding.Filters;
 
-namespace StepByStepCoding.Controllers
+namespace StepByStepCoding.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/examattempts")]
+public sealed class ExamAttemptsController(IMediator mediator) : ControllerBase
 {
-    [ApiController]
-    [Authorize]
-    [Route("api/examattempts")]
-    public sealed class ExamAttemptsController : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<Pagination<ExamAttemptDTO>>> GetList(
+        [FromQuery] PageRequestDTO pagination,
+        [FromQuery(Name = "RecordsPerPage")] int? recordsPerPage,
+        [FromQuery] Guid? examId,
+        CancellationToken cancellationToken)
     {
-        private readonly IMediator mediator;
-
-        public ExamAttemptsController(IMediator mediator)
+        var result = await mediator.Send(new GetExamAttemptsListQuery
         {
-            this.mediator = mediator;
-        }
+            Page = pagination.Page,
+            PageSize = recordsPerPage ?? pagination.PageSize,
+            ExamId = examId
+        }, cancellationToken);
 
-        [HttpGet]
-        public async Task<ActionResult<PaginatedDTO<ExamAttemptListDTO>>> GetList(
-            [FromQuery] GetExamAttemptsListQuery query, CancellationToken cancellationToken)
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<ExamAttemptDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        return Ok(await mediator.Send(new GetExamAttemptDetailQuery
         {
-            var result = await mediator.Send(query, cancellationToken);
+            Id = id
+        }, cancellationToken));
+    }
 
-            return Ok(result);
-        }
-
-        [HttpGet("{id:guid}")]
-        public async Task<ActionResult<ExamAttemptDetailDTO>> GetById(Guid id, CancellationToken cancellationToken)
+    [Authorize(Roles = nameof(UserRole.Student))]
+    [ApplicationTransactional]
+    [HttpPost]
+    public async Task<IActionResult> StartExamAttempt([FromBody] StartExamAttemptDTO request, CancellationToken cancellationToken)
+    {
+        var id = await mediator.Send(new StartExamAttemptCommand
         {
-            return Ok(await mediator.Send(new GetExamAttemptDetailQuery
-            {
-                Id = id
-            }, cancellationToken));
-        }
+            ExamId = request.ExamId,
+            StudentId = User.GetRequiredId()
+        }, cancellationToken);
 
-        [Authorize(Roles = nameof(UserRole.Student))]
-        [HttpPost]
-        public async Task<IActionResult> StartExamAttempt(StartExamAttemptDTO request, CancellationToken cancellationToken)
+        return CreatedAtAction(nameof(GetById), new { id }, new { id });
+    }
+
+    [Authorize(Roles = nameof(UserRole.Student))]
+    [ApplicationTransactional]
+    [HttpPost("{id:guid}/finish")]
+    public async Task<IActionResult> FinishExamAttempt(Guid id, [FromBody] VersionDTO request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new FinishExamAttemptCommand
         {
-            var id = await mediator.Send(new StartExamAttemptCommand
-            {
-                ExamId = request.ExamId
-            }, cancellationToken);
+            Id = id,
+            Version = request.Version
+        }, cancellationToken);
 
-            return CreatedAtAction(nameof(GetById), new
-            {
-                id
-            }, new
-            {
-                id
-            });
-        }
-
-        [Authorize(Roles = nameof(UserRole.Student))]
-        [HttpPost("{id:guid}/finish")]
-        public async Task<IActionResult> FinishExamAttempt(Guid id, FinishExamAttemptDTO request, CancellationToken cancellationToken)
-        {
-            await mediator.Send(new FinishExamAttemptCommand
-            {
-                Id = id,
-                Version = request.Version
-            }, cancellationToken);
-
-            return NoContent();
-        }
+        return NoContent();
     }
 }

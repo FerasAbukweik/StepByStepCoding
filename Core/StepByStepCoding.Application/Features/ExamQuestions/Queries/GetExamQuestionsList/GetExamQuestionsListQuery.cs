@@ -1,13 +1,11 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Models.Pagination;
+using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Features.ExamQuestions.DTOs;
+using StepByStepCoding.Application.Results;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.ExamQuestions.Queries.GetExamQuestionsList
+namespace StepByStepCoding.Application.Features.ExamQuestions.Queries.GetExamQuestionsList;
+
+public sealed class GetExamQuestionsListQuery : PageRequestDTO, IRequest<Pagination<ExamQuestionDTO>>
 {
-    public sealed class GetExamQuestionsListQuery() : CacheablePageRequest<PaginatedDTO<ExamQuestionListDTO>>(CacheGroups.ExamQuestions)
-    {
-        public Guid? ExamId
-        {
-            get; set;
-        }
-    }
+    public Guid? ExamId { get; set; }
 }

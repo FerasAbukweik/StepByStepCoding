@@ -18,7 +18,7 @@ import { LecturesService } from '../../core/services/data/lectures-service';
 import { AuthService } from '../../core/services/data/auth-service';
 import { ToastService } from '../../core/services/local/toast-service';
 import { SignalRService } from '../../core/services/signalr/signalr-service';
-import { LectureDetailDTO } from '../../core/DTO/lectures/lecture-detail.dto';
+import { LectureDTO } from '../../core/DTO/lectures/lecture.dto';
 import { catchErrorToast } from '../../core/Utilities/catch-error-toast';
 import { CodePageComponent } from '../../shared/components/code-page/code-page.component';
 import { StatePanelComponent } from '../../shared/components/state-panel/state-panel.component';
@@ -35,7 +35,7 @@ export class ClassroomComponent implements OnInit, OnChanges {
   private readonly editor = viewChild(CodePageComponent);
 
   readonly lectureId = input.required<string>();
-  protected readonly lecture = signal<LectureDetailDTO | null>(null);
+  protected readonly lecture = signal<LectureDTO | null>(null);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
   protected readonly sectionsData = inject(SectionsService);

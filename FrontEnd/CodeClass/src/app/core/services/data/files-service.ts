@@ -8,6 +8,7 @@ import { AuthService } from './auth-service';
 import { SignalRService } from '../signalr/signalr-service';
 import { FileDetailDTO } from '../../DTO/files/file-detail.dto';
 import { CodeChangesDTO } from '../../DTO/realtime/code-changes.dto';
+import { RunFileDTO } from '../../DTO/files/run-file.dto';
 import { SaveChangesDTO } from '../../DTO/files/save-changes.dto';
 import { applyCodeChanges } from '../../../shared/Utilities/code-changes';
 
@@ -53,9 +54,9 @@ export class FilesService {
       .pipe(catchErrorToast('Could not create this file.', this.toast));
   }
 
-  run(id: string, code: string, stdin: string) {
+  run(request: RunFileDTO) {
     return this.api
-      .run(id, { code, stdin })
+      .run(request)
       .pipe(
         catchErrorToast(
           'Could not run the code. The execution service may be unavailable or busy.',

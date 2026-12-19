@@ -1,13 +1,9 @@
-using StepByStepCoding.Application.Utilities.Caching;
-using StepByStepCoding.Application.Models.Realtime;
+using StepByStepCoding.Application.Features.Files.DTOs;
+using StepByStepCoding.Application.Utilities;
 
-namespace StepByStepCoding.Application.Features.Files.Queries.GetCodeSnapshot
+namespace StepByStepCoding.Application.Features.Files.Queries.GetCodeSnapshot;
+
+public sealed class GetCodeSnapshotQuery : IRequest<FileDetailDTO>
 {
-    public sealed class GetCodeSnapshotQuery() : CacheableRequest<CodeSnapshotDTO>(CacheGroups.Lectures)
-    {
-        public required Guid LectureId
-        {
-            get; set;
-        }
-    }
+    public required Guid LectureId { get; set; }
 }

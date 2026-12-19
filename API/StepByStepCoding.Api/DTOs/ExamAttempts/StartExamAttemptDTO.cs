@@ -1,13 +1,6 @@
-using System.ComponentModel.DataAnnotations;
-using StepByStepCoding.Domain.Enums;
+namespace StepByStepCoding.DTOs.ExamAttempts;
 
-namespace StepByStepCoding.DTOs.ExamAttempts
+public sealed class StartExamAttemptDTO
 {
-    public sealed class StartExamAttemptDTO
-    {
-        public required Guid ExamId
-        {
-            get; set;
-        }
-    }
+    public required Guid ExamId { get; set; }
 }

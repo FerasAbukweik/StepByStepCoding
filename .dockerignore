@@ -29,3 +29,10 @@ README.md
 **/.angular
 FrontEnd
 Tests
+
+artifacts
+.codex
+.agents
+.aws
+**/TestResults
+**/*.log
