@@ -1,6 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthApiService } from '../api/auth-api-service';
@@ -18,7 +17,6 @@ describe('AuthService login', () => {
       providers: [
         { provide: AuthApiService, useValue: api },
         { provide: ToastService, useValue: toast },
-        { provide: Router, useValue: {} },
       ],
     });
   });

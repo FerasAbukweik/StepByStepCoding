@@ -1,10 +1,10 @@
+import { Filters } from '../../DTO/common/filters';
 import { CreateLectureFileDTO } from '../../DTO/lecturefiles/create-lecture-file.dto';
 import { ToastService } from '../local/toast-service';
 import { catchErrorToast } from '../../Utilities/catch-error-toast';
-import { Injectable, effect, inject, signal } from '@angular/core';
-import { Subject, Observable, defer, takeUntil, tap } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
 import { FilesApiService } from '../api/files-api-service';
-import { AuthService } from './auth-service';
 import { SignalRService } from '../signalr/signalr-service';
 import { FileDetailDTO } from '../../DTO/files/file-detail.dto';
 import { CodeChangesDTO } from '../../DTO/realtime/code-changes.dto';
@@ -16,17 +16,14 @@ import { applyCodeChanges } from '../../../shared/Utilities/code-changes';
 export class FilesService {
   private readonly api = inject(FilesApiService);
   private readonly toast = inject(ToastService);
-  private readonly auth = inject(AuthService);
   private readonly hub = inject(SignalRService);
   private readonly currentFile = signal<FileDetailDTO | null>(null);
-  private readonly cancelled = new Subject<void>();
-  private owner = this.auth.user()?.id;
+  private readonly pageSize = 20;
 
   readonly file = this.currentFile.asReadonly();
   readonly changes$ = this.hub.changes$;
 
   constructor() {
-    effect(() => this.syncOwner());
     this.hub.changes$.subscribe((change) => this.accept(change));
     this.hub.fileDeleted$.subscribe((id) => this.invalidate(id));
     this.hub.reconnected$.subscribe(() => {
@@ -35,17 +32,11 @@ export class FilesService {
   }
 
   get(id: string): Observable<FileDetailDTO> {
-    return defer(() => {
-      this.syncOwner();
-      return this.api.get(id).pipe(
-        takeUntil(this.cancelled),
-        tap((file) => this.set(file)),
-      );
-    });
+    return this.api.get(id).pipe(tap((file) => this.set(file)));
   }
 
-  list(page = 1, filters: Record<string, string | undefined> = {}) {
-    return this.api.list(page, filters);
+  list(page = 1, filters: Filters = {}) {
+    return this.api.list(page, this.pageSize, filters);
   }
 
   create(request: CreateLectureFileDTO) {
@@ -75,15 +66,6 @@ export class FilesService {
 
   invalidate(id: string): void {
     if (this.currentFile()?.id === id) this.currentFile.set(null);
-  }
-
-  private syncOwner(): void {
-    const owner = this.auth.user()?.id;
-    if (owner !== this.owner) {
-      this.owner = owner;
-      this.cancelled.next();
-      this.currentFile.set(null);
-    }
   }
 
   private accept(change: CodeChangesDTO): void {

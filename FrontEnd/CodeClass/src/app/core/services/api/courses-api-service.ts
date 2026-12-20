@@ -1,3 +1,4 @@
+import { Filters } from '../../DTO/common/filters';
 import { CreateCourseDTO } from '../../DTO/courses/create-course.dto';
 import { UpdateCourseDTO } from '../../DTO/courses/update-course.dto';
 import { CreatedDTO } from '../../DTO/common/created.dto';
@@ -12,8 +13,8 @@ export class CoursesApiService {
   private readonly http = inject(HttpClient);
   private readonly url = `${Urls.api}/courses`;
 
-  list(page = 1, filters: Record<string, string | undefined> = {}) {
-    const params: Record<string, string | number> = { Page: page, RecordsPerPage: 20 };
+  list(page: number, recordsPerPage: number, filters: Filters = {}) {
+    const params: Record<string, string | number> = { Page: page, RecordsPerPage: recordsPerPage };
     for (const [key, value] of Object.entries(filters)) {
       if (value !== undefined) params[key] = value;
     }

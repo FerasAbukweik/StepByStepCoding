@@ -1,7 +1,7 @@
 import { catchErrorToast } from '../../../core/Utilities/catch-error-toast';
 import { apiError } from '../../../core/utils/api-error';
 import { computed } from '@angular/core';
-import { RosterComponent } from './components/roster/roster.component';
+import { RosterComponent } from '../../admin/components/roster/roster.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import {
   ChangeDetectionStrategy,
@@ -13,18 +13,19 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { finalize, forkJoin, switchMap, tap } from 'rxjs';
+import { EMPTY, finalize, switchMap, tap } from 'rxjs';
 import { SectionsService } from '../../../core/services/data/sections-service';
 import { LecturesService } from '../../../core/services/data/lectures-service';
 import { ExamsService } from '../../../core/services/data/exams-service';
 import { AuthService } from '../../../core/services/data/auth-service';
+import { UserRole } from '../../../core/enums/user-role';
 import { ToastService } from '../../../core/services/local/toast-service';
 import { LectureDTO } from '../../../core/DTO/lectures/lecture.dto';
 import { LectureTableComponent } from '../../../shared/components/lecture-table/lecture-table.component';
 import { ExamTableComponent } from '../../../shared/components/exam-table/exam-table.component';
 import { StatePanelComponent } from '../../../shared/components/state-panel/state-panel.component';
 import { VisibleDirective } from '../../../shared/directives/visible.directive';
-import { LectureFormComponent } from './components/lecture-form/lecture-form.component';
+import { LectureFormComponent } from '../../admin/components/lecture-form/lecture-form.component';
 
 @Component({
   selector: 'app-section',
@@ -38,7 +39,6 @@ import { LectureFormComponent } from './components/lecture-form/lecture-form.com
     RosterComponent,
     ConfirmDialogComponent,
   ],
-  providers: [SectionsService, LecturesService, ExamsService],
   templateUrl: './section.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -48,12 +48,17 @@ export class SectionComponent {
   protected readonly lecturesData = inject(LecturesService);
   protected readonly examsData = inject(ExamsService);
   protected readonly section = this.sectionsData.current;
-  protected readonly lectures = this.lecturesData.loadedItems;
-  protected readonly exams = this.examsData.loadedItems;
+  /** These lists live in the services, so coming back to this section shows them without fetching. */
+  protected readonly lectureScope = computed(() =>
+    this.lecturesData.scope({ sectionId: this.sectionId() }),
+  );
+  protected readonly examScope = computed(() => this.examsData.scope({ sectionId: this.sectionId() }));
+  protected readonly lectures = computed(() => this.lectureScope().items());
+  protected readonly exams = computed(() => this.examScope().items());
   protected readonly saving = this.lecturesData.saving;
-  protected readonly loadingMore = this.lecturesData.loading;
-  protected readonly hasMore = this.lecturesData.hasMore;
-  protected readonly live = computed(() => this.lecturesData.live()[0]);
+  protected readonly loadingMore = computed(() => this.lectureScope().loading());
+  protected readonly hasMore = computed(() => this.lectureScope().hasMore());
+  protected readonly live = computed(() => this.lectures().find((lecture) => lecture.status === 2));
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly actionError = this.lecturesData.actionError;
@@ -63,8 +68,9 @@ export class SectionComponent {
   protected readonly tab = signal<'lectures' | 'exams' | 'students'>('lectures');
   protected readonly canManage = computed(
     () =>
-      this.auth.hasRole('Admin') ||
-      (this.auth.hasRole('Instructor') && this.section()?.instructorId === this.auth.user()?.id),
+      this.auth.hasRole(UserRole.Admin) ||
+      (this.auth.hasRole(UserRole.Instructor) &&
+        this.section()?.instructorId === this.auth.user()?.id),
   );
   protected readonly editingLecture = signal<LectureDTO | null>(null);
   protected readonly pendingLecture = signal<LectureDTO | null>(null);
@@ -81,28 +87,22 @@ export class SectionComponent {
   }
 
   load(): void {
-    this.loadSection(this.sectionId()).pipe(takeUntilDestroyed(this.destroy)).subscribe();
+    this.lecturesData.reset({ sectionId: this.sectionId() });
+    this.examsData.reset({ sectionId: this.sectionId() });
+    this.loadSection(this.sectionId(), true).pipe(takeUntilDestroyed(this.destroy)).subscribe();
   }
 
   moreExams(): void {
-    if (this.examsData.loading() || !this.examsData.hasMore()) return;
     this.examsData
-      .more({ sectionId: this.sectionId() })
-      .pipe(
-        catchErrorToast('Could not load more exams.', this.toast),
-        takeUntilDestroyed(this.destroy),
-      )
+      .loadMore({ sectionId: this.sectionId() })
+      .pipe(takeUntilDestroyed(this.destroy))
       .subscribe();
   }
 
   more(): void {
-    if (this.loadingMore() || !this.hasMore()) return;
     this.lecturesData
-      .more({ sectionId: this.sectionId() })
-      .pipe(
-        catchErrorToast('Could not load more lectures.', this.toast),
-        takeUntilDestroyed(this.destroy),
-      )
+      .loadMore({ sectionId: this.sectionId() })
+      .pipe(takeUntilDestroyed(this.destroy))
       .subscribe();
   }
 
@@ -146,15 +146,16 @@ export class SectionComponent {
         this.refresh();
       });
   }
-  private loadSection(id: string) {
-    this.loading.set(true);
+  /** Reads the section itself once; its lectures and exams load when their `visible` sentinel shows. */
+  private loadSection(id: string, force = false) {
     this.error.set('');
-    return forkJoin({
-      section: this.sectionsData.get(id),
-      lectures: this.lecturesData.load(1, { sectionId: id }),
-      exams: this.examsData.load(1, { sectionId: id }),
-    }).pipe(
-      tap(({ section }) => this.sectionsData.current.set(section)),
+    if (!force && this.sectionsData.current()?.id === id) {
+      this.loading.set(false);
+      return EMPTY;
+    }
+    this.loading.set(true);
+    return this.sectionsData.get(id).pipe(
+      tap((section) => this.sectionsData.current.set(section)),
       tap({ error: (error) => this.error.set(apiError(error)) }),
       catchErrorToast('Could not load this course section.', this.toast),
       finalize(() => this.loading.set(false)),

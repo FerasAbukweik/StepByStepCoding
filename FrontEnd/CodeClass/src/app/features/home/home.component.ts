@@ -1,8 +1,5 @@
 import { AuthService } from '../../core/services/data/auth-service';
 import { DatePipe } from '@angular/common';
-import { forkJoin } from 'rxjs';
-import { catchErrorToast } from '../../core/Utilities/catch-error-toast';
-import { ToastService } from '../../core/services/local/toast-service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -15,6 +12,7 @@ import { ExamTableComponent } from '../../shared/components/exam-table/exam-tabl
 import { CourseListComponent } from '../../shared/components/course-list/course-list.component';
 import { StatePanelComponent } from '../../shared/components/state-panel/state-panel.component';
 import { VisibleDirective } from '../../shared/directives/visible.directive';
+import { UserRole } from '../../core/enums/user-role';
 
 @Component({
   selector: 'app-home',
@@ -31,13 +29,13 @@ import { VisibleDirective } from '../../shared/directives/visible.directive';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeComponent {
+  protected readonly UserRole = UserRole;
   protected readonly auth = inject(AuthService);
   protected readonly coursesData = inject(CoursesService);
   protected readonly sectionsData = inject(SectionsService);
   protected readonly lecturesData = inject(LecturesService);
   protected readonly examsData = inject(ExamsService);
   private readonly destroy = inject(DestroyRef);
-  private readonly toast = inject(ToastService);
   protected readonly loading = computed(
     () =>
       this.coursesData.loading() ||
@@ -55,25 +53,28 @@ export class HomeComponent {
 
   protected readonly upcoming = computed(() =>
     this.examsData
-      .loadedItems()
+      .exams()
       .filter((exam) => exam.status === 2 && new Date(exam.deadline).getTime() > Date.now())
       .sort((a, b) => a.deadline.localeCompare(b.deadline))
       .slice(0, 3),
   );
 
+  /** Retries whichever lists failed; lists that are already complete do nothing. */
   reload(): void {
-    forkJoin([
-      this.coursesData.load(),
-      this.sectionsData.load(),
-      this.lecturesData.load(),
-      this.examsData.load(),
-    ])
-      .pipe(catchErrorToast('Could not load your academic data.', this.toast))
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe();
+    this.loadMore();
+    this.moreExams();
+    this.moreSections();
   }
 
   loadMore(): void {
-    this.lecturesData.more().pipe(takeUntilDestroyed(this.destroy)).subscribe();
+    this.lecturesData.loadMore().pipe(takeUntilDestroyed(this.destroy)).subscribe();
+  }
+
+  moreExams(): void {
+    this.examsData.loadMore().pipe(takeUntilDestroyed(this.destroy)).subscribe();
+  }
+
+  moreSections(): void {
+    this.sectionsData.loadMore().pipe(takeUntilDestroyed(this.destroy)).subscribe();
   }
 }

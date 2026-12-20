@@ -3,7 +3,7 @@ using StepByStepCoding.Application.DTOs;
 using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Results;
 using StepByStepCoding.Security.DTOs.Users;
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 
 namespace StepByStepCoding.Security.Contracts.Repositories;
 

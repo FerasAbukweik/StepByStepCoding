@@ -21,6 +21,13 @@
         </div>
 
         <form autocomplete="off" class="space-y-5" [formGroup]="form" (ngSubmit)="submit()">
+          @if (passwordChanged()) {
+            <div
+              class="border border-accentBlue/40 bg-accentSelectedBg text-focusOutline text-xs p-3"
+            >
+              Password changed. Sign in with your new password.
+            </div>
+          }
           @if (expired()) {
             <div
               class="border border-accentBlue/40 bg-accentSelectedBg text-focusOutline text-xs p-3"

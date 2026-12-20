@@ -86,13 +86,17 @@
             (changeStatus)="changeStatus($event)"
             (remove)="deletingLecture.set($event)"
           />
-          @if (hasMore()) {
+          @if (lectureScope().error()) {
+            <app-state-panel [message]="lectureScope().error()" (retry)="more()" />
+          } @else if (loadingMore()) {
+            <app-state-panel [loading]="true" />
+          } @else if (hasMore()) {
             <button
+              type="button"
               class="text-accentBlue mt-3"
               appVisible
               (appVisible)="more()"
               (click)="more()"
-              [disabled]="loadingMore()"
             >
               Load more lectures
             </button>
@@ -112,9 +116,18 @@
             </a>
           }
           <app-exam-table [exams]="exams()" />
-          @if (examsData.hasMore()) {
-            <button class="button-secondary" [disabled]="examsData.loading()" (click)="moreExams()">
-              {{ examsData.loading() ? 'Loading…' : 'Load more exams' }}
+          @if (examScope().error()) {
+            <app-state-panel [message]="examScope().error()" (retry)="moreExams()" />
+          } @else if (examScope().loading()) {
+            <app-state-panel [loading]="true" />
+          } @else if (examScope().hasMore()) {
+            <button
+              class="text-accentBlue mt-3"
+              appVisible
+              (appVisible)="moreExams()"
+              (click)="moreExams()"
+            >
+              Load more exams
             </button>
           }
         }

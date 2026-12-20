@@ -7,7 +7,7 @@ using StepByStepCoding.Application.Contracts.UnitOfWorks;
 using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Security.Contracts.Services;
 using StepByStepCoding.Security.DTOs.Account;
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 using StepByStepCoding.Security.Options;
 
 namespace StepByStepCoding.Security.Seeding;

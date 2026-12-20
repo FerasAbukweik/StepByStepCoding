@@ -14,6 +14,7 @@ import { ExamQuestionsService } from '../../../../core/services/data/exam-questi
 import { AttemptsService } from '../../../../core/services/data/attempts-service';
 import { SubmissionsService } from '../../../../core/services/data/submissions-service';
 import { AuthService } from '../../../../core/services/data/auth-service';
+import { UserRole } from '../../../../core/enums/user-role';
 import { ExamsApiService } from '../../../../core/services/api/exams-api-service';
 import { ExamQuestionsApiService } from '../../../../core/services/api/exam-questions-api-service';
 import { AttemptsApiService } from '../../../../core/services/api/attempts-api-service';
@@ -36,7 +37,7 @@ describe('Exam work area', () => {
   let api: ReturnType<typeof createApi>;
   let stored: SubmissionDetailDTO | null;
   let finished: boolean;
-  const role = signal('Student');
+  const role = signal<UserRole>(UserRole.Student);
   const user = signal({ id: 'student', fullName: 'Student' });
   const now = '2026-11-17T10:00:00Z';
   const attempt = {
@@ -53,6 +54,8 @@ describe('Exam work area', () => {
     id: 'exam',
     instructorId: 'teacher',
     sectionId: 'section',
+    courseName: 'Course',
+    sectionName: 'Section',
     version: 'exam-v1',
     title: 'Exam',
     status: 2,
@@ -126,7 +129,7 @@ describe('Exam work area', () => {
     vi.setSystemTime(new Date(now));
     stored = null;
     finished = false;
-    role.set('Student');
+    role.set(UserRole.Student);
     user.set({ id: 'student', fullName: 'Student' });
     api = createApi();
     await TestBed.configureTestingModule({
@@ -150,7 +153,7 @@ describe('Exam work area', () => {
         { provide: SectionsApiService, useValue: {} },
         {
           provide: AuthService,
-          useValue: { user, hasRole: (expected: string) => role() === expected },
+          useValue: { user, hasRole: (expected: UserRole) => role() === expected },
         },
         { provide: ToastService, useValue: toast },
         { provide: Router, useValue: { navigateByUrl: vi.fn() } },
@@ -163,7 +166,7 @@ describe('Exam work area', () => {
       .overrideComponent(ExamDetailComponent, { set: { template: '', imports: [], providers: [] } })
       .compileComponents();
     TestBed.inject(ExamsService).current.set(exam);
-    TestBed.inject(ExamQuestionsService).items.set(new Map([[1, questions]]));
+    TestBed.inject(ExamQuestionsService).questions.set(questions);
     TestBed.inject(AttemptsService).current.set(attempt);
     fixture = TestBed.createComponent(ExamWorkAreaComponent);
     component = fixture.componentInstance;
@@ -314,7 +317,7 @@ describe('Exam work area', () => {
       reviewedBy: null,
       reviewedAt: null,
     };
-    TestBed.inject(SubmissionsService).items.set(new Map([[1, [stored]]]));
+    TestBed.inject(SubmissionsService).submissions.set([stored]);
     component.select('q1');
     fixture.detectChanges();
     const score = fixture.nativeElement.querySelector('input[type="number"]') as HTMLInputElement;
@@ -335,7 +338,7 @@ describe('Exam work area', () => {
   });
 
   it('does not give management actions to an instructor assigned to another exam', () => {
-    role.set('Instructor');
+    role.set(UserRole.Instructor);
     const parent = TestBed.createComponent(ExamDetailComponent);
     parent.componentRef.setInput('examId', 'exam');
     parent.detectChanges();

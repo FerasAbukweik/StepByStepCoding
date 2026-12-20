@@ -1,32 +1,84 @@
-import { UpdateEnrollmentDTO } from '../../DTO/enrollments/update-enrollment.dto';
-import { Injectable, inject } from '@angular/core';
-import { EnrollmentsApiService } from '../api/enrollments-api-service';
-import { ResourceState } from '../../Utilities/resource-state';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { EMPTY, tap } from 'rxjs';
+import { nextPage } from '../../utils/next-page';
 import { EnrollmentDTO } from '../../DTO/enrollments/enrollment.dto';
+import { UpdateEnrollmentDTO } from '../../DTO/enrollments/update-enrollment.dto';
+import { catchErrorToast } from '../../Utilities/catch-error-toast';
+import { trackRequest } from '../../Utilities/track-request';
+import { EnrollmentsApiService } from '../api/enrollments-api-service';
+import { ToastService } from '../local/toast-service';
 
 @Injectable({ providedIn: 'root' })
-export class EnrollmentsService extends ResourceState<EnrollmentDTO> {
+export class EnrollmentsService {
   private readonly api = inject(EnrollmentsApiService);
+  private readonly toast = inject(ToastService);
 
-  list(sectionId: string, page = 1) {
-    return this.listResult((filters) => this.api.list(filters.sectionId, page), page, {
-      sectionId,
-    });
+  private readonly pageSize = 20;
+
+  readonly enrollments = signal<EnrollmentDTO[]>([]);
+  readonly total = signal(0);
+  readonly loaded = signal(false);
+  readonly hasMore = computed(() => !this.loaded() || this.enrollments().length < this.total());
+  readonly loading = signal(false);
+  readonly error = signal('');
+  readonly saving = signal(false);
+  readonly actionError = signal('');
+
+  /** The parent (section or exam) whose items are held, so returning to it keeps them and switching drops them. */
+  private key: string | null = null;
+
+  reset(): void {
+    this.key = null;
+    this.enrollments.set([]);
+    this.total.set(0);
+    this.loaded.set(false);
+    this.error.set('');
+    this.actionError.set('');
   }
 
-  load(sectionId: string, page = 1) {
-    return this.loadPage(this.list(sectionId, page), page);
+  loadMore(sectionId: string) {
+    const key = sectionId;
+    if (this.key !== key) {
+      this.reset();
+      this.key = key;
+    }
+    if (this.loading() || !this.hasMore()) return EMPTY;
+
+    return this.api.list(sectionId, nextPage(this.enrollments().length, this.pageSize), this.pageSize).pipe(
+      tap((result) => {
+        this.enrollments.update((items) => [...items, ...result.items]);
+        this.total.set(result.totalCount);
+        this.loaded.set(true);
+      }),
+      trackRequest(this.loading, this.error),
+      catchErrorToast('Could not load students.', this.toast),
+    );
   }
 
   create(sectionId: string, studentId: string) {
-    return this.write(this.api.create(sectionId, studentId), 'Could not enroll this student.');
+    return this.api
+      .create(sectionId, studentId)
+      .pipe(
+        trackRequest(this.saving, this.actionError),
+        catchErrorToast('Could not enroll this student.', this.toast),
+      );
   }
 
   update(id: string, request: UpdateEnrollmentDTO) {
-    return this.write(this.api.update(id, request), 'Could not update this enrollment.');
+    return this.api
+      .update(id, request)
+      .pipe(
+        trackRequest(this.saving, this.actionError),
+        catchErrorToast('Could not update this enrollment.', this.toast),
+      );
   }
 
   remove(id: string, version: string) {
-    return this.write(this.api.remove(id, version), 'Could not remove this enrollment.');
+    return this.api
+      .remove(id, version)
+      .pipe(
+        trackRequest(this.saving, this.actionError),
+        catchErrorToast('Could not remove this enrollment.', this.toast),
+      );
   }
 }

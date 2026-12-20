@@ -23,7 +23,7 @@ Run live programming lectures and timed coding exams from a shared browser-based
 **Learning**
 
 - Work in a personal file with autosave, language selection and downloads.
-- Run C++, Python or Java with standard input and execution results when Piston is enabled.
+- Run C++, Python or Java with standard input and execution results through Piston.
 - Start timed attempts, submit code per question and review released feedback.
 
 ## Architecture
@@ -39,7 +39,7 @@ flowchart LR
     ADAPT --> APPDB[("SQL Server application DB")]
     ADAPT --> AUTHDB[("SQL Server security DB")]
     ADAPT --> CACHE[("Redis")]
-    ADAPT --> PISTON["Optional Piston service"]
+    ADAPT --> PISTON["Piston service"]
     API --> SEQ["Seq"]
 ```
 
@@ -113,11 +113,11 @@ erDiagram
 - **Solution** · Unique indexes cover one attempt per exam and student, one submission per attempt and question, and one workspace per user. Concurrency tokens protect mutable records.
 - **Trade-off** · Conflicting changes need explicit outcomes and recovery in the client.
 
-### Optional code execution
+### Code execution
 
 - **Problem** · Students need compiler and runtime output from editor drafts.
 - **Solution** · The API forwards authorized execution requests to an internal Piston service with resource limits.
-- **Trade-off** · The execution profile requires privileged Docker. Run it on a dedicated Linux VM for untrusted workloads.
+- **Trade-off** · Piston runs in a privileged container by default. Run it on a dedicated Linux VM for untrusted workloads.
 
 ## Tech stack
 
@@ -144,17 +144,18 @@ cp .example.env .env
 Set `SA_PASSWORD`, `JWT_KEY`, `REDIS_PASSWORD` and
 `SEQ_ADMIN_PASSWORD` in the local file. Set `ADMIN_SEED_ENABLED=true` and
 fill in `ADMIN_FULL_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the
-first login. Keep the database names and execution settings populated even when
-Piston is disabled because Compose interpolates them. Generate a unique JWT
-signing key and keep `.env` out of Git.
+first login. Generate a unique JWT signing key and keep `.env` out of Git.
+
+**Piston starts in privileged mode.** Use a dedicated Linux VM for untrusted student code.
 
 ```bash
-docker compose run --rm --build migrations
-docker compose up -d --build
+docker compose up
 ```
 
-Migrations update the security database first and then the application database.
-Once they exist, the API seeds the configured administrator at startup.
+Compose applies pending migrations to both databases and prepares C++, Python
+and Java in parallel. The API waits for both tasks to finish successfully before
+seeding the administrator. The first runtime download can take several minutes.
+Use `docker compose up -d --build` after code changes to rebuild and run in the background.
 
 | Service | Address |
 | --- | --- |
@@ -163,8 +164,7 @@ Once they exist, the API seeds the configured administrator at startup.
 | Seq | [http://localhost:5341](http://localhost:5341), or `SEQ_PORT` |
 | SQL Server and Redis | Compose network only |
 
-For code execution, use the optional `execution` profile as described in the
-[Docker guide](DOCKER.md). For host development, use the .NET 10 SDK and configure SQL Server and Redis
+See the [Docker guide](DOCKER.md) for startup details. For host development, use the .NET 10 SDK and configure SQL Server and Redis
 using `ConnectionStrings__ApplicationConnection`,
 `ConnectionStrings__SecurityConnection` and `ConnectionStrings__Redis`.
 Set the API's `Jwt` and `AdminSeed` settings and apply both EF migrations
@@ -213,7 +213,7 @@ Infrastructure/       # SQL persistence, Identity, Redis and execution adapters
 FrontEnd/CodeClass/    # Angular classroom and Monaco editor
 Tests/                # Backend test suite
 docs/screenshots/     # Project screenshots
-compose.yaml          # Services, migration runner and optional execution profile
+compose.yaml          # Services, database migrations and Piston setup
 ```
 
 ## API overview

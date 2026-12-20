@@ -1,4 +1,5 @@
 import { AuthService } from '../../../core/services/data/auth-service';
+import { UserRole } from '../../../core/enums/user-role';
 import { apiError } from '../../../core/utils/api-error';
 import { AnswerDraft } from '../models/answer-draft';
 import { ProblemStatementComponent } from '../../../shared/components/problem-statement/problem-statement.component';
@@ -21,7 +22,7 @@ import {
   Subject,
   defer,
   finalize,
-  forkJoin,
+  defaultIfEmpty,
   of,
   switchMap,
   takeUntil,
@@ -31,12 +32,11 @@ import { ExamsService } from '../../../core/services/data/exams-service';
 import { ExamQuestionsService } from '../../../core/services/data/exam-questions-service';
 import { AttemptsService } from '../../../core/services/data/attempts-service';
 import { SubmissionsService } from '../../../core/services/data/submissions-service';
-import { SectionsService } from '../../../core/services/data/sections-service';
 import { StatePanelComponent } from '../../../shared/components/state-panel/state-panel.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
-import { ExamFormComponent } from '../components/exam-form/exam-form.component';
-import { QuestionFormComponent } from '../components/question-form/question-form.component';
+import { VisibleDirective } from '../../../shared/directives/visible.directive';
+import { ExamFormComponent } from '../../admin/components/exam-form/exam-form.component';
+import { QuestionFormComponent } from '../../admin/components/question-form/question-form.component';
 import { ExamWorkAreaComponent } from '../components/exam-work-area/exam-work-area.component';
 import { ExamQuestionDTO } from '../../../core/DTO/examquestions/exam-question.dto';
 import { ExamAttemptDTO } from '../../../core/DTO/examattempts/exam-attempt.dto';
@@ -52,12 +52,11 @@ import { ToastService } from '../../../core/services/local/toast-service';
     RouterLink,
     StatePanelComponent,
     ConfirmDialogComponent,
-    PaginationComponent,
+    VisibleDirective,
     ExamFormComponent,
     QuestionFormComponent,
     ExamWorkAreaComponent,
   ],
-  providers: [ExamsService, ExamQuestionsService, AttemptsService, SubmissionsService],
   templateUrl: './exam-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -67,7 +66,6 @@ export class ExamDetailComponent {
   protected readonly questionsData = inject(ExamQuestionsService);
   protected readonly attemptsData = inject(AttemptsService);
   protected readonly submissionsData = inject(SubmissionsService);
-  protected readonly sectionsData = inject(SectionsService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -75,10 +73,9 @@ export class ExamDetailComponent {
   private readonly reviewCancelled = new Subject<void>();
 
   protected readonly exam = this.examsData.current;
-  protected readonly questions = this.questionsData.loadedItems;
-  protected readonly attempts = this.attemptsData.pageItems;
+  protected readonly questions = this.questionsData.questions;
+  protected readonly attempts = this.attemptsData.attempts;
   protected readonly attempt = this.attemptsData.current;
-  protected readonly attemptPage = this.attemptsData.page;
   protected readonly attemptTotal = this.attemptsData.total;
   protected readonly studentName = computed(() => this.attempt()?.studentName || 'Student');
   protected readonly loading = signal(true);
@@ -103,8 +100,8 @@ export class ExamDetailComponent {
   );
   protected readonly manager = computed(
     () =>
-      this.auth.hasRole('Admin') ||
-      (this.auth.hasRole('Instructor') && this.exam()?.instructorId === this.auth.user()?.id),
+      this.auth.hasRole(UserRole.Admin) ||
+      (this.auth.hasRole(UserRole.Instructor) && this.exam()?.instructorId === this.auth.user()?.id),
   );
   protected readonly now = signal(Date.now());
   protected readonly canStart = computed(
@@ -176,23 +173,11 @@ export class ExamDetailComponent {
   }
 
   moreQuestions(): void {
-    this.questionsData
-      .more(this.examId())
-      .pipe(
-        catchErrorToast('Could not load more questions.', this.toast),
-        takeUntilDestroyed(this.destroy),
-      )
-      .subscribe();
+    this.questionsData.loadMore(this.examId()).pipe(takeUntilDestroyed(this.destroy)).subscribe();
   }
 
-  moreAttempts(page: number): void {
-    this.attemptsData
-      .load(this.examId(), page)
-      .pipe(
-        catchErrorToast('Could not load exam attempts.', this.toast),
-        takeUntilDestroyed(this.destroy),
-      )
-      .subscribe();
+  moreAttempts(): void {
+    this.attemptsData.loadMore(this.examId()).pipe(takeUntilDestroyed(this.destroy)).subscribe();
   }
 
   confirmAction(): void {
@@ -204,7 +189,10 @@ export class ExamDetailComponent {
     switch (requested) {
       case 'start':
         action = this.attemptsData.start(exam.id).pipe(
-          switchMap(() => this.questionsData.load(exam.id)),
+          switchMap(() => {
+            this.questionsData.reset();
+            return this.questionsData.loadMore(exam.id);
+          }),
           tap(() => this.submissionsData.reset()),
         );
         message = 'Attempt started.';
@@ -296,26 +284,24 @@ export class ExamDetailComponent {
       if (this.exam()?.id !== id) {
         this.drafts.set(new Map());
         this.selectedQuestion.set('');
-        for (const data of [
-          this.examsData,
-          this.questionsData,
-          this.attemptsData,
-          this.submissionsData,
-        ])
+        this.examsData.current.set(null);
+        for (const data of [this.questionsData, this.attemptsData, this.submissionsData])
           data.reset();
       }
-      this.loading.set(true);
+      // An exam already in memory is shown straight away and only refreshed in place.
+      this.loading.set(!this.exam());
       this.error.set('');
-      return forkJoin({
-        exam: this.examsData.refresh(id),
-        questions: this.questionsData.load(id),
-        attempts: this.attemptsData.load(id),
-      });
+      return this.examsData.refresh(id);
     }).pipe(
-      switchMap((data) => {
+      // Questions load when their `visible` sentinel shows. A student's own attempt decides
+      // what the page offers, so it is read here, and only when it is not already in memory.
+      switchMap(() =>
+        this.manager() ? of(undefined) : this.attemptsData.loadMore(id).pipe(defaultIfEmpty(undefined)),
+      ),
+      switchMap(() => {
         const selected = this.manager()
           ? this.attempt()
-          : data.attempts.items.find((item) => item.studentId === this.auth.user()?.id);
+          : this.attemptsData.attempts().find((item) => item.studentId === this.auth.user()?.id);
         return selected ? this.readAttempt(selected) : of(undefined);
       }),
       tap({ error: (error) => this.error.set(apiError(error)) }),

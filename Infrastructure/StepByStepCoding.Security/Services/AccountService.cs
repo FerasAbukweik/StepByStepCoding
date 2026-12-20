@@ -6,8 +6,8 @@ using StepByStepCoding.Security.Contracts.Repositories;
 using StepByStepCoding.Security.Contracts.Services;
 using StepByStepCoding.Security.DTOs.Account;
 using StepByStepCoding.Security.DTOs.Users;
+using StepByStepCoding.Security.Entities;
 using StepByStepCoding.Security.ExtensionMethods;
-using StepByStepCoding.Security.Models;
 
 namespace StepByStepCoding.Security.Services;
 

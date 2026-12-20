@@ -7,7 +7,7 @@ using StepByStepCoding.Security.Contracts.Services;
 using StepByStepCoding.Security.DTOs.Account;
 using StepByStepCoding.Security.DTOs.Auth;
 using StepByStepCoding.Security.DTOs.Tokens;
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 
 namespace StepByStepCoding.Security.Services;
 

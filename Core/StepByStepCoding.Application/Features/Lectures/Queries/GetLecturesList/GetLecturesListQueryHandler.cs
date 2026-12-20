@@ -1,4 +1,5 @@
 using StepByStepCoding.Application.Contracts.Repositories;
+using StepByStepCoding.Application.Contracts.Security;
 using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Features.Lectures.DTOs;
@@ -10,13 +11,25 @@ namespace StepByStepCoding.Application.Features.Lectures.Queries.GetLecturesList
 public sealed class GetLecturesListQueryHandler(
     ILectureRepository repository,
     ISectionRepository sections,
-    IAcademicAccess access)
+    IAcademicAccess access,
+    IUserDirectory userDirectory)
     : IHandler<GetLecturesListQuery, Pagination<LectureDTO>>,
       ICacheValidator<GetLecturesListQuery, Pagination<LectureDTO>>
 {
-    public Task<Pagination<LectureDTO>> Handle(GetLecturesListQuery request, CancellationToken cancellationToken)
+    public async Task<Pagination<LectureDTO>> Handle(GetLecturesListQuery request, CancellationToken cancellationToken)
     {
-        return repository.GetPage(access.CurrentScope(), request.SectionId, request, cancellationToken);
+        var result = await repository.GetPage(access.CurrentScope(), request.SectionId, request, cancellationToken);
+
+        var instructorIds = result.Items.Select(l => l.InstructorId);
+
+        var instructorNames = await userDirectory.GetNames(instructorIds, cancellationToken);
+
+        for(int i=0; i<result.Items.Length; i++)
+        {
+            result.Items[i].InstructorName = instructorNames[result.Items[i].InstructorId];
+        }
+
+        return result;
     }
 
     public Task<bool> CanUseAsync(GetLecturesListQuery request, Pagination<LectureDTO> cached, CancellationToken ct)

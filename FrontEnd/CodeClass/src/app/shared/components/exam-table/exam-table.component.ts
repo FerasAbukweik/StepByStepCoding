@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ExamDTO } from '../../../core/DTO/exams/exam.dto';
-import { SectionsService } from '../../../core/services/data/sections-service';
 
 @Component({
   selector: 'app-exam-table',
@@ -20,7 +19,6 @@ import { SectionsService } from '../../../core/services/data/sections-service';
 })
 export class ExamTableComponent {
   readonly exams = input.required<ExamDTO[]>();
-  protected readonly sectionsData = inject(SectionsService);
   private readonly now = signal(Date.now());
   protected readonly openCount = computed(
     () => this.exams().filter((exam) => this.isOpen(exam)).length,

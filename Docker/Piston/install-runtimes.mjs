@@ -3,38 +3,34 @@ import https from 'node:https';
 
 const url = process.env.PISTON_URL ?? 'http://piston:2000';
 const packages = [
-  ['gcc', process.env.PISTON_CPP_VERSION],
-  ['python', process.env.PISTON_PYTHON_VERSION],
-  ['java', process.env.PISTON_JAVA_VERSION],
+  ['gcc', 'c++', process.env.PISTON_CPP_VERSION],
+  ['python', 'python', process.env.PISTON_PYTHON_VERSION],
+  ['java', 'java', process.env.PISTON_JAVA_VERSION],
 ];
 
-for (const [language, version] of packages) {
-  if (!version) throw new Error(`Missing version for ${language}.`);
-  const list = await fetch(`${url}/api/v2/packages`, { signal: AbortSignal.timeout(30000) });
-  if (!list.ok) throw new Error('Could not read the Piston package catalog.');
-  const catalog = await list.json();
-  const runtime = catalog.find(item => item.language === language && item.language_version === version);
-  if (!runtime) throw new Error(`${language} ${version} is not in the package catalog.`);
-  if (runtime.installed) {
-    console.log(`${language} ${version} is already installed.`);
-    continue;
-  }
-
-  console.log(`Installing ${language} ${version}...`);
-  await install(language, version);
-
+// Use the local runtime list so a restart does not require the package catalog.
+const missing = await missingRuntimes();
+for (const [name, , version] of missing) {
+  console.log(`Installing ${name} ${version}...`);
+  await install(name, version);
 }
 
-const response = await fetch(`${url}/api/v2/runtimes`, { signal: AbortSignal.timeout(30000) });
-if (!response.ok) throw new Error('Could not verify installed runtimes.');
-const runtimes = await response.json();
-for (const [language, version] of [['c++', process.env.PISTON_CPP_VERSION], ['python', process.env.PISTON_PYTHON_VERSION], ['java', process.env.PISTON_JAVA_VERSION]]) {
-  if (!runtimes.some(runtime => runtime.language === language && runtime.version === version)) {
-    throw new Error(`${language} ${version} was not installed successfully.`);
-  }
+if (missing.length && (await missingRuntimes()).length) {
+  throw new Error('Some configured Piston runtimes are still missing.');
 }
+
 console.log('C++, Python and Java runtimes are ready.');
 
+async function missingRuntimes() {
+  const response = await fetch(`${url}/api/v2/runtimes`, { signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error('Could not verify installed runtimes.');
+
+  const runtimes = await response.json();
+  return packages.filter(([, language, version]) => {
+    if (!version) throw new Error(`Missing version for ${language}.`);
+    return !runtimes.some(runtime => runtime.language === language && runtime.version === version);
+  });
+}
 
 // Large compiler downloads can exceed fetch's default response-header timeout.
 function install(language, version) {

@@ -37,7 +37,7 @@ export const routes: Routes = [
         path: 'users',
         canActivate: [staffGuard],
         loadComponent: () =>
-          import('./features/users/users.component').then((m) => m.UsersComponent),
+          import('./features/admin/users/users.component').then((m) => m.UsersComponent),
       },
       {
         path: 'account',

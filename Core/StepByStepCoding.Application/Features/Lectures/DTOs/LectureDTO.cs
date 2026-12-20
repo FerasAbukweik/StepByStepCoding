@@ -21,4 +21,8 @@ public sealed class LectureDTO
     public required DateTimeOffset? EndedAt { get; init; }
 
     public required LectureStatus Status { get; init; }
+
+    public required string CourseName { get; set;}
+    public string? InstructorName { get; set;}
+    public required Guid InstructorId { get; set;}
 }

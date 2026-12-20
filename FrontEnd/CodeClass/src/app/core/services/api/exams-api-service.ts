@@ -1,3 +1,4 @@
+import { Filters } from '../../DTO/common/filters';
 import { VersionDTO } from '../../DTO/common/version.dto';
 import { CreateExamDTO } from '../../DTO/exams/create-exam.dto';
 import { UpdateExamDTO } from '../../DTO/exams/update-exam.dto';
@@ -13,8 +14,8 @@ export class ExamsApiService {
   private readonly http = inject(HttpClient);
   private readonly url = `${Urls.api}/exams`;
 
-  list(page = 1, filters: Record<string, string | undefined> = {}) {
-    const params: Record<string, string | number> = { Page: page, RecordsPerPage: 20 };
+  list(page: number, recordsPerPage: number, filters: Filters = {}) {
+    const params: Record<string, string | number> = { Page: page, RecordsPerPage: recordsPerPage };
     for (const [key, value] of Object.entries(filters)) {
       if (value !== undefined) params[key] = value;
     }

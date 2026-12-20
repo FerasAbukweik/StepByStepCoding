@@ -54,38 +54,22 @@
     </div>
   }
 
-  <label class="form-label block max-w-3xl">
+  <div class="form-label block max-w-3xl">
     Question
-    <select
-      class="form-input mt-2"
-      [ngModel]="question()?.id ?? ''"
-      (ngModelChange)="select($event)"
+    <app-lazy-select
+      placeholder="Select a question"
+      ariaLabel="Question"
+      fallbackLabel="Selected question"
+      [options]="questionOptions()"
+      [value]="question()?.id ?? ''"
+      [hasMore]="questionsData.hasMore()"
+      [loading]="questionsData.loading()"
+      [error]="questionsData.error()"
       [disabled]="saving() || questionLoading() || syncRequired()"
-    >
-      <option value="" disabled>Select a question</option>
-      @for (question of questions(); track question.id) {
-        <option [value]="question.id">
-          {{ question.displayOrder + 1 }}. {{ question.title }} —
-          {{
-            submitted(question.id)
-              ? submitted(question.id)?.score === null
-                ? 'Submitted'
-                : 'Graded'
-              : 'Select to view'
-          }}
-        </option>
-      }
-    </select>
-  </label>
-  @if (questionsData.hasMore()) {
-    <button
-      class="button-secondary"
-      [disabled]="questionsData.loading() || saving()"
-      (click)="moreQuestions()"
-    >
-      {{ questionsData.loading() ? 'Loading…' : 'Load more questions' }}
-    </button>
-  }
+      (chosen)="select($event)"
+      (more)="moreQuestions()"
+    />
+  </div>
 
   @if (questionLoading()) {
     <app-state-panel [loading]="true" />

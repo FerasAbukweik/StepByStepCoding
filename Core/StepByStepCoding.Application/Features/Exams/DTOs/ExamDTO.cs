@@ -23,4 +23,6 @@ public sealed class ExamDTO
     public required int DurationMinutes { get; init; }
 
     public required ExamStatus Status { get; init; }
+    public required string CourseName { get; init; }
+    public required string SectionName { get; init; }
 }

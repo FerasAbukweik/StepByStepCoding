@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using StepByStepCoding.Application.Enums;
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 
 namespace StepByStepCoding.Security.Configurations;
 

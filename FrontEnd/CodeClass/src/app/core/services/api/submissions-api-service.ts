@@ -12,9 +12,14 @@ export class SubmissionsApiService {
   private readonly http = inject(HttpClient);
   private readonly url = '/api/submissions';
 
-  list(attemptId: string, page = 1, questionId?: string) {
+  list(attemptId: string, page: number, recordsPerPage: number, questionId?: string) {
     return this.http.get<PageDTO<SubmissionListDTO>>(this.url, {
-      params: { Page: page, RecordsPerPage: 20, attemptId, ...(questionId ? { questionId } : {}) },
+      params: {
+        Page: page,
+        RecordsPerPage: recordsPerPage,
+        attemptId,
+        ...(questionId ? { questionId } : {}),
+      },
     });
   }
 

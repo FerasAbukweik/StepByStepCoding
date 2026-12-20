@@ -26,8 +26,10 @@ services:
     volumes:
       - api_logs:/app/logs
     depends_on:
-      sqlserver:
-        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+      piston-setup:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       seq:
@@ -35,7 +37,6 @@ services:
 
   piston:
     container_name: stepbystepcoding-piston
-    profiles: ["execution"]
     image: ${PISTON_IMAGE:?Required}
     restart: unless-stopped
     # Required by Piston's sandbox. Do not treat this as isolation from the Docker host.
@@ -72,7 +73,6 @@ services:
 
   piston-setup:
     container_name: stepbystepcoding-piston-setup
-    profiles: ["execution"]
     image: node:24-alpine
     restart: "no"
     networks: [execution]
@@ -90,7 +90,7 @@ services:
 
   migrations:
     container_name: stepbystepcoding-migrations
-    profiles: ["tools"]
+    restart: "no"
     build:
       context: .
       dockerfile: API/StepByStepCoding.Api/Dockerfile

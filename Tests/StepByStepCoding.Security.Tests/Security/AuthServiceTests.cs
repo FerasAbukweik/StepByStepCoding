@@ -9,7 +9,7 @@ using StepByStepCoding.Security.Contracts.Services;
 using StepByStepCoding.Security.DTOs.Auth;
 using StepByStepCoding.Security.DTOs.Tokens;
 using StepByStepCoding.Security.DTOs.Users;
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 using StepByStepCoding.Security.Services;
 
 namespace StepByStepCoding.Security.Tests.Security;

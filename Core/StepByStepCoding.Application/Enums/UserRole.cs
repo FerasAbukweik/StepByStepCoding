@@ -6,3 +6,4 @@ public enum UserRole
     Instructor = 2,
     Student = 3
 }
+

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StepByStepCoding.Infrastructure.Repositories;
 using StepByStepCoding.Security.Contracts.Repositories;
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 
 namespace StepByStepCoding.Security.Repositories;
 

@@ -11,9 +11,9 @@ export class ExamQuestionsApiService {
   private readonly http = inject(HttpClient);
   private readonly url = '/api/examquestions';
 
-  list(examId: string, page = 1) {
+  list(examId: string, page: number, recordsPerPage: number) {
     return this.http.get<PageDTO<ExamQuestionDTO>>(this.url, {
-      params: { Page: page, RecordsPerPage: 20, examId },
+      params: { Page: page, RecordsPerPage: recordsPerPage, examId },
     });
   }
 

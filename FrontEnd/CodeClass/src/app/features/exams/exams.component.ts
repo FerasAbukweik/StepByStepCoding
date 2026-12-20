@@ -1,17 +1,15 @@
-import { catchErrorToast } from '../../core/Utilities/catch-error-toast';
-import { ToastService } from '../../core/services/local/toast-service';
-import { Subscription } from 'rxjs';
+import { LazySelectComponent, SelectOption } from '../../shared/components/lazy-select/lazy-select.component';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   input,
   signal,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ExamsService } from '../../core/services/data/exams-service';
@@ -19,20 +17,19 @@ import { AuthService } from '../../core/services/data/auth-service';
 import { SectionsService } from '../../core/services/data/sections-service';
 import { ExamDTO } from '../../core/DTO/exams/exam.dto';
 import { StatePanelComponent } from '../../shared/components/state-panel/state-panel.component';
-import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
-import { ExamFormComponent } from './components/exam-form/exam-form.component';
+import { VisibleDirective } from '../../shared/directives/visible.directive';
+import { ExamFormComponent } from '../admin/components/exam-form/exam-form.component';
 
 @Component({
   selector: 'app-exams',
   imports: [
     DatePipe,
-    FormsModule,
     RouterLink,
     StatePanelComponent,
-    PaginationComponent,
+    VisibleDirective,
     ExamFormComponent,
+    LazySelectComponent,
   ],
-  providers: [ExamsService],
   templateUrl: './exams.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -42,22 +39,44 @@ export class ExamsComponent implements OnInit {
   protected readonly sectionsData = inject(SectionsService);
   protected readonly creating = signal(false);
   readonly section = input('');
-  protected sectionId = '';
+  protected readonly sectionId = signal('');
+  /** The exams of the chosen section (or all), kept in the service when this page closes. */
+  protected readonly scope = computed(() =>
+    this.service.scope({ sectionId: this.sectionId() || undefined }),
+  );
   private readonly destroy = inject(DestroyRef);
-  private request?: Subscription;
-  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
   ngOnInit(): void {
-    this.sectionId = this.section();
-    this.load();
+    this.sectionId.set(this.section());
   }
 
-  load(page = 1): void {
-    this.request?.unsubscribe();
-    this.request = this.service
-      .load(page, { sectionId: this.sectionId || undefined })
-      .pipe(catchErrorToast('Could not load exams.', this.toast), takeUntilDestroyed(this.destroy))
+  protected readonly sectionOptions = computed<SelectOption[]>(() =>
+    this.sectionsData.sections().map((section) => ({
+      id: section.id,
+      label: `${section.courseName} · ${section.name}`,
+    })),
+  );
+
+  moreSections(): void {
+    this.sectionsData.loadMore().pipe(takeUntilDestroyed(this.destroy)).subscribe();
+  }
+
+  chooseSection(id: string): void {
+    this.sectionId.set(id);
+    // The sentinel element is reused between lists, so a list never opened is loaded here.
+    if (!this.scope().loaded()) this.loadMore();
+  }
+
+  reload(): void {
+    this.scope().reset();
+    this.loadMore();
+  }
+
+  loadMore(): void {
+    this.service
+      .loadMore(this.scope().filters)
+      .pipe(takeUntilDestroyed(this.destroy))
       .subscribe();
   }
 

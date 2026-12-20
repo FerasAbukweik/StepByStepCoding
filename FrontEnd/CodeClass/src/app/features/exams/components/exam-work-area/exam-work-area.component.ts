@@ -28,6 +28,10 @@ import { CodeEditorComponent } from '../../../../shared/components/code-editor/c
 import { ProblemStatementComponent } from '../../../../shared/components/problem-statement/problem-statement.component';
 import { StatePanelComponent } from '../../../../shared/components/state-panel/state-panel.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
+import {
+  LazySelectComponent,
+  SelectOption,
+} from '../../../../shared/components/lazy-select/lazy-select.component';
 
 @Component({
   selector: 'app-exam-work-area',
@@ -39,6 +43,7 @@ import { ConfirmDialogComponent } from '../../../../shared/components/confirm-di
     ProblemStatementComponent,
     StatePanelComponent,
     ConfirmDialogComponent,
+    LazySelectComponent,
   ],
   templateUrl: './exam-work-area.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,9 +64,9 @@ export class ExamWorkAreaComponent implements OnInit {
   private readonly selectionCancelled = new Subject<void>();
 
   protected readonly attempt = this.attemptsData.current;
-  protected readonly questions = this.questionsData.loadedItems;
+  protected readonly questions = this.questionsData.questions;
   protected readonly question = this.questionsData.current;
-  protected readonly submissions = this.submissionsData.loadedItems;
+  protected readonly submissions = this.submissionsData.submissions;
   protected readonly submission = this.submissionsData.current;
   protected readonly code = signal('');
   protected readonly language = signal<ProgrammingLanguage>(ProgrammingLanguage.Cpp);
@@ -109,6 +114,20 @@ export class ExamWorkAreaComponent implements OnInit {
       !this.saving() &&
       !this.syncRequired() &&
       !this.questionLoading(),
+  );
+  protected readonly questionOptions = computed<SelectOption[]>(() =>
+    this.questions().map((question) => {
+      const submission = this.submitted(question.id);
+      const status = submission
+        ? submission.score === null
+          ? 'Submitted'
+          : 'Graded'
+        : 'Select to view';
+      return {
+        id: question.id,
+        label: question.displayOrder + 1 + '. ' + question.title + ' — ' + status,
+      };
+    }),
   );
   protected readonly languageName = computed(
     () => ({ 1: 'cpp', 2: 'java', 3: 'python' })[this.language()],
@@ -184,7 +203,7 @@ export class ExamWorkAreaComponent implements OnInit {
 
   moreQuestions(): void {
     this.questionsData
-      .more(this.examsData.current()!.id)
+      .loadMore(this.examsData.current()!.id)
       .pipe(
         catchErrorToast('Could not load more questions.', this.toast),
         takeUntilDestroyed(this.destroy),

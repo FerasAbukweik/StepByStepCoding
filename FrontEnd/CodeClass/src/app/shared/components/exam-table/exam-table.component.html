@@ -40,8 +40,8 @@
               </div>
             </td>
             <td class="py-2.5 px-4 font-mono text-textSecondary">
-              {{ sectionsData.courseName(exam.sectionId) }} ·
-              {{ sectionsData.sectionName(exam.sectionId) }}
+              {{ exam.courseName }} ·
+              {{ exam.sectionName }}
             </td>
             <td class="py-2.5 px-4 font-mono text-textSecondary tabular">
               {{ exam.startsAt | date: 'dd MMM HH:mm' }}

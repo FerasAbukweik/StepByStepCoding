@@ -1,4 +1,4 @@
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 
 namespace StepByStepCoding.Security.Tests.Models
 {

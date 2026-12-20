@@ -1,28 +1,24 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangePasswordDTO } from '../../DTO/auth/change-password.dto';
 import { apiError } from '../../utils/api-error';
-import { MemoryCacheService } from '../local/memory-cache-service';
 import { catchErrorToast } from '../../Utilities/catch-error-toast';
 import { Injectable, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { Observable, catchError, finalize, shareReplay, switchMap, tap, throwError } from 'rxjs';
+import { Observable, finalize, shareReplay, switchMap, tap } from 'rxjs';
 import { ToastService } from '../local/toast-service';
 import { AuthApiService } from '../api/auth-api-service';
 import { UserDTO } from '../../DTO/auth/user.dto';
 import { LoginDTO } from '../../DTO/auth/login.dto';
+import { UserRole } from '../../enums/user-role';
 
 export const USER_STORAGE_KEY = 'codeclass.user';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(AuthApiService);
-  private readonly cache = inject(MemoryCacheService);
   private readonly toast = inject(ToastService);
-  private readonly router = inject(Router);
   private readonly currentUser = signal<UserDTO | null>(this.readSavedUser());
   private meRequest?: Observable<UserDTO>;
   private refreshRequest?: Observable<void>;
-  private sessionVersion = 0;
 
   readonly passwordSaving = signal(false);
   readonly passwordError = signal('');
@@ -48,12 +44,9 @@ export class AuthService {
   // A saved profile makes the shell immediate; only Me verifies authentication.
   me(): Observable<UserDTO> {
     if (this.meRequest) return this.meRequest;
-    const version = this.sessionVersion;
 
     this.meRequest = this.api.me().pipe(
       tap((user) => {
-        if (version !== this.sessionVersion) return;
-        if (this.currentUser()?.id !== user.id) this.cache.clear();
         this.currentUser.set(user);
         try {
           localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
@@ -71,10 +64,6 @@ export class AuthService {
     if (this.refreshRequest) return this.refreshRequest;
 
     this.refreshRequest = this.api.refresh().pipe(
-      catchError((error) => {
-        this.clearSession();
-        return throwError(() => error);
-      }),
       finalize(() => {
         this.refreshRequest = undefined;
       }),
@@ -85,10 +74,7 @@ export class AuthService {
 
   logout() {
     return this.api.logout().pipe(
-      tap(() => {
-        this.clearSession();
-        void this.router.navigateByUrl('/login');
-      }),
+      tap(() => this.endSession()),
       catchErrorToast('Could not sign out. Please try again.', this.toast),
     );
   }
@@ -97,32 +83,28 @@ export class AuthService {
     this.passwordSaving.set(true);
     this.passwordError.set('');
     return this.api.changePassword(request).pipe(
-      tap(() => {
-        this.clearSession();
-        this.toast.success('Password changed. Sign in with your new password.');
-        void this.router.navigateByUrl('/login');
-      }),
+      tap(() => this.endSession({ changed: '1' })),
       tap({ error: (error) => this.passwordError.set(apiError(error)) }),
       catchErrorToast('Could not change your password.', this.toast),
       finalize(() => this.passwordSaving.set(false)),
     );
   }
 
-  clearSession(): void {
-    this.cache.clear();
-    this.sessionVersion++;
-    this.currentUser.set(null);
+  /** Leaves through a full page load, which also drops every in-memory cache of the old account. */
+  endSession(params: Record<string, string> = {}): void {
     try {
       localStorage.removeItem(USER_STORAGE_KEY);
     } catch {}
+    const query = new URLSearchParams(params).toString();
+    window.location.assign(query ? `/login?${query}` : '/login');
   }
 
-  hasRole(role: string): boolean {
+  hasRole(role: UserRole): boolean {
     return this.currentUser()?.role === role;
   }
 
   canTeach(): boolean {
-    return this.hasRole('Instructor') || this.hasRole('Admin');
+    return this.hasRole(UserRole.Instructor) || this.hasRole(UserRole.Admin);
   }
 
   private readSavedUser(): UserDTO | null {
@@ -134,7 +116,7 @@ export class AuthService {
         typeof user.fullName === 'string' &&
         typeof user.email === 'string' &&
         typeof user.studentId === 'string' &&
-        typeof user.role === 'string'
+        Object.values(UserRole).includes(user.role as UserRole)
         ? (user as UserDTO)
         : null;
     } catch {

@@ -62,7 +62,9 @@ public sealed class ExamRepository(ApplicationDbContext context) : Repository<Ex
             StartsAt = exam.StartsAt,
             Deadline = exam.Deadline,
             DurationMinutes = exam.DurationMinutes,
-            Status = exam.Status
+            Status = exam.Status,
+            CourseName = exam.Section.Course!.Name,
+            SectionName = exam.Section.Name
         });
     }
 

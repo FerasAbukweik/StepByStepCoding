@@ -7,7 +7,7 @@ using StepByStepCoding.Infrastructure.Repositories;
 using StepByStepCoding.Application.Results;
 using StepByStepCoding.Security.Contracts.Repositories;
 using StepByStepCoding.Security.DTOs.Users;
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 
 namespace StepByStepCoding.Security.Repositories;
 

@@ -9,8 +9,8 @@
         <a routerLink="/exams" class="eyebrow hover:text-accentBlue">← Exams</a>
         <h1 class="mt-2">{{ exam.title }}</h1>
         <p class="page-description">
-          {{ sectionsData.courseName(exam.sectionId) }} ·
-          {{ sectionsData.sectionName(exam.sectionId) }}
+          {{ exam.courseName }} ·
+          {{ exam.sectionName }}
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -128,13 +128,20 @@
               <p class="empty-state">Add your first question before publishing this exam.</p>
             }
           </div>
-          @if (questionsData.hasMore()) {
+          @if (questionsData.error()) {
+            <app-state-panel [message]="questionsData.error()" (retry)="moreQuestions()" />
+          } @else if (questionsData.loading()) {
+            <app-state-panel [loading]="true" />
+          } @else if (questionsData.hasMore()) {
             <button
+              type="button"
               class="button-secondary mt-4"
-              [disabled]="questionsData.loading() || saving()"
+              appVisible
+              (appVisible)="moreQuestions()"
+              [disabled]="saving()"
               (click)="moreQuestions()"
             >
-              {{ questionsData.loading() ? 'Loading…' : 'Load more questions' }}
+              Load more questions
             </button>
           }
         </section>
@@ -193,12 +200,17 @@
               </tbody>
             </table>
           </div>
-          <app-pagination
-            [page]="attemptPage()"
-            [total]="attemptTotal()"
-            [busy]="reviewing()"
-            (changed)="moreAttempts($event)"
-          />
+          @if (attemptsData.error()) {
+            <app-state-panel [message]="attemptsData.error()" (retry)="moreAttempts()" />
+          } @else if (attemptsData.loading()) {
+            <app-state-panel [loading]="true" />
+          } @else if (attemptsData.hasMore()) {
+            <div appVisible (appVisible)="moreAttempts()" class="py-3 text-center">
+              <button type="button" class="text-accentBlue text-sm" (click)="moreAttempts()">
+                Load more attempts
+              </button>
+            </div>
+          }
         </section>
         @if (attempt() && !reviewing()) {
           <div class="mt-6">

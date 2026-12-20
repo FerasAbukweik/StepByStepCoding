@@ -64,7 +64,9 @@ public sealed class LectureRepository(ApplicationDbContext context) : Repository
                 ScheduledStart = entity.ScheduledStart,
                 StartedAt = entity.StartedAt,
                 EndedAt = entity.EndedAt,
-                Status = entity.Status
+                Status = entity.Status,
+                CourseName = entity.Section!.Course!.Name,
+                InstructorId = entity.Section.InstructorId
             });
     }
 

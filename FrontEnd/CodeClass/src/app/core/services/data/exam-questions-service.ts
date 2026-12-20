@@ -1,70 +1,101 @@
-import { forkJoin, map, of, switchMap } from 'rxjs';
-import { ExamsService } from './exams-service';
-import { Injectable, inject } from '@angular/core';
-import { ExamQuestionsApiService } from '../api/exam-questions-api-service';
-import { ResourceState } from '../../Utilities/resource-state';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { EMPTY, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { nextPage } from '../../utils/next-page';
 import { ExamQuestionDTO } from '../../DTO/examquestions/exam-question.dto';
 import { CreateExamQuestionsDTO } from '../../DTO/examquestions/create-exam-questions.dto';
 import { UpdateExamQuestionDTO } from '../../DTO/examquestions/update-exam-question.dto';
+import { catchErrorToast } from '../../Utilities/catch-error-toast';
+import { trackRequest } from '../../Utilities/track-request';
+import { ExamQuestionsApiService } from '../api/exam-questions-api-service';
+import { ToastService } from '../local/toast-service';
+import { ExamsService } from './exams-service';
 
 @Injectable({ providedIn: 'root' })
-export class ExamQuestionsService extends ResourceState<ExamQuestionDTO> {
-  private readonly exams = inject(ExamsService);
+export class ExamQuestionsService {
   private readonly api = inject(ExamQuestionsApiService);
+  private readonly exams = inject(ExamsService);
+  private readonly toast = inject(ToastService);
 
-  list(examId: string, page = 1) {
-    return this.listResult((filters) => this.api.list(filters.examId, page), page, { examId });
+  private readonly pageSize = 20;
+
+  readonly questions = signal<ExamQuestionDTO[]>([]);
+  readonly current = signal<ExamQuestionDTO | null>(null);
+  readonly total = signal(0);
+  readonly loaded = signal(false);
+  readonly hasMore = computed(() => !this.loaded() || this.questions().length < this.total());
+  readonly loading = signal(false);
+  readonly error = signal('');
+  readonly saving = signal(false);
+  readonly actionError = signal('');
+
+  /** The parent (section or exam) whose items are held, so returning to it keeps them and switching drops them. */
+  private key: string | null = null;
+
+  reset(): void {
+    this.key = null;
+    this.questions.set([]);
+    this.current.set(null);
+    this.total.set(0);
+    this.loaded.set(false);
+    this.error.set('');
+    this.actionError.set('');
   }
 
-  load(examId: string, page = 1) {
-    return this.loadPage(this.list(examId, page), page);
-  }
+  loadMore(examId: string) {
+    const key = examId;
+    if (this.key !== key) {
+      this.reset();
+      this.key = key;
+    }
+    if (this.loading() || !this.hasMore()) return EMPTY;
 
-  more(examId: string) {
-    return this.nextPage((page) => this.load(examId, page));
+    return this.api.list(examId, nextPage(this.questions().length, this.pageSize), this.pageSize).pipe(
+      tap((result) => {
+        this.questions.update((items) => [...items, ...result.items]);
+        this.total.set(result.totalCount);
+        this.loaded.set(true);
+      }),
+      trackRequest(this.loading, this.error),
+      catchErrorToast('Could not load questions.', this.toast),
+    );
   }
 
   get(id: string) {
-    const question = this.find(id);
-    return question ? of(question) : this.detail(this.api.get(id));
+    const loaded = this.questions().find((question) => question.id === id);
+    return loaded ? of(loaded) : this.api.get(id);
   }
 
   createQuestions(request: CreateExamQuestionsDTO) {
-    return this.write(
-      this.api
-        .createQuestions(request)
-        .pipe(switchMap((created) => this.refreshExam(request.examId).pipe(map(() => created)))),
-      'Could not add the questions.',
+    return this.api.createQuestions(request).pipe(
+      switchMap((created) => this.refreshExam(request.examId).pipe(map(() => created))),
+      trackRequest(this.saving, this.actionError),
+      catchErrorToast('Could not add the questions.', this.toast),
     );
   }
 
   update(id: string, request: UpdateExamQuestionDTO) {
-    return this.write(
-      this.api.update(id, request).pipe(
-        switchMap(() => this.refreshExam(request.examId)),
-        map(() => undefined),
-      ),
-      'Could not update this question.',
+    return this.api.update(id, request).pipe(
+      switchMap(() => this.refreshExam(request.examId)),
+      map(() => undefined),
+      trackRequest(this.saving, this.actionError),
+      catchErrorToast('Could not update this question.', this.toast),
     );
   }
 
   remove(id: string, version: string) {
-    return this.write(
-      this.parentId(id).pipe(
-        switchMap((examId) =>
-          this.api.remove(id, version).pipe(switchMap(() => this.refreshExam(examId))),
-        ),
-        map(() => undefined),
+    return this.get(id).pipe(
+      switchMap((question) =>
+        this.api.remove(id, version).pipe(switchMap(() => this.refreshExam(question.examId))),
       ),
-      'Could not delete this question.',
+      map(() => undefined),
+      trackRequest(this.saving, this.actionError),
+      catchErrorToast('Could not delete this question.', this.toast),
     );
   }
 
-  private parentId(id: string) {
-    return this.get(id).pipe(map((question) => question.examId));
-  }
-
+  /** A question change also changes the exam's version and totals. */
   private refreshExam(examId: string) {
-    return forkJoin([this.exams.refresh(examId), this.load(examId)]);
+    this.reset();
+    return forkJoin([this.exams.refresh(examId), this.loadMore(examId)]);
   }
 }

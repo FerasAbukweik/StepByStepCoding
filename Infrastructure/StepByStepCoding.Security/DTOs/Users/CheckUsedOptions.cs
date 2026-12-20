@@ -1,5 +1,5 @@
 using System.Linq.Expressions;
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 
 namespace StepByStepCoding.Security.DTOs.Users;
 

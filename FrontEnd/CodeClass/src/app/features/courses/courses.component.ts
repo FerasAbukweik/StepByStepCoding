@@ -1,41 +1,39 @@
-import { Subscription } from 'rxjs';
 import {
   computed,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CourseListComponent } from '../../shared/components/course-list/course-list.component';
 import { StatePanelComponent } from '../../shared/components/state-panel/state-panel.component';
-import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { CatalogFormComponent } from './components/catalog-form/catalog-form.component';
+import { CatalogFormComponent } from '../admin/components/catalog-form/catalog-form.component';
 import { CoursesService } from '../../core/services/data/courses-service';
 import { AuthService } from '../../core/services/data/auth-service';
 import { SectionsService } from '../../core/services/data/sections-service';
 import { ToastService } from '../../core/services/local/toast-service';
-import { catchErrorToast } from '../../core/Utilities/catch-error-toast';
+import { VisibleDirective } from '../../shared/directives/visible.directive';
 import { CourseDTO } from '../../core/DTO/courses/course.dto';
 import { SectionDTO } from '../../core/DTO/sections/section.dto';
+import { UserRole } from '../../core/enums/user-role';
 
 @Component({
   selector: 'app-courses',
   imports: [
     CourseListComponent,
     StatePanelComponent,
-    PaginationComponent,
     ConfirmDialogComponent,
     CatalogFormComponent,
+    VisibleDirective,
   ],
-  providers: [CoursesService, SectionsService],
   templateUrl: './courses.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CoursesComponent implements OnInit {
+export class CoursesComponent {
+  protected readonly UserRole = UserRole;
   protected readonly coursesData = inject(CoursesService);
   protected readonly sectionsData = inject(SectionsService);
   protected readonly service = computed(() =>
@@ -57,26 +55,19 @@ export class CoursesComponent implements OnInit {
     item: CourseDTO | SectionDTO;
   } | null>(null);
   private readonly destroy = inject(DestroyRef);
-  private request?: Subscription;
 
-  ngOnInit(): void {
-    this.load();
+  loadMore(): void {
+    this.service().loadMore().pipe(takeUntilDestroyed(this.destroy)).subscribe();
   }
 
-  load(page = 1): void {
-    this.request?.unsubscribe();
-    this.request = this.service()
-      .load(page)
-      .pipe(
-        catchErrorToast('Could not load courses and sections.', this.toast),
-        takeUntilDestroyed(this.destroy),
-      )
-      .subscribe();
+  reload(): void {
+    this.service().reset();
   }
 
   selectTab(tab: 'sections' | 'courses'): void {
     this.tab.set(tab);
-    this.load();
+    // The sentinel element is reused across tabs, so a tab that was never opened is loaded here.
+    if (!this.service().loaded()) this.loadMore();
   }
 
   form(type: 'course' | 'section', item: CourseDTO | SectionDTO | null = null): void {
@@ -88,7 +79,7 @@ export class CoursesComponent implements OnInit {
 
   saved(): void {
     this.formType.set(null);
-    this.load(this.service().page());
+    this.service().reset();
   }
 
   remove(): void {

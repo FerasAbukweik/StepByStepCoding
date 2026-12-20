@@ -10,4 +10,7 @@ export interface LectureDTO {
   startedAt: string | null;
   endedAt: string | null;
   status: LectureStatus;
+  courseName: string;
+  instructorName: string | null;
+  instructorId: string;
 }

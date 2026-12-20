@@ -15,7 +15,7 @@ using StepByStepCoding.Security.BackgroundServices;
 using StepByStepCoding.Security.Contracts.Repositories;
 using StepByStepCoding.Security.Contracts.Services;
 using StepByStepCoding.Security.Decorators;
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 using StepByStepCoding.Security.Options;
 using StepByStepCoding.Security.Repositories;
 using StepByStepCoding.Security.Seeding;

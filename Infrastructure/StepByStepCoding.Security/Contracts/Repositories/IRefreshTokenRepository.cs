@@ -1,5 +1,5 @@
 using StepByStepCoding.Application.Contracts.Repositories;
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 
 namespace StepByStepCoding.Security.Contracts.Repositories;
 

@@ -11,7 +11,7 @@ using StepByStepCoding.Application.Utilities;
 using StepByStepCoding.ExtensionMethods;
 using StepByStepCoding.Security.Contracts.Repositories;
 using StepByStepCoding.Security.DTOs.Tokens;
-using StepByStepCoding.Security.Models;
+using StepByStepCoding.Security.Entities;
 using StepByStepCoding.Security.Options;
 using StepByStepCoding.Security.Services;
 

@@ -112,12 +112,9 @@
       <span class="text-xs font-mono uppercase text-textMuted tracking-wider font-semibold">
         My Lectures
       </span>
-      <span class="text-2xs text-textMuted">{{ lecturesData.loadedItems().length }}</span>
+      <span class="text-2xs text-textMuted">{{ lecturesData.lectures().length }}</span>
     </div>
-    @if (lecturesData.loading() && !lecturesData.loadedItems().length) {
-      <app-state-panel [loading]="true" />
-    }
-    @for (lecture of lecturesData.loadedItems(); track lecture.id) {
+    @for (lecture of lecturesData.lectures(); track lecture.id) {
       <a
         [routerLink]="['/lectures', lecture.id]"
         routerLinkActive="selected-nav"
@@ -127,7 +124,7 @@
       >
         <div class="flex items-center justify-between gap-1">
           <span class="truncate text-xs text-textSecondary font-mono">
-            {{ sectionsData.courseName(lecture.sectionId) }}
+            {{ lecture.courseName }}
           </span>
           <app-lecture-status [status]="lecture.status" />
         </div>
@@ -144,17 +141,23 @@
         </div>
       </a>
     } @empty {
-      @if (!lecturesData.loading()) {
+      @if (lecturesData.loaded() && !lecturesData.loading() && !lecturesData.error()) {
         <p class="px-2 text-xs text-textMuted">No lectures scheduled.</p>
       }
     }
-    @if (lecturesData.hasMore()) {
+    @if (lecturesData.error()) {
+      <app-state-panel [message]="lecturesData.error()" (retry)="loadMore()" />
+    } @else if (lecturesData.loading()) {
+      <app-state-panel [loading]="true" />
+    } @else if (lecturesData.hasMore()) {
       <button
+        type="button"
         class="text-xs text-accentBlue py-2"
+        appVisible
+        (appVisible)="loadMore()"
         (click)="loadMore()"
-        [disabled]="lecturesData.loading()"
       >
-        {{ lecturesData.loading() ? 'Loading…' : 'Load more lectures' }}
+        Load more lectures
       </button>
     }
   </div>

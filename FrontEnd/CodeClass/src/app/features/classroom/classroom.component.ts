@@ -13,7 +13,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize, tap } from 'rxjs';
-import { SectionsService } from '../../core/services/data/sections-service';
 import { LecturesService } from '../../core/services/data/lectures-service';
 import { AuthService } from '../../core/services/data/auth-service';
 import { ToastService } from '../../core/services/local/toast-service';
@@ -38,7 +37,6 @@ export class ClassroomComponent implements OnInit, OnChanges {
   protected readonly lecture = signal<LectureDTO | null>(null);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
-  protected readonly sectionsData = inject(SectionsService);
   protected readonly lecturesData = inject(LecturesService);
   protected readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);

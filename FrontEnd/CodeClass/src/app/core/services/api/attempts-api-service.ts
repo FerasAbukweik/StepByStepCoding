@@ -10,9 +10,9 @@ export class AttemptsApiService {
   private readonly http = inject(HttpClient);
   private readonly url = '/api/examattempts';
 
-  list(examId?: string, page = 1) {
+  list(examId: string | undefined, page: number, recordsPerPage: number) {
     return this.http.get<PageDTO<ExamAttemptDTO>>(this.url, {
-      params: { Page: page, RecordsPerPage: 20, ...(examId ? { examId } : {}) },
+      params: { Page: page, RecordsPerPage: recordsPerPage, ...(examId ? { examId } : {}) },
     });
   }
 

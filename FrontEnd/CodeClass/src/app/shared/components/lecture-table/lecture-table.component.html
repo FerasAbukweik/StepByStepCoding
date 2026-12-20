@@ -33,13 +33,13 @@
               {{ lecture.scheduledStart | date: 'EEE HH:mm' }}
             </td>
             <td class="py-2.5 px-4 font-mono text-textSecondary">
-              {{ sectionsData.courseName(lecture.sectionId) }}
+              {{ lecture.courseName }}
             </td>
             <td class="py-2.5 px-4 font-medium text-textPrimary">
               {{ lecture.title }}
             </td>
             <td class="py-2.5 px-4 text-textSecondary">
-              {{ sectionsData.instructorName(lecture.sectionId) }}
+              {{ (lecture.instructorName || 'Instructor') }}
             </td>
             <td class="py-2.5 px-4">
               <app-lecture-status [status]="lecture.status" />

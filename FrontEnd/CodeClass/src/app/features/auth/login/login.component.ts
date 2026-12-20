@@ -23,6 +23,9 @@ export class LoginComponent {
   protected readonly loading = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly expired = signal(this.route.snapshot.queryParamMap.get('expired') === '1');
+  protected readonly passwordChanged = signal(
+    this.route.snapshot.queryParamMap.get('changed') === '1',
+  );
   protected readonly toggle = (value: boolean) => !value;
   private readonly formBuilder = inject(FormBuilder).nonNullable;
 

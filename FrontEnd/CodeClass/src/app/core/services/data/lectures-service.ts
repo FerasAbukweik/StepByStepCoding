@@ -1,107 +1,139 @@
-import { map, switchMap, tap } from 'rxjs';
-import { FilesService } from './files-service';
-import { computed } from '@angular/core';
-import { Injectable, inject } from '@angular/core';
-import { LecturesApiService } from '../api/lectures-api-service';
-import { ResourceState } from '../../Utilities/resource-state';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { EMPTY, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { nextPage } from '../../utils/next-page';
+import { ScopeCache } from '../../utils/paged-scope';
 import { LectureDTO } from '../../DTO/lectures/lecture.dto';
 import { CreateLectureDTO } from '../../DTO/lectures/create-lecture.dto';
 import { UpdateLectureDTO } from '../../DTO/lectures/update-lecture.dto';
+import { Filters } from '../../DTO/common/filters';
+import { catchErrorToast } from '../../Utilities/catch-error-toast';
+import { trackRequest } from '../../Utilities/track-request';
+import { LecturesApiService } from '../api/lectures-api-service';
+import { ToastService } from '../local/toast-service';
+import { FilesService } from './files-service';
 
 @Injectable({ providedIn: 'root' })
-export class LecturesService extends ResourceState<LectureDTO> {
-  private readonly files = inject(FilesService);
+export class LecturesService {
   private readonly api = inject(LecturesApiService);
+  private readonly files = inject(FilesService);
+  private readonly toast = inject(ToastService);
 
-  list(page = 1, filters: Record<string, string | undefined> = {}) {
-    return this.listResult((filters) => this.api.list(page, filters), page, filters);
+  private readonly pageSize = 20;
+
+  private readonly cache = new ScopeCache<LectureDTO>();
+
+  /** The unfiltered list, shared by the sidebar, the home page and the background refresh. */
+  readonly lectures = this.cache.root.items;
+  readonly total = this.cache.root.total;
+  readonly loaded = this.cache.root.loaded;
+  readonly hasMore = this.cache.root.hasMore;
+  readonly loading = this.cache.root.loading;
+  readonly error = this.cache.root.error;
+  readonly live = computed(() => this.lectures().filter((lecture) => lecture.status === 2));
+  readonly ended = computed(() =>
+    this.lectures()
+      .filter((lecture) => lecture.status === 3)
+      .reverse(),
+  );
+  readonly saving = signal(false);
+  readonly actionError = signal('');
+
+  /** The list for one filter combination, e.g. the lectures of one section. It stays here after the page closes. */
+  scope(filters: Filters = {}) {
+    return this.cache.scope(filters);
   }
 
-  load(page = 1, filters: Record<string, string | undefined> = {}) {
-    return this.loadPage(this.list(page, filters), page);
+  /** Drops one list so the next `visible` trigger loads it again. */
+  reset(filters: Filters = {}): void {
+    this.cache.scope(filters).reset();
+    this.actionError.set('');
   }
 
-  more(filters: Record<string, string | undefined> = {}) {
-    return this.nextPage((page) => this.load(page, filters));
+  /** Loads the next page of a list, and does nothing while it is loading or already complete. */
+  loadMore(filters: Filters = {}) {
+    const scope = this.cache.scope(filters);
+    if (scope.loading() || !scope.hasMore()) return EMPTY;
+
+    return this.api.list(nextPage(scope.items().length, this.pageSize), this.pageSize, filters).pipe(
+      tap((result) => scope.append(result)),
+      trackRequest(scope.loading, scope.error),
+      catchErrorToast('Could not load lectures.', this.toast),
+    );
+  }
+
+  /** Re-reads page 1 of one list in place for background polling without flashing the UI empty. */
+  refreshAll(filters: Filters = {}) {
+    const scope = this.cache.scope(filters);
+    return this.api.list(1, this.pageSize, filters).pipe(tap((result) => scope.refresh(result, this.pageSize)));
+  }
+
+  /** Refreshes only the lists that already hold data. */
+  refreshLoaded() {
+    const scopes = this.cache.loadedScopes();
+    return scopes.length ? forkJoin(scopes.map((scope) => this.refreshAll(scope.filters))) : of([]);
   }
 
   get(id: string) {
-    return this.detail(this.api.get(id));
+    return this.api.get(id);
   }
 
   create(request: CreateLectureDTO) {
-    return this.write(
-      this.api
-        .create(request)
-        .pipe(
-          switchMap((created) =>
-            this.load(1, { sectionId: request.sectionId }).pipe(map(() => created)),
-          ),
-        ),
-      'Could not create this lecture.',
+    return this.api.create(request).pipe(
+      switchMap((created) =>
+        this.refreshLoaded().pipe(map(() => created)),
+      ),
+      trackRequest(this.saving, this.actionError),
+      catchErrorToast('Could not create this lecture.', this.toast),
     );
   }
 
   update(id: string, request: UpdateLectureDTO) {
-    return this.write(
-      this.api.update(id, request).pipe(
-        tap(() => {
-          if (request.fileId) this.files.invalidate(request.fileId);
-        }),
-        switchMap(() => this.refresh(id)),
-        map(() => undefined),
-      ),
-      'Could not update this lecture.',
+    return this.api.update(id, request).pipe(
+      tap(() => {
+        if (request.fileId) this.files.invalidate(request.fileId);
+      }),
+      switchMap(() => this.refresh(id)),
+      map(() => undefined),
+      trackRequest(this.saving, this.actionError),
+      catchErrorToast('Could not update this lecture.', this.toast),
     );
   }
 
   remove(id: string, version: string) {
-    return this.write(
-      this.api.remove(id, version).pipe(
-        tap(() => {
-          const fileId = this.find(id)?.fileId;
-          if (fileId) this.files.invalidate(fileId);
-          this.updateItems((items) => items.filter((item) => item.id !== id));
-          this.total.update((total) => Math.max(0, total - 1));
-          if (this.current()?.id === id) this.current.set(null);
-        }),
-      ),
-      'Could not delete this lecture.',
+    return this.api.remove(id, version).pipe(
+      tap(() => {
+        const fileId = this.cache.find(id)?.fileId;
+        if (fileId) this.files.invalidate(fileId);
+        this.cache.remove(id);
+      }),
+      trackRequest(this.saving, this.actionError),
+      catchErrorToast('Could not delete this lecture.', this.toast),
     );
   }
 
-  readonly live = computed(() => this.loadedItems().filter((item) => item.status === 2));
-  readonly ended = computed(() =>
-    this.loadedItems()
-      .filter((item) => item.status === 3)
-      .reverse(),
-  );
-
   start(id: string, version: string) {
-    return this.write(
-      this.api.start(id, version).pipe(
-        switchMap(() => this.refresh(id)),
-        map(() => undefined),
-      ),
-      'Could not start this lecture.',
+    return this.api.start(id, version).pipe(
+      switchMap(() => this.refresh(id)),
+      map(() => undefined),
+      trackRequest(this.saving, this.actionError),
+      catchErrorToast('Could not start this lecture.', this.toast),
     );
   }
 
   end(id: string, version: string) {
-    return this.write(
-      this.api.end(id, version).pipe(
-        switchMap(() => this.refresh(id)),
-        map(() => undefined),
-      ),
-      'Could not end this lecture.',
+    return this.api.end(id, version).pipe(
+      switchMap(() => this.refresh(id)),
+      map(() => undefined),
+      trackRequest(this.saving, this.actionError),
+      catchErrorToast('Could not end this lecture.', this.toast),
     );
   }
+
   private refresh(id: string) {
-    return this.get(id).pipe(
-      tap((lecture) => {
-        if (this.current()?.id === id) this.current.set(lecture);
-        this.updateItems((items) => items.map((item) => (item.id === id ? lecture : item)));
-      }),
-    );
+    return this.api
+      .get(id)
+      .pipe(
+        tap((lecture) => this.cache.replace(lecture)),
+      );
   }
 }

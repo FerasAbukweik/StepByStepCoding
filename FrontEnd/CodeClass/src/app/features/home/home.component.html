@@ -8,14 +8,14 @@
         </p>
         <div class="mt-5 flex flex-wrap gap-3">
           <a routerLink="/courses" class="button-primary">
-            {{ auth.hasRole('Admin') ? 'Courses & sections' : 'My sections' }}
+            {{ auth.hasRole(UserRole.Admin) ? 'Courses & sections' : 'My sections' }}
           </a>
           <a routerLink="/exams" class="button-secondary">Exams & grading</a>
           <a routerLink="/users" class="button-secondary">Create account</a>
         </div>
       </section>
     }
-    @if (loading() && !lecturesData.loadedItems().length && !sectionsData.loadedItems().length) {
+    @if (loading() && !lecturesData.lectures().length && !sectionsData.sections().length) {
       <app-state-panel [loading]="true" />
     } @else if (error()) {
       <app-state-panel [message]="error()" (retry)="reload()" />
@@ -27,11 +27,11 @@
           >
             <div>
               <div class="font-mono text-xs text-statusLive mb-1">
-                ● LIVE NOW · {{ sectionsData.courseName(lecture.sectionId) }}
+                ● LIVE NOW · {{ lecture.courseName }}
               </div>
               <h1 class="text-lg font-semibold">{{ lecture.title }}</h1>
               <p class="text-xs text-textSecondary mt-1">
-                {{ sectionsData.instructorName(lecture.sectionId) }} · Started
+                {{ (lecture.instructorName || 'Instructor') }} · Started
                 {{ lecture.startedAt | date: 'HH:mm' }}
               </p>
             </div>
@@ -44,20 +44,33 @@
           </div>
         </section>
       }
-      <app-lecture-table [lectures]="lecturesData.loadedItems()" title="My Lectures" />
-      @if (lecturesData.hasMore()) {
+      <app-lecture-table [lectures]="lecturesData.lectures()" title="My Lectures" />
+      <app-exam-table [exams]="examsData.exams()" />
+      <app-course-list [sections]="sectionsData.sections()" />
+    }
+    <!-- Each paged list has one sentinel. It loads the next page only while that list is missing data. -->
+    @if (!error()) {
+      @if (lecturesData.hasMore() && !lecturesData.loading()) {
         <div appVisible (appVisible)="loadMore()" class="py-3 text-center">
-          <button
-            class="text-accentBlue text-xs"
-            (click)="loadMore()"
-            [disabled]="lecturesData.loading()"
-          >
-            {{ lecturesData.loading() ? 'Loading…' : 'Load more lectures' }}
+          <button type="button" class="text-accentBlue text-xs" (click)="loadMore()">
+            Load more lectures
           </button>
         </div>
       }
-      <app-exam-table [exams]="examsData.loadedItems()" />
-      <app-course-list [sections]="sectionsData.loadedItems()" />
+      @if (examsData.hasMore() && !examsData.loading()) {
+        <div appVisible (appVisible)="moreExams()" class="py-3 text-center">
+          <button type="button" class="text-accentBlue text-xs" (click)="moreExams()">
+            Load more exams
+          </button>
+        </div>
+      }
+      @if (sectionsData.hasMore() && !sectionsData.loading()) {
+        <div appVisible (appVisible)="moreSections()" class="py-3 text-center">
+          <button type="button" class="text-accentBlue text-xs" (click)="moreSections()">
+            Load more sections
+          </button>
+        </div>
+      }
     }
   </div>
 
@@ -81,7 +94,7 @@
           </div>
           <div class="text-sm font-medium mt-1">{{ exam.title }}</div>
           <div class="text-xs text-textMuted mt-1">
-            {{ sectionsData.courseName(exam.sectionId) }}
+            {{ exam.courseName }}
           </div>
         </a>
       } @empty {

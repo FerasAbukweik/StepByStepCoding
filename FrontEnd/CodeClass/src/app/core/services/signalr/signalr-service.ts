@@ -1,5 +1,4 @@
-import { MemoryCacheService } from '../local/memory-cache-service';
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { Subject, firstValueFrom } from 'rxjs';
 import { Urls } from '../../constants/urls';
@@ -12,7 +11,6 @@ export type ConnectionStatus = 'offline' | 'connecting' | 'connected' | 'reconne
 
 @Injectable({ providedIn: 'root' })
 export class SignalRService {
-  private readonly cache = inject(MemoryCacheService);
   private readonly auth = inject(AuthService);
   private readonly connection = new HubConnectionBuilder()
     .withUrl(Urls.hub, { withCredentials: true })
@@ -22,7 +20,6 @@ export class SignalRService {
   private readonly currentState = signal<ConnectionStatus>('offline');
   private starting?: Promise<void>;
   private stopping?: Promise<void>;
-  private owner = this.auth.user()?.id;
   private generation = 0;
   private wanted = false;
 
@@ -34,27 +31,16 @@ export class SignalRService {
   readonly reconnected$ = new Subject<void>();
 
   constructor() {
-    effect(() => {
-      const owner = this.auth.user()?.id;
-      if (owner !== this.owner) {
-        this.owner = owner;
-        void this.stop().catch(() => undefined);
-      }
-    });
-
     this.connection.on('UpdateCode', (changes: CodeChangesDTO) => {
-      if (changes.lectureId) this.cache.clear(`${Urls.api}/files`);
       this.changes$.next(changes);
     });
     this.connection.on('ReceiveNotification', (notice: NotificationDTO) =>
       this.notifications$.next(notice),
     );
     this.connection.on('FileDeleted', (_: string, fileId: string) => {
-      this.cache.clear();
       this.fileDeleted$.next(fileId);
     });
     this.connection.on('LectureEnded', (lectureId: string) => {
-      this.cache.clear();
       this.lectureEnded$.next(lectureId);
     });
     this.connection.onreconnecting(() => {
@@ -64,7 +50,6 @@ export class SignalRService {
     });
     this.connection.onreconnected(() => {
       this.currentState.set('connected');
-      this.cache.clear();
       this.reconnected$.next();
     });
     this.connection.onclose(() => this.currentState.set('offline'));
@@ -72,10 +57,6 @@ export class SignalRService {
 
   start(): Promise<void> {
     if (this.stopping) return this.stopping.then(() => this.start());
-    if (this.owner !== this.auth.user()?.id) {
-      this.owner = this.auth.user()?.id;
-      return this.stop().then(() => this.start());
-    }
     this.wanted = true;
     if (this.connection.state === HubConnectionState.Reconnecting)
       return Promise.reject(new Error('The connection is reconnecting.'));
@@ -95,7 +76,6 @@ export class SignalRService {
     this.generation++;
     const pending = this.starting;
 
-    // Finish shutting down the old identity before another session starts a connection.
     this.stopping = (async () => {
       await pending?.catch(() => undefined);
       await this.connection.stop();

@@ -1,3 +1,4 @@
+import { Filters } from '../../DTO/common/filters';
 import { RunFileDTO } from '../../DTO/files/run-file.dto';
 import { CodeExecutionResultDTO } from '../../DTO/execution/code-execution-result.dto';
 import { HttpClient } from '@angular/common/http';
@@ -14,8 +15,8 @@ export class FilesApiService {
   private readonly http = inject(HttpClient);
   private readonly url = `${Urls.api}/files`;
 
-  list(page = 1, filters: Record<string, string | undefined> = {}) {
-    const params: Record<string, string | number> = { Page: page, RecordsPerPage: 20 };
+  list(page: number, recordsPerPage: number, filters: Filters = {}) {
+    const params: Record<string, string | number> = { Page: page, RecordsPerPage: recordsPerPage };
     for (const [key, value] of Object.entries(filters)) {
       if (value !== undefined) params[key] = value;
     }

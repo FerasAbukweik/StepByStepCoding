@@ -1,25 +1,61 @@
-import { Injectable, inject } from '@angular/core';
-import { UsersApiService } from '../api/users-api-service';
-import { ResourceState } from '../../Utilities/resource-state';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { EMPTY, tap } from 'rxjs';
+import { nextPage } from '../../utils/next-page';
 import { SignupDTO } from '../../DTO/auth/signup.dto';
 import { UserLookupDTO } from '../../DTO/auth/user-lookup.dto';
+import { catchErrorToast } from '../../Utilities/catch-error-toast';
+import { trackRequest } from '../../Utilities/track-request';
+import { UsersApiService } from '../api/users-api-service';
+import { ToastService } from '../local/toast-service';
+import { UserRole } from '../../enums/user-role';
+
+type SelectableRole = UserRole.Instructor | UserRole.Student;
 
 @Injectable({ providedIn: 'root' })
-export class UsersService extends ResourceState<UserLookupDTO> {
+export class UsersService {
   private readonly api = inject(UsersApiService);
+  private readonly toast = inject(ToastService);
 
-  search(role: 'Instructor' | 'Student', term = '', page = 1) {
-    const filters = { role, search: term.trim() };
-    const result = this.listResult((query) => this.api.search(page, query), page, filters);
+  private readonly pageSize = 20;
 
-    return this.loadPage(result, page);
+  readonly users = signal<UserLookupDTO[]>([]);
+  readonly total = signal(0);
+  readonly loaded = signal(false);
+  readonly hasMore = computed(() => !this.loaded() || this.users().length < this.total());
+  readonly loading = signal(false);
+  readonly error = signal('');
+  readonly saving = signal(false);
+  readonly actionError = signal('');
+
+  reset(): void {
+    this.users.set([]);
+    this.total.set(0);
+    this.loaded.set(false);
+    this.error.set('');
+    this.actionError.set('');
   }
 
-  more(role: 'Instructor' | 'Student', term: string) {
-    return this.nextPage((page) => this.search(role, term, page));
+  loadMore(role: SelectableRole, term = '') {
+    if (this.loading() || !this.hasMore()) return EMPTY;
+
+    const page = nextPage(this.users().length, this.pageSize);
+    return this.api.search(page, this.pageSize, { role, search: term.trim() }).pipe(
+      tap((result) => {
+        this.users.update((items) => [...items, ...result.items]);
+        this.total.set(result.totalCount);
+        this.loaded.set(true);
+      }),
+      trackRequest(this.loading, this.error),
+      catchErrorToast('Could not load accounts.', this.toast),
+    );
   }
 
   create(request: SignupDTO) {
-    return this.write(this.api.create(request), 'Could not create this account.');
+    return this.api
+      .create(request)
+      .pipe(
+        trackRequest(this.saving, this.actionError),
+        catchErrorToast('Could not create this account.', this.toast),
+      );
   }
 }

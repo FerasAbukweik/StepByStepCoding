@@ -19,9 +19,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       // Concurrent failures share one refresh request; retry each original request once.
       return auth.refresh().pipe(
         catchError((refreshError) => {
-          void router.navigate(['/login'], {
-            queryParams: { expired: '1', returnUrl: router.url },
-          });
+          auth.endSession({ expired: '1', returnUrl: router.url });
           return throwError(() => refreshError);
         }),
         switchMap(() => next(authenticated)),

@@ -11,4 +11,6 @@ export interface ExamDTO {
   deadline: string;
   durationMinutes: number;
   status: ExamStatus;
+  courseName: string;
+  sectionName: string;
 }

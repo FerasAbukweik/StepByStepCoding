@@ -10,9 +10,9 @@ export class EnrollmentsApiService {
   private readonly http = inject(HttpClient);
   private readonly url = '/api/enrollments';
 
-  list(sectionId: string, page = 1) {
+  list(sectionId: string, page: number, recordsPerPage: number) {
     return this.http.get<PageDTO<EnrollmentDTO>>(this.url, {
-      params: { Page: page, RecordsPerPage: 20, sectionId },
+      params: { Page: page, RecordsPerPage: recordsPerPage, sectionId },
     });
   }
 
