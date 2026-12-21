@@ -24,7 +24,8 @@ public sealed class SectionRepository(ApplicationDbContext context) : Repository
     public Task<Pagination<SectionResult>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
     {
         return Project(Visible(scope, parentId))
-            .OrderBy(entity => entity.Name)
+            .OrderBy(entity => entity.CourseName)
+            .ThenBy(entity => entity.Name)
             .ThenBy(entity => entity.Id)
             .ToPaginationAsync(page, cancellationToken);
     }

@@ -6,6 +6,7 @@ using StepByStepCoding.Application.Features.Lectures.DTOs;
 using StepByStepCoding.Application.Models;
 using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
+using StepByStepCoding.Domain.Enums;
 using StepByStepCoding.Infrastructure.ExtensionMethods;
 using StepByStepCoding.Infrastructure.Repositories;
 using StepByStepCoding.Persistence.ExtensionMethods;
@@ -46,9 +47,9 @@ public sealed class LectureRepository(ApplicationDbContext context) : Repository
     public Task<Pagination<LectureDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
     {
         return Project(Visible(scope, parentId))
-            .OrderByDescending(entity => entity.StartedAt.HasValue)
+            .OrderBy(entity => entity.Status == LectureStatus.Live ? 0 : entity.StartedAt.HasValue ? 1 : 2)
             .ThenByDescending(entity => entity.StartedAt)
-            .ThenBy(entity => entity.Id)
+            .ThenByDescending(entity => entity.Id)
             .ToPaginationAsync(page, cancellationToken);
     }
 

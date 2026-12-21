@@ -6,11 +6,11 @@ Run live programming lectures and timed coding exams from a shared browser-based
 
 ## Screenshots
 
-![CodeClass live lecture code editor](docs/screenshots/live-lecture.jpg)
+![CodeClass landing page](docs/screenshots/landing-page.jpg)
 
-![CodeClass personal workspace and code editor](docs/screenshots/personal-workspace.jpg)
+![CodeClass personal workspace and code execution](docs/screenshots/personal-workspace.jpg)
 
-![CodeClass exam submission and instructor evaluation panel](docs/screenshots/exam-grading.jpg)
+![CodeClass timed coding exam with live execution](docs/screenshots/exam-attempt.jpg)
 
 ## Key features
 

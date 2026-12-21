@@ -5,6 +5,7 @@ using StepByStepCoding.Application.Features.Exams.DTOs;
 using StepByStepCoding.Application.Models;
 using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
+using StepByStepCoding.Domain.Enums;
 using StepByStepCoding.Infrastructure.ExtensionMethods;
 using StepByStepCoding.Infrastructure.Repositories;
 using StepByStepCoding.Persistence.ExtensionMethods;
@@ -43,9 +44,14 @@ public sealed class ExamRepository(ApplicationDbContext context) : Repository<Ex
 
     public Task<Pagination<ExamDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
     {
+        var now = DateTimeOffset.UtcNow;
+
         return Project(Visible(scope, parentId))
-            .OrderBy(entity => entity.StartsAt)
-            .ThenBy(entity => entity.Id)
+            .OrderBy(entity =>
+                entity.Status == ExamStatus.Published && entity.Deadline > now ? 0 :
+                entity.Status == ExamStatus.Draft ? 1 : 2)
+            .ThenByDescending(entity => entity.StartsAt)
+            .ThenByDescending(entity => entity.Id)
             .ToPaginationAsync(page, cancellationToken);
     }
 

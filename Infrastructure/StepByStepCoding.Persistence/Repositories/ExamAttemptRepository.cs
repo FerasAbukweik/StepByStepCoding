@@ -45,8 +45,8 @@ public sealed class ExamAttemptRepository(ApplicationDbContext context) : Reposi
     public Task<Pagination<ExamAttemptResult>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
     {
         return Project(Visible(scope, parentId))
-            .OrderBy(entity => entity.StartedAt)
-            .ThenBy(entity => entity.Id)
+            .OrderByDescending(entity => entity.StartedAt)
+            .ThenByDescending(entity => entity.Id)
             .ToPaginationAsync(page, cancellationToken);
     }
 

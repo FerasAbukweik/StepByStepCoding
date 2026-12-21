@@ -4,6 +4,7 @@ using StepByStepCoding.Application.DTOs;
 using StepByStepCoding.Application.Models;
 using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
+using StepByStepCoding.Domain.Enums;
 using StepByStepCoding.Infrastructure.ExtensionMethods;
 using StepByStepCoding.Infrastructure.Repositories;
 using StepByStepCoding.Persistence.ExtensionMethods;
@@ -28,8 +29,8 @@ public sealed class EnrollmentRepository(ApplicationDbContext context) : Reposit
     public Task<Pagination<Enrollment>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
     {
         return Visible(scope, parentId)
-            .OrderBy(entity => entity.StudentId)
-            .ThenBy(entity => entity.Id)
+            .OrderByDescending(entity => entity.Status == EnrollmentStatus.Active)
+            .ThenByDescending(entity => entity.Id)
             .ToPaginationAsync(page, cancellationToken);
     }
 

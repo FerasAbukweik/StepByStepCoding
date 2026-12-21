@@ -44,8 +44,8 @@ public sealed class SubmissionRepository(ApplicationDbContext context) : Reposit
                 ReviewedBy = entity.ReviewedBy,
                 ReviewedAt = entity.ReviewedAt
             })
-            .OrderBy(entity => entity.SubmittedAt)
-            .ThenBy(entity => entity.Id)
+            .OrderByDescending(entity => entity.SubmittedAt)
+            .ThenByDescending(entity => entity.Id)
             .ToPaginationAsync(page, cancellationToken);
     }
 
