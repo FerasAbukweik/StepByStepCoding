@@ -29,15 +29,9 @@
           @if (attempt.mark !== null) {
             · <span class="font-semibold text-on-surface">Total mark: {{ attempt.mark }}</span>
           }
-          ·
-          @if (graded()) {
-            <span class="font-medium text-on-surface">Marks: {{ score() }}</span>
-            · {{ graded() }} graded
-          } @else {
-            <span>{{ graded() }} graded</span>
-          }
-          · {{ questionsData.total() }} questions
-          @if (graded() < submissions().length) {
+          · {{ graded() }} graded
+          · {{ exam()?.questionsCount ?? questionsData.total() }} questions
+          @if (graded() < submissionsCount()) {
             <span class="font-medium text-warning">· Partial total</span>
           }
         </p>

@@ -12,8 +12,7 @@ namespace StepByStepCoding.Security.Services;
 
 public sealed class UsersService(
     IUsersRepository repository,
-    IUserService actor,
-    IUserDirectory userDirectory) : IUsersService
+    IUserService actor) : IUsersService
 {
     public Task<Pagination<UserLookupDTO>> Search(UserRole role, string? search, PageRequestDTO page, CancellationToken cancellationToken = default)
     {

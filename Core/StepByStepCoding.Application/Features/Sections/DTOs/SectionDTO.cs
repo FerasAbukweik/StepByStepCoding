@@ -21,4 +21,6 @@ public sealed class SectionDTO
     public string CourseName { get; init; } = "";
 
     public string InstructorName { get; init; } = "";
+
+    public bool HasLiveLecture { get; init; }
 }

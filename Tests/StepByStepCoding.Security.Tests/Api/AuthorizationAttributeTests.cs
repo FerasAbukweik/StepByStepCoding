@@ -53,6 +53,7 @@ namespace StepByStepCoding.Security.Tests.Api
         [Theory]
         [InlineData(nameof(AuthController.Login))]
         [InlineData(nameof(AuthController.RefreshToken))]
+        [InlineData(nameof(AuthController.Logout))]
         public void LoginAndRefresh_AllowAnonymousAccess(string action)
         {
             // Arrange

@@ -12,6 +12,7 @@ import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
   selector: 'app-sidebar',
   imports: [RouterLink, RouterLinkActive, IconComponent, NotificationsComponent, UserAvatarComponent],
   templateUrl: './sidebar.component.html',
+  styleUrl: './sidebar.component.css',
   host: { class: 'block h-full' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -2,7 +2,6 @@ using StepByStepCoding.Application.Contracts.Repositories;
 using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Features.Exams.DTOs;
-using StepByStepCoding.Application.Results;
 using StepByStepCoding.Application.Utilities;
 
 namespace StepByStepCoding.Application.Features.Exams.Queries.GetExamsList;
@@ -11,15 +10,15 @@ public sealed class GetExamsListQueryHandler(
     IExamRepository repository,
     ISectionRepository sections,
     IAcademicAccess access)
-    : IHandler<GetExamsListQuery, Pagination<ExamDTO>>,
-      ICacheValidator<GetExamsListQuery, Pagination<ExamDTO>>
+    : IHandler<GetExamsListQuery, ExamPagination>,
+      ICacheValidator<GetExamsListQuery, ExamPagination>
 {
-    public Task<Pagination<ExamDTO>> Handle(GetExamsListQuery request, CancellationToken cancellationToken)
+    public Task<ExamPagination> Handle(GetExamsListQuery request, CancellationToken cancellationToken)
     {
         return repository.GetPage(access.CurrentScope(), request.SectionId, request, cancellationToken);
     }
 
-    public Task<bool> CanUseAsync(GetExamsListQuery request, Pagination<ExamDTO> cached, CancellationToken ct)
+    public Task<bool> CanUseAsync(GetExamsListQuery request, ExamPagination cached, CancellationToken ct)
     {
         var scope = access.CurrentScope();
 
@@ -32,5 +31,5 @@ public sealed class GetExamsListQueryHandler(
     }
 
     // A caller without access also receives an empty page. Never share that result.
-    public bool CanStore(Pagination<ExamDTO> response) => response.Items.Length > 0;
+    public bool CanStore(ExamPagination response) => response.Items.Length > 0;
 }

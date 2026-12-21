@@ -95,7 +95,7 @@ export class SubmissionsService {
     this.byQuestion.set(`${submission.attemptId}:${submission.questionId}`, submission);
     const known = this.submissions().some((item) => item.id === submission.id);
     this.submissions.update((items) =>
-      known ? items.map((item) => (item.id === submission.id ? submission : item)) : [submission],
+      known ? items.map((item) => (item.id === submission.id ? submission : item)) : [...items, submission],
     );
     this.current.set(submission);
     this.refreshRequired.set(false);

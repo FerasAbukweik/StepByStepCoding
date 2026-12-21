@@ -10,4 +10,6 @@ public interface ICacheable
 
     // Other roles can only reuse results with a current access check.
     bool AdminOnly => true;
+
+    TimeSpan? AbsoluteExpiration => null;
 }

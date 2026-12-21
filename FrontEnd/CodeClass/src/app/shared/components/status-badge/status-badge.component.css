@@ -1,0 +1,4 @@
+.status-badge {
+  background: var(--glass-subtle-tint);
+  color: var(--color-text-secondary);
+}

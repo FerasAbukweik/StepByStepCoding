@@ -19,6 +19,7 @@ import { VisibleDirective } from '../../../../shared/directives/visible.directiv
   providers: [UsersService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-select.component.html',
+  styleUrl: './user-select.component.css',
 })
 export class UserSelectComponent {
   readonly role = input.required<UserRole.Instructor | UserRole.Student>();

@@ -25,10 +25,10 @@ export class EnrollmentsService {
   readonly actionError = signal('');
 
   /** The parent (section or exam) whose items are held, so returning to it keeps them and switching drops them. */
-  private key: string | null = null;
+  readonly sectionId = signal<string | null>(null);
 
   reset(): void {
-    this.key = null;
+    this.sectionId.set(null);
     this.enrollments.set([]);
     this.total.set(0);
     this.loaded.set(false);
@@ -37,10 +37,9 @@ export class EnrollmentsService {
   }
 
   loadMore(sectionId: string) {
-    const key = sectionId;
-    if (this.key !== key) {
+    if (this.sectionId() !== sectionId) {
       this.reset();
-      this.key = key;
+      this.sectionId.set(sectionId);
     }
     if (this.loading() || !this.hasMore()) return EMPTY;
 

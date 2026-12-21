@@ -10,7 +10,6 @@ using StepByStepCoding.Application.Features.Exams.Commands.UpdateExam;
 using StepByStepCoding.Application.Features.Exams.DTOs;
 using StepByStepCoding.Application.Features.Exams.Queries.GetExamDetail;
 using StepByStepCoding.Application.Features.Exams.Queries.GetExamsList;
-using StepByStepCoding.Application.Results;
 using StepByStepCoding.Application.Utilities;
 using StepByStepCoding.DTOs;
 using StepByStepCoding.DTOs.Exams;
@@ -24,7 +23,7 @@ namespace StepByStepCoding.Controllers;
 public sealed class ExamsController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<Pagination<ExamDTO>>> GetList(
+    public async Task<ActionResult<ExamPagination>> GetList(
         [FromQuery] PageRequestDTO pagination,
         [FromQuery(Name = "RecordsPerPage")] int? recordsPerPage,
         [FromQuery] Guid? sectionId,

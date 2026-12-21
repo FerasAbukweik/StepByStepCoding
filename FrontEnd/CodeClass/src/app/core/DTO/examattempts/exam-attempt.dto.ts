@@ -10,4 +10,6 @@ export interface ExamAttemptDTO {
   expiresAt: string;
   status: AttemptStatus;
   mark: number | null;
+  submissionsCount: number;
+  gradedCount: number;
 }

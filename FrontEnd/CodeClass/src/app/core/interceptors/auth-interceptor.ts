@@ -10,7 +10,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   const authenticated = request.clone({ withCredentials: true });
-  const anonymous = /\/auth\/(login|refresh-token)$/.test(request.url);
+  const anonymous = /\/auth\/(login|refresh-token|logout)$/.test(request.url);
 
   return next(authenticated).pipe(
     catchError((error) => {

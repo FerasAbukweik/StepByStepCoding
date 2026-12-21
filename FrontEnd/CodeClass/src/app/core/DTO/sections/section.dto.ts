@@ -10,4 +10,5 @@ export interface SectionDTO {
   days: DaysEnum[];
   courseName: string;
   instructorName: string;
+  hasLiveLecture: boolean;
 }

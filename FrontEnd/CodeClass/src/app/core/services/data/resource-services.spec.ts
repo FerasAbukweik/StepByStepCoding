@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoursesService } from './courses-service';
+import { ExamsService } from './exams-service';
 import { ExamQuestionsService } from './exam-questions-service';
 import { SubmissionsService } from './submissions-service';
 import { SectionsService } from './sections-service';
@@ -256,5 +257,25 @@ describe('Resource data services', () => {
     requests
       .expectOne((request) => request.url === '/api/examquestions')
       .flush({ items: [], allItemsCount: 0 });
+  });
+
+  it('stores server-computed openExamsCount per scope and resets it on reset', () => {
+    const exams = TestBed.inject(ExamsService);
+    exams.loadMore().subscribe();
+    requests
+      .expectOne((request) => request.url === '/api/exams')
+      .flush({ items: [{ id: 'e1' }], allItemsCount: 25, openExamsCount: 7 });
+
+    exams.loadMore({ sectionId: 'sec-1' }).subscribe();
+    requests
+      .expectOne((request) => request.url === '/api/exams' && request.params.get('sectionId') === 'sec-1')
+      .flush({ items: [{ id: 'e2' }], allItemsCount: 10, openExamsCount: 3 });
+
+    expect(exams.openCount()).toBe(7);
+    expect(exams.openCountOf({ sectionId: 'sec-1' })()).toBe(3);
+
+    exams.reset({ sectionId: 'sec-1' });
+    expect(exams.openCount()).toBe(7);
+    expect(exams.openCountOf({ sectionId: 'sec-1' })()).toBe(0);
   });
 });

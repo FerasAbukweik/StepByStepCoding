@@ -35,7 +35,7 @@ public sealed class CachingDecorator<TRequest, TResponse>(
 
             var response = await inner.Handle(request, ct);
             if (validator is null || validator.CanStore(response))
-                await redis.Set(key, response, cancellationToken: ct);
+                await redis.Set(key, response, query.AbsoluteExpiration, cancellationToken: ct);
 
             return response;
         }

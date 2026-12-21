@@ -6,6 +6,7 @@ import { IconComponent } from '../icon/icon.component';
   selector: 'app-toasts',
   imports: [IconComponent],
   templateUrl: './toast.component.html',
+  styleUrl: './toast.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToastComponent {

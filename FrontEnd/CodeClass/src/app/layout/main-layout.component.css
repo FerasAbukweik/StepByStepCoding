@@ -1,0 +1,12 @@
+.floating-sidebar {
+  width: 240px;
+  top: 16px;
+  left: 16px;
+  bottom: 16px;
+}
+
+@media (min-width: 1024px) {
+  .main-with-sidebar {
+    padding-left: 272px;
+  }
+}

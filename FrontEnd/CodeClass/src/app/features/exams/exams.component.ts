@@ -74,7 +74,7 @@ export class ExamsComponent implements OnInit {
   }
 
   reload(): void {
-    this.scope().reset();
+    this.service.reset(this.scope().filters);
     this.loadMore();
   }
 

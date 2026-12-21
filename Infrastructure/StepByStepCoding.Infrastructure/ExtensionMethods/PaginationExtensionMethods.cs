@@ -6,10 +6,7 @@ namespace StepByStepCoding.Infrastructure.ExtensionMethods;
 
 public static class PaginationExtensionMethods
 {
-    public static async Task<Pagination<T>> ToPaginationAsync<T>(
-        this IOrderedQueryable<T> query,
-        PageRequestDTO page,
-        CancellationToken ct = default)
+    public static (int Skip, int Size) ToOffset(this PageRequestDTO page)
     {
         var errors = new List<string>();
 
@@ -23,7 +20,15 @@ public static class PaginationExtensionMethods
             throw new ArgumentOutOfRangeException(nameof(page), string.Join(" ", errors));
 
         var skip = (int)Math.Min((long)(page.Page - 1) * page.PageSize, int.MaxValue);
-        var size = page.PageSize;
+        return (skip, page.PageSize);
+    }
+
+    public static async Task<Pagination<T>> ToPaginationAsync<T>(
+        this IOrderedQueryable<T> query,
+        PageRequestDTO page,
+        CancellationToken ct = default)
+    {
+        var (skip, size) = page.ToOffset();
 
         // The count survives an out-of-range page, and both results use one SQL command.
         return await query

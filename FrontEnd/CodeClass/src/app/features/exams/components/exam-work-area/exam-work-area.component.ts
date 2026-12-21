@@ -70,6 +70,7 @@ export class ExamWorkAreaComponent implements OnInit {
   private readonly destroy = inject(DestroyRef);
   private readonly selectionCancelled = new Subject<void>();
 
+  protected readonly exam = this.examsData.current;
   protected readonly attempt = this.attemptsData.current;
   protected readonly questions = this.questionsData.questions;
   protected readonly question = this.questionsData.current;
@@ -96,12 +97,8 @@ export class ExamWorkAreaComponent implements OnInit {
       ? 'The action may have been saved. Refresh the exam before continuing.'
       : this.submissionsData.actionError() || this.attemptsData.actionError(),
   );
-  protected readonly graded = computed(
-    () => this.submissions().filter((item) => item.score !== null).length,
-  );
-  protected readonly score = computed(() =>
-    this.submissions().reduce((sum, item) => sum + (item.score ?? 0), 0),
-  );
+  protected readonly graded = computed(() => this.attempt()?.gradedCount ?? 0);
+  protected readonly submissionsCount = computed(() => this.attempt()?.submissionsCount ?? 0);
   protected readonly remaining = computed(() =>
     Math.max(
       0,
@@ -180,7 +177,22 @@ export class ExamWorkAreaComponent implements OnInit {
   ngOnInit(): void {
     const selected =
       this.questions().find((item) => item.id === this.selectedQuestion()) ?? this.questions()[0];
-    if (selected) this.select(selected.id);
+    if (selected) {
+      this.select(selected.id);
+      return;
+    }
+    const examId = this.examsData.current()?.id;
+    if (examId && !this.questionsData.loaded()) {
+      this.questionsData
+        .loadMore(examId)
+        .pipe(takeUntilDestroyed(this.destroy))
+        .subscribe(() => {
+          const next =
+            this.questions().find((item) => item.id === this.selectedQuestion()) ??
+            this.questions()[0];
+          if (next) this.select(next.id);
+        });
+    }
   }
 
   select(id: string): void {

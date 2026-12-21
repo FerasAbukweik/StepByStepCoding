@@ -11,5 +11,11 @@ public sealed class UpdateCourseCommand : IRequest, IInvalidateCache
 
     public string? Name { get; set; }
 
-    public IEnumerable<string> Groups => [.. CacheGroups.Course.ItemAndLists(Id), CacheGroups.Section.All];
+    public IEnumerable<string> Groups =>
+    [
+        .. CacheGroups.Course.ItemAndLists(Id),
+        CacheGroups.Section.All,
+        CacheGroups.Lecture.All,
+        CacheGroups.Exam.All
+    ];
 }

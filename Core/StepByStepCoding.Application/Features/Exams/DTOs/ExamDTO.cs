@@ -26,4 +26,5 @@ public sealed class ExamDTO
     public required string CourseName { get; init; }
     public required string SectionName { get; init; }
     public decimal TotalMark { get; init; }
+    public int QuestionsCount { get; init; }
 }

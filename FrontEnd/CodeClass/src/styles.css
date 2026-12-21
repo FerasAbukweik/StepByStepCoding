@@ -9,10 +9,6 @@
   /* Typography */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
-  --font-headline: var(--font-sans);
-  --font-body: var(--font-sans);
-  --font-label: var(--font-sans);
-  --font-code: var(--font-mono);
 
   /* CodeClass Liquid Glass Palette */
   --color-ios-blue: #0a84ff;
@@ -21,7 +17,6 @@
   --color-surface: #f5f7fb;
   --color-on-surface: #1c1c1e;
   --color-surface-card: #ffffff;
-  --color-on-surface-card: #1c1c1e;
   --color-text-secondary: #555b66;
   --color-text-muted: #5b606b;
   --color-blob-blue: #cfe3ff;
@@ -35,37 +30,15 @@
   --color-error-tint: #ffeceb;
   --color-white: #ffffff;
 
-  /* Semantic Aliases (keep all colors centralized here) */
-  --color-app: var(--color-surface);
-  --color-pane: var(--color-surface-card);
+  /* Semantic Aliases */
   --color-editor: var(--color-surface-card);
-  --color-surfaceHover: #eef3fa;
   --color-borderSubtle: rgba(28, 28, 30, 0.06);
   --color-borderPrimary: rgba(28, 28, 30, 0.1);
-  --color-border: var(--color-borderPrimary);
-  --color-subtle-divider: var(--color-borderSubtle);
-  --color-textPrimary: var(--color-on-surface);
-  --color-text-primary: var(--color-on-surface);
   --color-textSecondary: var(--color-text-secondary);
   --color-textMuted: var(--color-text-muted);
-  --color-accentBlue: var(--color-ios-blue);
-  --color-accentBlueHover: var(--color-ios-blue-hover);
-  --color-accentSelectedBg: var(--color-ios-blue-tint);
-  --color-focusOutline: var(--color-ios-blue);
-  --color-btn-primary: var(--color-ios-blue);
-  --color-btn-primary-hover: var(--color-ios-blue-hover);
-  --color-statusLive: var(--color-success);
-  --color-statusLiveBg: var(--color-success-tint);
-  --color-statusWarning: var(--color-warning);
-  --color-statusWarningBg: var(--color-warning-tint);
   --color-statusError: var(--color-error);
-  --color-statusErrorBg: var(--color-error-tint);
-  --color-on-surface-variant: var(--color-text-secondary);
-  --color-outline-variant: var(--color-borderPrimary);
 
   /* Type Scale */
-  --text-2xs: 11px;
-  --text-2xs--line-height: 16px;
   --text-xs: 12px;
   --text-xs--line-height: 16px;
   --text-sm: 14px;
@@ -86,25 +59,17 @@
   --text-body-md--line-height: 26px;
   --text-body-sm: 14px;
   --text-body-sm--line-height: 21px;
-  --text-label-md: 14px;
-  --text-label-md--line-height: 20px;
-  --text-label-sm: 12px;
-  --text-label-sm--line-height: 16px;
   --text-code-sm: 14px;
   --text-code-sm--line-height: 21px;
 
   /* Radii */
   --radius-sm: 8px;
   --radius-control: 14px;
-  --radius-md: 14px;
   --radius-card: 24px;
-  --radius-lg: 24px;
   --radius-full: 9999px;
 
   /* Motion */
   --ease-state-change: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
-  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
 :root {
@@ -114,7 +79,6 @@
   --glass-bg: rgba(255, 255, 255, 0.65);
   --glass-bg-hover: rgba(255, 255, 255, 0.82);
   --glass-bg-strong: rgba(255, 255, 255, 0.88);
-  --glass-bg-subtle: rgba(255, 255, 255, 0.5);
   --glass-input-bg: rgba(255, 255, 255, 0.8);
   --glass-border: rgba(255, 255, 255, 0.72);
   --glass-border-strong: rgba(255, 255, 255, 0.85);
@@ -209,7 +173,7 @@ a {
   color: var(--color-ios-blue-hover);
 }
 
-/* Animations */
+/* Reusable Animations */
 @keyframes soft-pulse {
   0%,
   100% {
@@ -222,38 +186,8 @@ a {
   }
 }
 
-@keyframes skeleton-shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .live-dot-ring {
   animation: soft-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-.skeleton-pulse {
-  background: linear-gradient(
-    90deg,
-    var(--skeleton-base) 25%,
-    var(--skeleton-shine) 50%,
-    var(--skeleton-base) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.8s ease-in-out infinite;
-}
-
-.btn-spinner {
-  animation: spin 0.75s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -278,11 +212,6 @@ a {
   border-radius: 9999px;
 }
 
-.tabular,
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
 app-root,
 app-main-layout,
 app-home,
@@ -298,7 +227,7 @@ app-workspace {
   min-height: 100%;
 }
 
-/* Liquid Glass Utilities & Component Primitives */
+/* Reusable Liquid Glass Surfaces & Controls */
 @layer components {
   .glass-surface {
     background: var(--glass-bg);
@@ -306,18 +235,6 @@ app-workspace {
     -webkit-backdrop-filter: blur(24px) saturate(160%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
-  }
-
-  .glass-card-elevated {
-    background: var(--glass-elevated-bg);
-    backdrop-filter: blur(24px) saturate(160%);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
-    border: 1px solid var(--glass-border-strong);
-    box-shadow: var(--glass-elevated-shadow), inset 0 1px 0 var(--glass-highlight);
-  }
-
-  .dotted-connector {
-    border-top: 2px dotted var(--dotted-connector);
   }
 
   .glass-interactive {
@@ -333,28 +250,6 @@ app-workspace {
 
   .glass-interactive:hover {
     background: var(--glass-bg-hover);
-  }
-
-  .glass-popover {
-    background: var(--glass-bg-strong);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
-    border: 1px solid var(--glass-border-strong);
-    box-shadow: var(--glass-popover-shadow), inset 0 1px 0 var(--glass-highlight);
-  }
-
-  .glass-modal {
-    background: var(--glass-bg-strong);
-    backdrop-filter: blur(32px) saturate(180%);
-    -webkit-backdrop-filter: blur(32px) saturate(180%);
-    border: 1px solid var(--glass-border-strong);
-    box-shadow: var(--glass-modal-shadow), inset 0 1px 0 var(--glass-highlight);
-  }
-
-  .glass-modal::backdrop {
-    background: var(--glass-backdrop);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
   }
 
   .live-banner-glass {
@@ -381,12 +276,8 @@ app-workspace {
     box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
   }
 
-  .glass-toast {
-    background: var(--glass-bg-strong);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    border: 1px solid var(--glass-border-strong);
-    box-shadow: var(--glass-popover-shadow), inset 0 1px 0 var(--glass-highlight);
+  .glass-divider {
+    border-color: var(--glass-divider);
   }
 
   .button-primary {
@@ -415,18 +306,6 @@ app-workspace {
 
   .button-secondary:hover:not(:disabled) {
     background: var(--glass-bg-hover);
-  }
-
-  .button-danger {
-    @apply inline-flex items-center justify-center gap-2 min-h-11 rounded-full bg-error text-white border border-transparent px-5 py-2.5 text-sm font-medium disabled:opacity-50;
-    box-shadow: var(--error-shadow);
-    transition:
-      opacity 150ms var(--ease-state-change),
-      transform 150ms var(--ease-state-change);
-  }
-
-  .button-danger:hover:not(:disabled) {
-    opacity: 0.92;
   }
 
   .button-danger-subtle {
@@ -489,28 +368,6 @@ app-workspace {
     @apply mx-auto w-full max-w-[1040px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8;
   }
 
-  .page-heading {
-    @apply mb-8 flex flex-wrap items-end justify-between gap-4;
-  }
-
-  .page-heading h1 {
-    @apply text-headline-lg font-semibold text-on-surface tracking-tight;
-  }
-
-  .page-description {
-    @apply mt-1.5 max-w-2xl text-body-md text-text-secondary;
-  }
-
-  .eyebrow {
-    @apply inline-flex items-center gap-1.5 text-xs font-medium text-text-muted;
-  }
-
-  .status-badge {
-    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap;
-    background: var(--glass-subtle-tint);
-    color: var(--color-text-secondary);
-  }
-
   .page-tabs {
     @apply inline-flex flex-wrap items-center gap-1 rounded-full p-1;
     background: var(--glass-bg);
@@ -534,32 +391,5 @@ app-workspace {
   .page-tabs .active-tab,
   .active-tab {
     @apply bg-ios-blue-tint text-ios-blue-hover;
-  }
-
-  .selected-nav {
-    background: var(--color-ios-blue-tint);
-    color: var(--color-ios-blue-hover);
-  }
-
-  .empty-state {
-    @apply py-10 text-center text-body-md text-text-secondary;
-  }
-
-  .glass-divider {
-    border-color: var(--glass-divider);
-  }
-}
-
-/* Floating Glass Sidebar Layout */
-.floating-sidebar {
-  width: 240px;
-  top: 16px;
-  left: 16px;
-  bottom: 16px;
-}
-
-@media (min-width: 1024px) {
-  .main-with-sidebar {
-    padding-left: 272px;
   }
 }

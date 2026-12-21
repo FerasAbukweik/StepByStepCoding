@@ -21,4 +21,8 @@ public sealed class ExamAttemptDTO
     public required AttemptStatus Status { get; init; }
 
     public decimal? Mark { get; init; }
+
+    public int SubmissionsCount { get; init; }
+
+    public int GradedCount { get; init; }
 }

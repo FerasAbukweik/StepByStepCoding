@@ -17,7 +17,8 @@ internal static class SectionDTOExtensionMethods
             StartTime = entity.StartTime,
             Days = entity.Days,
             CourseName = entity.CourseName,
-            InstructorName = instructorName
+            InstructorName = instructorName,
+            HasLiveLecture = entity.HasLiveLecture
         };
     }
 }

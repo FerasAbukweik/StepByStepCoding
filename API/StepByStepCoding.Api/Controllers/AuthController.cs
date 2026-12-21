@@ -49,6 +49,7 @@ public sealed class AuthController(IAuthService auth, ICookieService cookies, Co
         return Ok();
     }
 
+    [AllowAnonymous]
     [SecurityTransactional]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout(CancellationToken ct)

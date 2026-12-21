@@ -4,6 +4,7 @@ export type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'error' | '
 
 @Component({
   selector: 'app-status-badge',
+  styleUrl: './status-badge.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span
     class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap"

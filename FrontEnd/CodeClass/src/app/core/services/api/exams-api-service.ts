@@ -7,7 +7,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Urls } from '../../constants/urls';
 import { ExamDTO } from '../../DTO/exams/exam.dto';
-import { PageDTO } from '../../DTO/common/page.dto';
+import { ExamPageDTO } from '../../DTO/exams/exam-page.dto';
 
 @Injectable({ providedIn: 'root' })
 export class ExamsApiService {
@@ -20,7 +20,7 @@ export class ExamsApiService {
       if (value !== undefined) params[key] = value;
     }
 
-    return this.http.get<PageDTO<ExamDTO>>(this.url, { params });
+    return this.http.get<ExamPageDTO>(this.url, { params });
   }
 
   get(id: string) {

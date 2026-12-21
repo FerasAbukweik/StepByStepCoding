@@ -36,7 +36,7 @@ public sealed class UsersServiceTests : TestBase
         var actor = new Mock<IUserService>();
         actor.Setup(user => user.IsInRole(It.IsAny<UserRole>())).Returns((UserRole requested) => requested.ToString() == actorRole);
         repository.Setup(service => service.Search(role, search, page, CancellationToken.None)).ReturnsAsync(expected);
-        var service = new UsersService(repository.Object, actor.Object, Mock.Of<IUserDirectory>());
+        var service = new UsersService(repository.Object, actor.Object);
         Pagination<UserLookupDTO>? result = null;
 
         WriteOutput("Arranged input", (nameof(actorRole), actorRole), (nameof(role), role), (nameof(search), search), (nameof(page), page));
@@ -66,7 +66,7 @@ public sealed class UsersServiceTests : TestBase
         var actor = new Mock<IUserService>();
         actor.Setup(user => user.IsInRole(UserRole.Admin)).Returns(true);
         var repository = new Mock<IUsersRepository>();
-        var service = new UsersService(repository.Object, actor.Object, Mock.Of<IUserDirectory>());
+        var service = new UsersService(repository.Object, actor.Object);
         var search = Fixture.Create<string>();
 
         WriteOutput("Arranged input", (nameof(search), search), ("Role", UserRole.Admin));
@@ -88,7 +88,7 @@ public sealed class UsersServiceTests : TestBase
         var actor = new Mock<IUserService>();
         actor.Setup(user => user.IsInRole(UserRole.Admin)).Returns(true);
         var repository = new Mock<IUsersRepository>();
-        var service = new UsersService(repository.Object, actor.Object, Mock.Of<IUserDirectory>());
+        var service = new UsersService(repository.Object, actor.Object);
         var term = new string('x', 251);
 
         WriteOutput("Arranged input", ("role", UserRole.Admin), ("length", term.Length));

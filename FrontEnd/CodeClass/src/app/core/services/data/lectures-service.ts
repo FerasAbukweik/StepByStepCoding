@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { EMPTY, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { EMPTY, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { nextPage } from '../../utils/next-page';
 import { ScopeCache } from '../../utils/paged-scope';
 import { LectureDTO } from '../../DTO/lectures/lecture.dto';
@@ -11,11 +11,13 @@ import { trackRequest } from '../../Utilities/track-request';
 import { LecturesApiService } from '../api/lectures-api-service';
 import { ToastService } from '../local/toast-service';
 import { FilesService } from './files-service';
+import { SectionsService } from './sections-service';
 
 @Injectable({ providedIn: 'root' })
 export class LecturesService {
   private readonly api = inject(LecturesApiService);
   private readonly files = inject(FilesService);
+  private readonly sections = inject(SectionsService);
   private readonly toast = inject(ToastService);
 
   private readonly pageSize = 20;
@@ -30,11 +32,6 @@ export class LecturesService {
   readonly loading = this.cache.root.loading;
   readonly error = this.cache.root.error;
   readonly live = computed(() => this.lectures().filter((lecture) => lecture.status === 2));
-  readonly ended = computed(() =>
-    this.lectures()
-      .filter((lecture) => lecture.status === 3)
-      .reverse(),
-  );
   readonly saving = signal(false);
   readonly actionError = signal('');
 
@@ -113,7 +110,7 @@ export class LecturesService {
 
   start(id: string, version: string) {
     return this.api.start(id, version).pipe(
-      switchMap(() => this.refresh(id)),
+      switchMap(() => this.refreshWithSection(id)),
       map(() => undefined),
       trackRequest(this.saving, this.actionError),
       catchErrorToast('Could not start this lecture.', this.toast),
@@ -122,7 +119,7 @@ export class LecturesService {
 
   end(id: string, version: string) {
     return this.api.end(id, version).pipe(
-      switchMap(() => this.refresh(id)),
+      switchMap(() => this.refreshWithSection(id)),
       map(() => undefined),
       trackRequest(this.saving, this.actionError),
       catchErrorToast('Could not end this lecture.', this.toast),
@@ -135,5 +132,15 @@ export class LecturesService {
       .pipe(
         tap((lecture) => this.cache.replace(lecture)),
       );
+  }
+
+  private refreshWithSection(id: string) {
+    return this.refresh(id).pipe(
+      switchMap((lecture) =>
+        this.sections.loaded() || this.sections.current()?.id === lecture.sectionId
+          ? this.sections.refreshItem(lecture.sectionId).pipe(catchError(() => of(undefined)))
+          : of(undefined),
+      ),
+    );
   }
 }

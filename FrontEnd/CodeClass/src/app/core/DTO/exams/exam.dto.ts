@@ -14,4 +14,5 @@ export interface ExamDTO {
   courseName: string;
   sectionName: string;
   totalMark: number;
+  questionsCount: number;
 }

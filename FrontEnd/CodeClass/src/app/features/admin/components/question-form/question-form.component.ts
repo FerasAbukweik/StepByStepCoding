@@ -54,7 +54,7 @@ export class QuestionFormComponent implements OnInit {
   protected appendRow(): void {
     const next =
       Math.max(
-        this.questionsData.total() - 1,
+        (this.examsData.current()?.questionsCount ?? this.questionsData.total()) - 1,
         ...this.questionsData.questions().map((item) => item.displayOrder),
         ...this.questions.controls.map((row) => row.controls.displayOrder.value),
       ) + 1;

@@ -4,6 +4,7 @@ import { DialogComponent } from '../dialog/dialog.component';
 @Component({
   selector: 'app-confirm-dialog',
   imports: [DialogComponent],
+  styleUrl: './confirm-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<app-dialog [heading]="heading()" [busy]="busy()" (closed)="closed.emit()">
     <p class="text-body-md text-text-secondary">{{ message() }}</p>

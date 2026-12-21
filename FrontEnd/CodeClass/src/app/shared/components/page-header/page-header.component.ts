@@ -10,8 +10,9 @@ export interface BreadcrumbItem {
 @Component({
   selector: 'app-page-header',
   imports: [RouterLink, IconComponent],
+  styleUrl: './page-header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<header class="page-heading">
+  template: `<header class="page-heading" [class.compact]="compact()">
     <div class="min-w-0">
       @if (crumbs().length) {
         <nav aria-label="Breadcrumb" class="mb-2 flex flex-wrap items-center gap-1 text-xs font-medium text-text-muted">
@@ -43,4 +44,5 @@ export class PageHeaderComponent {
   readonly crumbs = input<BreadcrumbItem[]>([]);
   readonly title = input.required<string>();
   readonly description = input('');
+  readonly compact = input(false);
 }

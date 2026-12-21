@@ -8,6 +8,7 @@ import { SignalRService } from '../core/services/signalr/signalr-service';
 @Component({
   selector: 'app-main-layout',
   imports: [RouterOutlet, AmbientBlobsComponent, SidebarComponent, TopbarComponent],
+  styleUrl: './main-layout.component.css',
   template: `<div class="relative min-h-dvh overflow-x-hidden">
     <app-ambient-blobs />
 

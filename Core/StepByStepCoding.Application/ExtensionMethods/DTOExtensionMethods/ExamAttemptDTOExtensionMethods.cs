@@ -17,7 +17,9 @@ internal static class ExamAttemptDTOExtensionMethods
             StartedAt = entity.StartedAt,
             ExpiresAt = entity.ExpiresAt,
             Status = entity.Status,
-            Mark = entity.Mark
+            Mark = entity.Mark,
+            SubmissionsCount = entity.SubmissionsCount,
+            GradedCount = entity.GradedCount
         };
     }
 }

@@ -67,7 +67,7 @@
             (click)="tab.set('students')"
           >
             Students
-            @if (enrollmentsData.loaded()) {
+            @if (enrollmentsData.loaded() && enrollmentsData.sectionId() === sectionId()) {
               <span class="ml-1 opacity-75">{{ enrollmentsData.total() }}</span>
             }
           </button>
@@ -106,6 +106,7 @@
         <app-exam-table
           [exams]="exams()"
           [total]="examScope().total()"
+          [openCount]="examOpenCount()"
           [loaded]="examScope().loaded()"
           title="Exams"
           [showViewAll]="false"

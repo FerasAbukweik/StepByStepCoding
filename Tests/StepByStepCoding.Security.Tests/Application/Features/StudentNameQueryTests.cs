@@ -54,7 +54,9 @@ public sealed class StudentNameQueryTests(ITestOutputHelper output) : TestBase(o
             StartedAt = start,
             ExpiresAt = start.AddHours(1),
             Status = AttemptStatus.InProgress,
-            Mark = 15.5m
+            Mark = 15.5m,
+            SubmissionsCount = 3,
+            GradedCount = 2
         };
         var request = new GetExamAttemptDetailQuery { Id = attempt.Id };
         var scope = Fixture.Create<AcademicReadScope>();
@@ -76,6 +78,8 @@ public sealed class StudentNameQueryTests(ITestOutputHelper output) : TestBase(o
         result.StudentId.Should().Be(attempt.StudentId);
         result.StudentName.Should().Be(name);
         result.Mark.Should().Be(15.5m);
+        result.SubmissionsCount.Should().Be(3);
+        result.GradedCount.Should().Be(2);
     }
 
     #endregion

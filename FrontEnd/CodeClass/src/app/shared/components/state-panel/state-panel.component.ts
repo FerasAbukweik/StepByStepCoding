@@ -4,6 +4,7 @@ import { IconComponent } from '../icon/icon.component';
 @Component({
   selector: 'app-state-panel',
   imports: [IconComponent],
+  styleUrl: './state-panel.component.css',
   template: `@if (loading()) {
       <div class="glass-surface rounded-card p-6 space-y-3" role="status" aria-label="Loading">
         <div class="skeleton-pulse h-4 w-2/5 rounded-full"></div>

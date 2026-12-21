@@ -5,7 +5,8 @@
     <app-state-panel [message]="error()" (retry)="reload()" />
   } @else if (exam(); as exam) {
     <app-page-header
-      class="block [&_.page-heading]:mb-0"
+      class="block"
+      [compact]="true"
       [crumbs]="[
         { label: 'CodeClass', link: '/' },
         { label: 'Exams', link: '/exams' },
@@ -32,7 +33,7 @@
             type="button"
             class="button-danger-subtle"
             title="Remove all questions before deleting the draft."
-            [disabled]="!!questions().length || saving()"
+            [disabled]="exam.questionsCount > 0 || saving()"
             (click)="confirmation.set('delete-exam')"
           >
             Delete draft
@@ -40,7 +41,7 @@
           <button
             type="button"
             class="button-primary"
-            [disabled]="!questions().length || saving()"
+            [disabled]="exam.questionsCount === 0 || saving()"
             (click)="confirmation.set('publish')"
           >
             Publish
@@ -111,9 +112,9 @@
             (click)="tab.set('questions')"
           >
             Questions
-            @if (questionsData.loaded()) {
-              <span class="ml-1 opacity-75">{{ questionsData.total() }}</span>
-            }
+            <span class="ml-1 opacity-75">
+              {{ questionsData.loaded() ? questionsData.total() : exam.questionsCount }}
+            </span>
           </button>
           <button
             type="button"
@@ -145,7 +146,7 @@
               <div>
                 <h2 class="text-headline-md font-semibold text-on-surface">Questions</h2>
                 <p class="mt-0.5 text-body-sm text-text-secondary">
-                  {{ questions().length }} of {{ questionsData.total() }} questions loaded
+                  {{ questions().length }} of {{ questionsData.loaded() ? questionsData.total() : exam.questionsCount }} questions loaded
                 </p>
               </div>
             </header>

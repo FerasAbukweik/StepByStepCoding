@@ -24,7 +24,7 @@
         <app-section-card
           [section]="section"
           [layout]="layout()"
-          [live]="hasLive(section.id)"
+          [live]="section.hasLiveLecture"
           [manage]="manage()"
           [index]="i"
           (edit)="edit.emit($event)"

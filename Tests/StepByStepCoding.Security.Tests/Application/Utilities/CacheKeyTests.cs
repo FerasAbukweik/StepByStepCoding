@@ -1,11 +1,14 @@
 using StepByStepCoding.Application.Constants;
 using StepByStepCoding.Application.Features.Courses.Commands.UpdateCourse;
+using StepByStepCoding.Application.Features.Sections.Commands.UpdateSection;
 using StepByStepCoding.Application.Features.ExamQuestions.Commands.UpdateExamQuestion;
 using StepByStepCoding.Application.Features.Exams.Queries.GetExamsList;
 using StepByStepCoding.Application.Features.Files.Commands.CreateLectureFile;
 using StepByStepCoding.Application.Features.Files.Commands.DeleteLectureFile;
 using StepByStepCoding.Application.Features.Files.Commands.SaveChanges;
 using StepByStepCoding.Application.Features.Lectures.Commands.CreateLecture;
+using StepByStepCoding.Application.Features.Lectures.Commands.EndLecture;
+using StepByStepCoding.Application.Features.Lectures.Commands.StartLecture;
 using StepByStepCoding.Application.Features.Lectures.Commands.UpdateLecture;
 using StepByStepCoding.Application.Features.Files.Commands.UpdateLectureFile;
 using StepByStepCoding.Application.Features.Files.Queries.GetFileDetail;
@@ -60,7 +63,34 @@ public sealed class CacheKeyTests(ITestOutputHelper output) : TestBase(output)
         // Assert
         examGroups.Should().BeEquivalentTo(CacheGroups.Exam.ItemAndLists(question.ExamId));
         courseGroups.Should().Contain(CacheGroups.Section.All);
+        courseGroups.Should().Contain(CacheGroups.Lecture.All);
+        courseGroups.Should().Contain(CacheGroups.Exam.All);
         courseGroups.Should().Contain(CacheGroups.Course.ItemAndLists(course.Id));
+    }
+
+    [Fact]
+    public void SectionChanges_InvalidateOnlyAffectedProjectedGroups()
+    {
+        // Arrange
+        var id = Fixture.Create<Guid>();
+        var version = Fixture.Create<Guid>();
+        var rename = new UpdateSectionCommand { Id = id, Version = version, Name = "Section B" };
+        var reassign = new UpdateSectionCommand { Id = id, Version = version, InstructorId = Fixture.Create<Guid>() };
+        var reschedule = new UpdateSectionCommand { Id = id, Version = version, StartTime = new TimeOnly(9, 0) };
+
+        WriteOutput("Arranged input", (nameof(id), id));
+
+        // Act
+        var renameGroups = rename.Groups.ToArray();
+        var reassignGroups = reassign.Groups.ToArray();
+        var rescheduleGroups = reschedule.Groups.ToArray();
+
+        WriteOutput("Act result", (nameof(renameGroups), renameGroups), (nameof(reassignGroups), reassignGroups), (nameof(rescheduleGroups), rescheduleGroups));
+
+        // Assert
+        renameGroups.Should().BeEquivalentTo([.. CacheGroups.Section.ItemAndLists(id), CacheGroups.Exam.All]);
+        reassignGroups.Should().BeEquivalentTo([.. CacheGroups.Section.ItemAndLists(id), CacheGroups.Lecture.All, CacheGroups.Exam.All]);
+        rescheduleGroups.Should().BeEquivalentTo(CacheGroups.Section.ItemAndLists(id));
     }
 
     #endregion
@@ -130,6 +160,29 @@ public sealed class CacheKeyTests(ITestOutputHelper output) : TestBase(output)
         // Assert
         groups.Should().BeEquivalentTo(CacheGroups.File.List, CacheGroups.Lecture.Item(create.LectureId), CacheGroups.Lecture.List);
         lectureGroups.Should().BeEquivalentTo(CacheGroups.Lecture.List, CacheGroups.File.List);
+    }
+
+    [Fact]
+    public void LectureStatusChanges_InvalidateSectionLiveFlag()
+    {
+        // Arrange
+        var id = Fixture.Create<Guid>();
+        var version = Fixture.Create<Guid>();
+        var start = new StartLectureCommand { Id = id, Version = version };
+        var end = new EndLectureCommand { Id = id, Version = version };
+        string[] expected = [.. CacheGroups.Lecture.ItemAndLists(id), CacheGroups.Section.All];
+
+        WriteOutput("Arranged input", (nameof(id), id));
+
+        // Act
+        var startGroups = start.Groups.ToArray();
+        var endGroups = end.Groups.ToArray();
+
+        WriteOutput("Act result", (nameof(startGroups), startGroups), (nameof(endGroups), endGroups));
+
+        // Assert
+        startGroups.Should().BeEquivalentTo(expected);
+        endGroups.Should().BeEquivalentTo(expected);
     }
 
     #endregion

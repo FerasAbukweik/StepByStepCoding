@@ -18,7 +18,22 @@ public sealed class UpdateSectionCommand : IRequest, IInvalidateCache
 
     public IReadOnlyList<DaysEnum>? Days { get; set; }
 
-    public IEnumerable<string> Groups => InstructorId.HasValue
-        ? [.. CacheGroups.Section.ItemAndLists(Id), CacheGroups.Exam.All]
-        : CacheGroups.Section.ItemAndLists(Id);
+    public IEnumerable<string> Groups
+    {
+        get
+        {
+            foreach (var group in CacheGroups.Section.ItemAndLists(Id))
+                yield return group;
+
+            if (InstructorId.HasValue)
+            {
+                yield return CacheGroups.Lecture.All;
+                yield return CacheGroups.Exam.All;
+            }
+            else if (Name is not null)
+            {
+                yield return CacheGroups.Exam.All;
+            }
+        }
+    }
 }

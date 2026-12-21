@@ -1,0 +1,4 @@
+.selected-nav {
+  background: var(--color-ios-blue-tint);
+  color: var(--color-ios-blue-hover);
+}

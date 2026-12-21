@@ -69,6 +69,9 @@ export class SectionComponent {
     this.lecturesData.scope({ sectionId: this.sectionId() }),
   );
   protected readonly examScope = computed(() => this.examsData.scope({ sectionId: this.sectionId() }));
+  protected readonly examOpenCount = computed(() =>
+    this.examsData.openCountOf({ sectionId: this.sectionId() })(),
+  );
   protected readonly lectures = computed(() => this.lectureScope().items());
   protected readonly exams = computed(() => this.examScope().items());
   protected readonly saving = this.lecturesData.saving;
@@ -165,6 +168,9 @@ export class SectionComponent {
   /** Reads the section itself once; its lectures and exams load when their `visible` sentinel shows. */
   private loadSection(id: string, force = false) {
     this.error.set('');
+    if (force || this.enrollmentsData.sectionId() !== id) {
+      this.enrollmentsData.reset();
+    }
     if (!force && this.sectionsData.current()?.id === id) {
       this.loading.set(false);
       return EMPTY;

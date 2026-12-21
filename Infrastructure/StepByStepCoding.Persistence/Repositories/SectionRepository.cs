@@ -4,6 +4,7 @@ using StepByStepCoding.Application.DTOs;
 using StepByStepCoding.Application.Models;
 using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
+using StepByStepCoding.Domain.Enums;
 using StepByStepCoding.Infrastructure.ExtensionMethods;
 using StepByStepCoding.Infrastructure.Repositories;
 using StepByStepCoding.Persistence.ExtensionMethods;
@@ -42,7 +43,8 @@ public sealed class SectionRepository(ApplicationDbContext context) : Repository
                 Name = entity.Name,
                 StartTime = entity.StartTime,
                 Days = entity.Days,
-                CourseName = entity.Course!.Name
+                CourseName = entity.Course!.Name,
+                HasLiveLecture = entity.Lectures.Any(lecture => lecture.Status == LectureStatus.Live)
             });
     }
 

@@ -2,7 +2,8 @@
   <!-- Header + Quick Actions -->
   <div class="flex flex-col gap-5">
     <app-page-header
-      class="block [&_.page-heading]:mb-0"
+      class="block"
+      [compact]="true"
       [crumbs]="[{ label: 'CodeClass' }, { label: 'Home' }]"
       [title]="greeting()"
       [description]="subtitle()"
@@ -48,6 +49,7 @@
       <app-exam-table
         [exams]="examsData.exams()"
         [total]="examsData.total()"
+        [openCount]="examsData.openCount()"
         [loaded]="examsData.loaded()"
         [title]="auth.canTeach() ? 'Exams' : 'Upcoming exams'"
       />

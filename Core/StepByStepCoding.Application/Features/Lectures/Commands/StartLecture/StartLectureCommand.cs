@@ -9,5 +9,5 @@ public sealed class StartLectureCommand : IRequest, IInvalidateCache
 
     public required Guid Version { get; set; }
 
-    public IEnumerable<string> Groups => CacheGroups.Lecture.ItemAndLists(Id);
+    public IEnumerable<string> Groups => [.. CacheGroups.Lecture.ItemAndLists(Id), CacheGroups.Section.All];
 }

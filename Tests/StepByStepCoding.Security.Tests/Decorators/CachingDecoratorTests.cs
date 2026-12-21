@@ -61,8 +61,8 @@ public sealed class CachingDecoratorTests(ITestOutputHelper output) : TestBase(o
         var sectionId = Fixture.Create<Guid>();
         var request = new GetExamsListQuery { SectionId = sectionId };
         var key = $"{((ICacheable)request).FullKey}:{role}";
-        var cached = Fixture.Create<Pagination<ExamDTO>>();
-        var empty = new Pagination<ExamDTO> { Items = [], AllItemsCount = 0 };
+        var cached = Fixture.Create<ExamPagination>();
+        var empty = new ExamPagination { Items = [], AllItemsCount = 0, OpenExamsCount = 0 };
 
         var access = Mock.Of<IAcademicAccess>(service => service.CurrentScope() == scope);
         var sections = new Mock<ISectionRepository>();
@@ -72,10 +72,10 @@ public sealed class CachingDecoratorTests(ITestOutputHelper output) : TestBase(o
         exams.Setup(repo => repo.GetPage(scope, sectionId, request, CancellationToken.None)).ReturnsAsync(empty);
 
         var redis = new Mock<IRedisService>(MockBehavior.Strict);
-        redis.Setup(service => service.Get<Pagination<ExamDTO>>(key, CancellationToken.None)).ReturnsAsync(cached);
+        redis.Setup(service => service.Get<ExamPagination>(key, CancellationToken.None)).ReturnsAsync(cached);
 
         var handler = new GetExamsListQueryHandler(exams.Object, sections.Object, access);
-        var decorator = new CachingDecorator<GetExamsListQuery, Pagination<ExamDTO>>(
+        var decorator = new CachingDecorator<GetExamsListQuery, ExamPagination>(
             handler, redis.Object, new CommitActions(), access);
 
         WriteOutput("Arranged input", (nameof(key), key), (nameof(allowed), allowed));
@@ -98,14 +98,14 @@ public sealed class CachingDecoratorTests(ITestOutputHelper output) : TestBase(o
         // Arrange
         var scope = new AcademicReadScope(Fixture.Create<Guid>(), UserRole.Student, Fixture.Create<Guid>());
         var request = new GetExamsListQuery();
-        var expected = Fixture.Create<Pagination<ExamDTO>>();
+        var expected = Fixture.Create<ExamPagination>();
         var access = Mock.Of<IAcademicAccess>(service => service.CurrentScope() == scope);
         var redis = new Mock<IRedisService>(MockBehavior.Strict);
         var exams = new Mock<IExamRepository>();
         exams.Setup(repo => repo.GetPage(scope, null, request, CancellationToken.None)).ReturnsAsync(expected);
 
         var handler = new GetExamsListQueryHandler(exams.Object, Mock.Of<ISectionRepository>(), access);
-        var decorator = new CachingDecorator<GetExamsListQuery, Pagination<ExamDTO>>(
+        var decorator = new CachingDecorator<GetExamsListQuery, ExamPagination>(
             handler, redis.Object, new CommitActions(), access);
 
         WriteOutput("Arranged input", (nameof(request), request), (nameof(scope), scope));
@@ -118,6 +118,38 @@ public sealed class CachingDecoratorTests(ITestOutputHelper output) : TestBase(o
         // Assert
         result.Should().BeSameAs(expected);
         redis.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Handle_ExamsListCacheMiss_StoresWithShortExpiration()
+    {
+        // Arrange
+        var scope = new AcademicReadScope(Fixture.Create<Guid>(), UserRole.Admin, Fixture.Create<Guid>());
+        var request = new GetExamsListQuery();
+        var key = ((ICacheable)request).FullKey;
+        var expected = Fixture.Create<ExamPagination>();
+        var access = Mock.Of<IAcademicAccess>(service => service.CurrentScope() == scope);
+        var exams = new Mock<IExamRepository>();
+        exams.Setup(repo => repo.GetPage(scope, null, request, CancellationToken.None)).ReturnsAsync(expected);
+
+        var redis = new Mock<IRedisService>();
+        redis.Setup(service => service.Get<ExamPagination>(key, CancellationToken.None))
+            .ReturnsAsync((ExamPagination?)null);
+
+        var handler = new GetExamsListQueryHandler(exams.Object, Mock.Of<ISectionRepository>(), access);
+        var decorator = new CachingDecorator<GetExamsListQuery, ExamPagination>(
+            handler, redis.Object, new CommitActions(), access);
+
+        WriteOutput("Arranged input", (nameof(key), key));
+
+        // Act
+        var result = await decorator.Handle(request);
+
+        WriteOutput("Act result", (nameof(result), result));
+
+        // Assert
+        result.Should().BeSameAs(expected);
+        redis.Verify(service => service.Set(key, expected, TimeSpan.FromMinutes(1), null, CancellationToken.None), Times.Once);
     }
 
     #endregion

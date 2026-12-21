@@ -3,7 +3,6 @@ using StepByStepCoding.Application.Contracts.Repositories;
 using StepByStepCoding.Application.DTOs;
 using StepByStepCoding.Application.Features.Exams.DTOs;
 using StepByStepCoding.Application.Models;
-using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
 using StepByStepCoding.Domain.Enums;
 using StepByStepCoding.Infrastructure.ExtensionMethods;
@@ -42,17 +41,36 @@ public sealed class ExamRepository(ApplicationDbContext context) : Repository<Ex
     public Task<Exam?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
         => Visible(scope).SingleOrDefaultAsync(entity => entity.Id == id, ct);
 
-    public Task<Pagination<ExamDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
+    public async Task<ExamPagination> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
     {
+        var (skip, size) = page.ToOffset();
         var now = DateTimeOffset.UtcNow;
-
-        return Project(Visible(scope, parentId))
+        var visible = Visible(scope, parentId);
+        var ordered = Project(visible)
             .OrderBy(entity =>
                 entity.Status == ExamStatus.Published && entity.Deadline > now ? 0 :
                 entity.Status == ExamStatus.Draft ? 1 : 2)
             .ThenByDescending(entity => entity.StartsAt)
-            .ThenByDescending(entity => entity.Id)
-            .ToPaginationAsync(page, cancellationToken);
+            .ThenByDescending(entity => entity.Id);
+
+        // Total count, open count, and page items all run in one SQL command.
+        return await visible
+            .GroupBy(_ => 1)
+            .Select(group => new ExamPagination
+            {
+                AllItemsCount = group.Count(),
+                OpenExamsCount = group.Count(exam =>
+                    exam.Status == ExamStatus.Published &&
+                    exam.StartsAt <= now &&
+                    exam.Deadline > now),
+                Items = ordered
+                    .Skip(skip)
+                    .Take(size)
+                    .ToArray()
+            })
+            .AsSingleQuery()
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? new ExamPagination { Items = [], AllItemsCount = 0, OpenExamsCount = 0 };
     }
 
     private static IQueryable<ExamDTO> Project(IQueryable<Exam> query)
@@ -71,7 +89,8 @@ public sealed class ExamRepository(ApplicationDbContext context) : Repository<Ex
             Status = exam.Status,
             CourseName = exam.Section.Course!.Name,
             SectionName = exam.Section.Name,
-            TotalMark = exam.Questions.Sum(question => (decimal?)question.MaxScore) ?? 0m
+            TotalMark = exam.Questions.Sum(question => (decimal?)question.MaxScore) ?? 0m,
+            QuestionsCount = exam.Questions.Count()
         });
     }
 

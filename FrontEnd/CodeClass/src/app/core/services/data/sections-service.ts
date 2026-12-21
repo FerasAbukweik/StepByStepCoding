@@ -59,6 +59,20 @@ export class SectionsService {
     return this.api.get(id);
   }
 
+  /** Re-reads one section and replaces it wherever this service holds it. */
+  refreshItem(id: string) {
+    return this.api.get(id).pipe(
+      tap((section) => {
+        if (this.current()?.id === id) this.current.set(section);
+        this.sections.update((items) =>
+          items.some((item) => item.id === id)
+            ? items.map((item) => (item.id === id ? section : item))
+            : items,
+        );
+      }),
+    );
+  }
+
   create(request: CreateSectionDTO) {
     return this.api
       .create(request)

@@ -1,7 +1,6 @@
 using StepByStepCoding.Application.DTOs;
 using StepByStepCoding.Application.Features.Exams.DTOs;
 using StepByStepCoding.Application.Models;
-using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
 
 namespace StepByStepCoding.Application.Contracts.Repositories;
@@ -16,5 +15,5 @@ public interface IExamRepository : IRepository<Exam>
 
     Task<Exam?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
 
-    Task<Pagination<ExamDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default);
+    Task<ExamPagination> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default);
 }

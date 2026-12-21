@@ -51,6 +51,8 @@ describe('Exam work area', () => {
     expiresAt: '2026-11-17T11:00:00Z',
     status: 1,
     mark: null,
+    submissionsCount: 0,
+    gradedCount: 0,
   };
   const exam = {
     id: 'exam',
@@ -66,6 +68,7 @@ describe('Exam work area', () => {
     durationMinutes: 60,
     instructions: null,
     totalMark: 20,
+    questionsCount: 2,
   };
   const questions = [1, 2].map((number) => ({
     id: 'q' + number,
@@ -90,6 +93,9 @@ describe('Exam work area', () => {
           ...attempt,
           status: finished ? 2 : 1,
           version: finished ? 'attempt-v3' : stored ? 'attempt-v2' : 'attempt-v1',
+          mark: stored?.score ?? null,
+          submissionsCount: stored ? 1 : 0,
+          gradedCount: stored && stored.score !== null ? 1 : 0,
         }),
       ),
       forQuestion: vi.fn(() =>
@@ -343,6 +349,36 @@ describe('Exam work area', () => {
     });
     expect(TestBed.inject(SubmissionsService).current()?.score).toBe(0);
     expect(fixture.nativeElement.textContent.replace(/\s+/g, ' ')).toContain('1 graded');
+  });
+
+  it('displays server-computed mark, graded, questions, and partial status without loading all submissions', () => {
+    TestBed.inject(AttemptsService).current.set({
+      ...attempt,
+      mark: 12.5,
+      submissionsCount: 3,
+      gradedCount: 2,
+    });
+    TestBed.inject(ExamsService).current.set({
+      ...exam,
+      questionsCount: 5,
+    });
+    TestBed.inject(SubmissionsService).submissions.set([]);
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
+    expect(text).toContain('Total mark: 12.5');
+    expect(text).toContain('2 graded');
+    expect(text).toContain('5 questions');
+    expect(text).toContain('Partial total');
+  });
+
+  it('loads the first page of questions and auto-selects Question 1 when the cache is empty', () => {
+    fixture.destroy();
+    TestBed.inject(ExamQuestionsService).reset();
+    fixture = TestBed.createComponent(ExamWorkAreaComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    expect(api.questions).toHaveBeenCalledWith('exam', 1, 20);
+    expect(component.selectedQuestion()).toBe('q1');
   });
 
   it('does not give management actions to an instructor assigned to another exam', () => {

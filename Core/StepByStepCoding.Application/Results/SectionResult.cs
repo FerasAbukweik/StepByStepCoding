@@ -12,4 +12,5 @@ public sealed class SectionResult
     public required TimeOnly StartTime { get; init; }
     public required IReadOnlyList<DaysEnum> Days { get; init; }
     public required string CourseName { get; init; }
+    public bool HasLiveLecture { get; init; }
 }

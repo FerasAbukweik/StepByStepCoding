@@ -61,7 +61,11 @@ public sealed class ExamAttemptRepository(ApplicationDbContext context) : Reposi
             StartedAt = entity.StartedAt,
             ExpiresAt = entity.ExpiresAt,
             Status = entity.Status,
-            Mark = entity.Submissions.Sum(submission => submission.Score)
+            Mark = entity.Submissions.Any(submission => submission.Score != null)
+                ? entity.Submissions.Sum(submission => submission.Score)
+                : null,
+            SubmissionsCount = entity.Submissions.Count(),
+            GradedCount = entity.Submissions.Count(submission => submission.Score != null)
         });
     }
 

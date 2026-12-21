@@ -14,6 +14,7 @@ import {
   selector: 'app-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dialog.component.html',
+  styleUrl: './dialog.component.css',
 })
 export class DialogComponent {
   readonly heading = input.required<string>();
