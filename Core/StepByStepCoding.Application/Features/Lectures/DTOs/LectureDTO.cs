@@ -14,8 +14,6 @@ public sealed class LectureDTO
 
     public required string Title { get; init; }
 
-    public required DateTimeOffset ScheduledStart { get; init; }
-
     public required DateTimeOffset? StartedAt { get; init; }
 
     public required DateTimeOffset? EndedAt { get; init; }

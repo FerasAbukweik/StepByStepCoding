@@ -1,11 +1,11 @@
 using StepByStepCoding.Application.Features.ExamAttempts.DTOs;
-using StepByStepCoding.Domain.Entities;
+using StepByStepCoding.Application.Results;
 
 namespace StepByStepCoding.Application.ExtensionMethods.DTOExtensionMethods;
 
 internal static class ExamAttemptDTOExtensionMethods
 {
-    public static ExamAttemptDTO ToDTO(this ExamAttempt entity, string studentName)
+    public static ExamAttemptDTO ToDTO(this ExamAttemptResult entity, string studentName)
     {
         return new ExamAttemptDTO
         {
@@ -16,7 +16,8 @@ internal static class ExamAttemptDTOExtensionMethods
             StudentName = studentName,
             StartedAt = entity.StartedAt,
             ExpiresAt = entity.ExpiresAt,
-            Status = entity.Status
+            Status = entity.Status,
+            Mark = entity.Mark
         };
     }
 }

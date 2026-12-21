@@ -1,5 +1,4 @@
 import { changedFields } from '../../../../core/Utilities/changed-fields';
-import { formatDate } from '@angular/common';
 import { finalize, map, tap } from 'rxjs';
 import { FileDetailDTO } from '../../../../core/DTO/files/file-detail.dto';
 import {
@@ -54,7 +53,6 @@ export class LectureFormComponent implements OnInit {
 
   protected readonly form = this.formBuilder.group({
     title: ['', [Validators.required, Validators.maxLength(250)]],
-    scheduledStart: ['', [Validators.required]],
     fileName: ['main.cpp', [Validators.required, Validators.maxLength(250)]],
     language: this.formBuilder.control<ProgrammingLanguage>(ProgrammingLanguage.Cpp),
     initialCode: ['', [Validators.maxLength(100000)]],
@@ -65,7 +63,6 @@ export class LectureFormComponent implements OnInit {
     if (lecture)
       this.form.patchValue({
         title: lecture.title,
-        scheduledStart: formatDate(lecture.scheduledStart, "yyyy-MM-dd'T'HH:mm", 'en-US'),
       });
     if (lecture?.fileId) {
       this.loading.set(true);
@@ -113,10 +110,6 @@ export class LectureFormComponent implements OnInit {
     let action: Observable<unknown>;
     const request = {
       title: value.title.trim(),
-      scheduledStart:
-        lecture && !this.form.controls.scheduledStart.dirty
-          ? lecture.scheduledStart
-          : new Date(value.scheduledStart).toISOString(),
       fileName: value.fileName.trim(),
       language: value.language,
     };
@@ -125,7 +118,6 @@ export class LectureFormComponent implements OnInit {
       const changes = changedFields(
         {
           title: lecture.title,
-          scheduledStart: lecture.scheduledStart,
           fileName: file?.fileName,
           language: file?.language,
         },

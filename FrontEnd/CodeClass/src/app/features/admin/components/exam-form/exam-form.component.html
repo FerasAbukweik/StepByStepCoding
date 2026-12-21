@@ -5,7 +5,7 @@
 >
   <form [formGroup]="form" (ngSubmit)="save()" class="space-y-5">
     @if (!exam()) {
-      <div class="form-label">
+      <div class="form-label relative z-30">
         Course section
         <app-lazy-select
           placeholder="Select a section"
@@ -59,14 +59,16 @@
       reached, whichever comes first.
     </p>
     @if (form.invalid && form.touched) {
-      <p class="text-sm text-statusError" role="alert">
+      <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
         Complete the required fields with valid values.
       </p>
     }
     @if (error()) {
-      <p class="text-sm text-statusError" role="alert">{{ error() }}</p>
+      <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
+        {{ error() }}
+      </p>
     }
-    <footer class="flex justify-end gap-3 pt-2">
+    <footer class="flex justify-end gap-3 border-t glass-divider pt-4">
       <button type="button" class="button-secondary" [disabled]="saving()" (click)="closed.emit()">
         Cancel
       </button>

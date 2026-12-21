@@ -1,0 +1,274 @@
+<div class="relative min-h-dvh overflow-x-hidden">
+  <app-ambient-blobs />
+
+  <!-- 1. Floating Glass Pill Navbar -->
+  <header class="fixed top-4 right-0 left-0 z-50 px-4">
+    <nav
+      aria-label="Primary navigation"
+      class="glass-surface mx-auto flex max-w-[1100px] items-center justify-between gap-4 rounded-full px-5 py-2.5"
+    >
+      <a routerLink="/welcome" class="flex items-center gap-2.5 rounded-full pr-2">
+        <span
+          class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-ios-blue text-white"
+          style="box-shadow: var(--primary-shadow)"
+          aria-hidden="true"
+        >
+          <app-icon name="code" [size]="20" />
+        </span>
+        <span class="text-headline-md font-semibold tracking-tight text-on-surface">CodeClass</span>
+      </a>
+
+      <div class="hidden items-center gap-8 md:flex">
+        <a
+          href="#features"
+          class="text-sm font-medium text-text-secondary transition-colors hover:text-on-surface"
+        >
+          Features
+        </a>
+        <a
+          href="#how-it-works"
+          class="text-sm font-medium text-text-secondary transition-colors hover:text-on-surface"
+        >
+          How it works
+        </a>
+        <a
+          href="#roles"
+          class="text-sm font-medium text-text-secondary transition-colors hover:text-on-surface"
+        >
+          For instructors
+        </a>
+      </div>
+
+      <a [routerLink]="primaryLink()" class="button-primary">
+        {{ primaryLabel() }}
+      </a>
+    </nav>
+  </header>
+
+  <main class="mx-auto max-w-[1200px] px-6 pb-16">
+    <!-- 2. Hero Section -->
+    <section class="flex flex-col items-center pt-36 text-center sm:pt-40">
+      <div class="glass-surface mb-6 inline-flex items-center gap-2 rounded-full px-4 py-1.5">
+        <span class="h-2 w-2 rounded-full bg-ios-blue" aria-hidden="true"></span>
+        <span class="text-xs font-medium text-text-secondary">
+          Built for university programming courses
+        </span>
+      </div>
+
+      <h1
+        class="mb-6 max-w-[820px] text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-on-surface md:text-6xl"
+      >
+        Learn, teach and test programming in one place.
+      </h1>
+
+      <p class="mb-8 max-w-[560px] text-pretty text-lg leading-relaxed text-text-secondary md:text-xl">
+        Join live lectures, practice in your own workspace and take coding exams, all in a calm,
+        simple platform.
+      </p>
+
+      <div class="mb-14 flex flex-wrap items-center justify-center gap-4">
+        <a [routerLink]="primaryLink()" class="button-primary px-8">
+          {{ primaryLabel() }}
+        </a>
+        <a href="#how-it-works" class="button-secondary px-8 text-ios-blue-hover">
+          See how it works
+        </a>
+      </div>
+
+      <!-- Floating composition of 3 overlapping glass cards -->
+      <div
+        class="relative flex w-full max-w-[920px] flex-col items-center gap-6 pt-4 pb-8 lg:block lg:h-[420px]"
+        [style.--hero-scroll]="heroScroll()"
+      >
+        <!-- Code editor centerpiece -->
+        <div
+          class="hero-card-center glass-card-elevated z-10 w-full max-w-[600px] rounded-card p-6 text-left lg:relative lg:top-4 lg:mx-auto"
+        >
+          <div class="mb-4 flex items-center justify-between border-b glass-divider pb-4">
+            <div class="flex items-center gap-2">
+              <app-icon name="terminal" [size]="18" class="text-ios-blue-hover" />
+              <span class="text-sm font-medium text-on-surface">binary_search.py</span>
+            </div>
+            <app-status-badge tone="success">Saved</app-status-badge>
+          </div>
+
+          <pre class="overflow-x-auto font-mono text-code-sm leading-relaxed text-on-surface"><code><span class="text-ios-blue-hover">def</span> <span class="font-medium">binary_search</span>(nums, target):
+    left, right = <span class="text-warning">0</span>, <span class="text-ios-blue-hover">len</span>(nums) - <span class="text-warning">1</span>
+    <span class="text-ios-blue-hover">while</span> left &lt;= right:
+        mid = (left + right) // <span class="text-warning">2</span>
+        <span class="text-ios-blue-hover">if</span> nums[mid] == target:
+            <span class="text-ios-blue-hover">return</span> mid  <span class="text-text-muted"># Found target index</span>
+        <span class="text-ios-blue-hover">elif</span> nums[mid] &lt; target:
+            left = mid + <span class="text-warning">1</span>
+        <span class="text-ios-blue-hover">else</span>:
+            right = mid - <span class="text-warning">1</span>
+    <span class="text-ios-blue-hover">return</span> -<span class="text-warning">1</span></code></pre>
+        </div>
+
+        <!-- Live now floating card -->
+        <div
+          class="hero-card-live glass-surface z-20 w-full max-w-[300px] rounded-card px-6 py-4 text-left lg:absolute lg:-top-6 lg:-left-10"
+        >
+          <div class="mb-1.5">
+            <app-status-badge tone="live">Live now</app-status-badge>
+          </div>
+          <p class="text-sm font-semibold text-on-surface">Data Structures · Section 2</p>
+          <p class="mt-0.5 text-body-sm text-text-secondary">Shared classroom editor</p>
+        </div>
+
+        <!-- Exam timer floating card -->
+        <div
+          class="hero-card-exam glass-surface z-20 w-full max-w-[320px] rounded-card p-5 text-left lg:absolute lg:right-2 lg:bottom-4"
+        >
+          <div class="mb-2.5 flex items-center justify-between gap-2">
+            <span class="text-sm font-semibold tabular-nums text-on-surface">
+              Midterm exam · 42:15 left
+            </span>
+            <app-icon name="timer" [size]="18" class="text-ios-blue-hover" />
+          </div>
+          <div
+            class="mb-2.5 h-2 w-full overflow-hidden rounded-full bg-ios-blue-tint"
+            role="progressbar"
+            aria-valuenow="68"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-label="Exam time remaining"
+          >
+            <div class="h-full w-2/3 rounded-full bg-ios-blue"></div>
+          </div>
+          <p class="text-body-sm text-text-secondary">Question 2 of 3 · Auto-saved</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Features Section -->
+    <section id="features" class="mt-28">
+      <div class="mb-12 text-center">
+        <h2 class="text-balance text-headline-lg font-semibold text-on-surface">
+          Everything you need, nothing you don't
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-4">
+        @for (feature of features; track feature.title) {
+          <article class="glass-surface flex h-full flex-col gap-4 rounded-card p-6">
+            <div
+              class="flex h-12 w-12 items-center justify-center rounded-control"
+              [class]="feature.toneClass"
+              aria-hidden="true"
+            >
+              <app-icon [name]="feature.icon" [size]="24" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <h3 class="text-headline-md font-semibold text-on-surface">{{ feature.title }}</h3>
+              <p class="text-pretty text-body-md text-text-secondary">{{ feature.description }}</p>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+
+    <!-- 4. How It Works Section -->
+    <section id="how-it-works" class="mt-28">
+      <div class="glass-surface rounded-card p-8">
+        <div class="relative grid grid-cols-1 items-start gap-8 md:grid-cols-3">
+          @for (step of steps; track step; let i = $index; let last = $last) {
+            <div class="relative flex flex-col items-center gap-4 text-center">
+              <div
+                class="z-10 flex h-12 w-12 items-center justify-center rounded-full bg-ios-blue-tint text-headline-md font-semibold tabular-nums text-ios-blue-hover"
+              >
+                {{ i + 1 }}
+              </div>
+              <p class="text-headline-md font-semibold text-on-surface">{{ step }}</p>
+              @if (!last) {
+                <div
+                  class="dotted-connector absolute top-6 left-[calc(50%+36px)] hidden w-[calc(100%-36px)] md:block"
+                  aria-hidden="true"
+                ></div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Two Role Cards -->
+    <section id="roles" class="mt-28">
+      <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
+        @for (role of roles; track role.title) {
+          <article class="glass-surface flex h-full flex-col justify-between gap-6 rounded-card p-8">
+            <div class="flex flex-col gap-6">
+              <div class="flex items-center gap-4">
+                <div
+                  class="flex h-12 w-12 items-center justify-center rounded-control bg-ios-blue-tint text-ios-blue-hover"
+                  aria-hidden="true"
+                >
+                  <app-icon [name]="role.icon" [size]="24" />
+                </div>
+                <h2 class="text-headline-md font-semibold text-on-surface">{{ role.title }}</h2>
+              </div>
+
+              <ul class="flex flex-col gap-4">
+                @for (bullet of role.bullets; track bullet) {
+                  <li class="flex items-start gap-3">
+                    <app-icon name="check_circle" [size]="20" class="mt-0.5 shrink-0 text-success" />
+                    <span class="text-body-md text-on-surface">{{ bullet }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+
+            <footer>
+              <a
+                [routerLink]="primaryLink()"
+                class="inline-flex items-center gap-1.5 text-sm font-medium text-ios-blue-hover transition-colors hover:text-ios-blue"
+              >
+                <span>{{ signedIn() ? 'Open dashboard' : role.ctaLabel }}</span>
+                <app-icon name="arrow_forward" [size]="18" />
+              </a>
+            </footer>
+          </article>
+        }
+      </div>
+    </section>
+
+    <!-- 6. Final CTA -->
+    <section id="get-started" class="mt-28">
+      <div class="glass-surface-blue flex flex-col items-center gap-5 rounded-card p-10 text-center sm:p-12">
+        <h2 class="text-headline-lg font-semibold text-on-surface">Ready to start?</h2>
+        <a [routerLink]="primaryLink()" class="button-primary px-8">
+          {{ primaryLabel() }}
+        </a>
+        <p class="text-body-sm text-text-secondary">
+          Need an account?
+          <a routerLink="/account-help" class="font-medium text-ios-blue-hover hover:text-ios-blue">
+            Contact your department.
+          </a>
+        </p>
+      </div>
+    </section>
+
+    <!-- 7. Minimal Footer -->
+    <footer
+      class="mt-24 flex flex-col items-center justify-between gap-4 border-t glass-divider pt-8 sm:flex-row"
+    >
+      <a routerLink="/welcome" class="flex items-center gap-2">
+        <span
+          class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-ios-blue text-white"
+          aria-hidden="true"
+        >
+          <app-icon name="code" [size]="16" />
+        </span>
+        <span class="text-sm font-semibold text-on-surface">CodeClass</span>
+      </a>
+
+      <div class="flex items-center gap-8 text-body-sm text-text-secondary">
+        <a href="#features" class="transition-colors hover:text-on-surface">Features</a>
+        <a href="#how-it-works" class="transition-colors hover:text-on-surface">How it works</a>
+        <a href="#roles" class="transition-colors hover:text-on-surface">For instructors</a>
+      </div>
+
+      <p class="text-body-sm text-text-muted">© 2026 CodeClass</p>
+    </footer>
+  </main>
+</div>

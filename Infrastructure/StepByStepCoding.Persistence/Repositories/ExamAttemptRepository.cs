@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StepByStepCoding.Application.Contracts.Repositories;
 using StepByStepCoding.Application.DTOs;
+using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Models;
 using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
@@ -36,15 +37,32 @@ public sealed class ExamAttemptRepository(ApplicationDbContext context) : Reposi
         return result is null ? null : (result.Attempt, result.BelongsToExam);
     }
 
-    public Task<ExamAttempt?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
-        => Visible(scope).SingleOrDefaultAsync(entity => entity.Id == id, ct);
+    public Task<ExamAttemptResult?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
+        => Project(Visible(scope).Where(
+            entity => entity.Id == id || (scope.Role == UserRole.Student && entity.ExamId == id)))
+            .SingleOrDefaultAsync(ct);
 
-    public Task<Pagination<ExamAttempt>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
+    public Task<Pagination<ExamAttemptResult>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
     {
-        return Visible(scope, parentId)
+        return Project(Visible(scope, parentId))
             .OrderBy(entity => entity.StartedAt)
             .ThenBy(entity => entity.Id)
             .ToPaginationAsync(page, cancellationToken);
+    }
+
+    private static IQueryable<ExamAttemptResult> Project(IQueryable<ExamAttempt> query)
+    {
+        return query.Select(entity => new ExamAttemptResult
+        {
+            Id = entity.Id,
+            Version = entity.Version,
+            ExamId = entity.ExamId,
+            StudentId = entity.StudentId,
+            StartedAt = entity.StartedAt,
+            ExpiresAt = entity.ExpiresAt,
+            Status = entity.Status,
+            Mark = entity.Submissions.Sum(submission => submission.Score)
+        });
     }
 
     private IQueryable<ExamAttempt> Visible(AcademicReadScope scope, Guid? parentId = null)

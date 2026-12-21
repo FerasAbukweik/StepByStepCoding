@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpContext, HttpContextToken, HttpErrorResponse } from '@angular/common/http';
 import { ChangePasswordDTO } from '../../DTO/auth/change-password.dto';
 import { apiError } from '../../utils/api-error';
 import { catchErrorToast } from '../../Utilities/catch-error-toast';
@@ -11,6 +11,7 @@ import { LoginDTO } from '../../DTO/auth/login.dto';
 import { UserRole } from '../../enums/user-role';
 
 export const USER_STORAGE_KEY = 'codeclass.user';
+export const SKIP_AUTH_REDIRECT = new HttpContextToken<boolean>(() => false);
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -42,15 +43,24 @@ export class AuthService {
   }
 
   // A saved profile makes the shell immediate; only Me verifies authentication.
-  me(): Observable<UserDTO> {
+  me(options?: { silent?: boolean }): Observable<UserDTO> {
     if (this.meRequest) return this.meRequest;
 
-    this.meRequest = this.api.me().pipe(
-      tap((user) => {
-        this.currentUser.set(user);
-        try {
-          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-        } catch {}
+    const context = options?.silent ? new HttpContext().set(SKIP_AUTH_REDIRECT, true) : undefined;
+
+    this.meRequest = this.api.me(context).pipe(
+      tap({
+        next: (user) => {
+          this.currentUser.set(user);
+          try {
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+          } catch {}
+        },
+        error: (error) => {
+          if (error instanceof HttpErrorResponse && error.status === 401) {
+            this.clearUser();
+          }
+        },
       }),
       finalize(() => {
         this.meRequest = undefined;
@@ -58,6 +68,13 @@ export class AuthService {
       shareReplay({ bufferSize: 1, refCount: false }),
     );
     return this.meRequest;
+  }
+
+  clearUser(): void {
+    this.currentUser.set(null);
+    try {
+      localStorage.removeItem(USER_STORAGE_KEY);
+    } catch {}
   }
 
   refresh(): Observable<void> {

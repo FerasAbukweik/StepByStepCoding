@@ -1,4 +1,4 @@
-<div class="space-y-2" (keydown.escape)="open() && $event.stopPropagation(); open.set(false)">
+<div class="space-y-2.5" (keydown.escape)="open() && $event.stopPropagation(); open.set(false)">
   <label class="form-label">
     {{ role() }}
     <div class="mt-2 flex gap-2">
@@ -9,7 +9,9 @@
         placeholder="Search by name or email"
         (keydown.enter)="$event.preventDefault(); search(term.value)"
       />
-      <button type="button" class="button-secondary" (click)="search(term.value)">Search</button>
+      <button type="button" class="button-secondary shrink-0" (click)="search(term.value)">
+        Search
+      </button>
     </div>
   </label>
 
@@ -26,7 +28,7 @@
 
   @if (open()) {
     <div
-      class="max-h-60 overflow-y-auto overscroll-contain rounded border border-borderPrimary bg-surface text-sm"
+      class="glass-popover max-h-60 overflow-y-auto overscroll-contain rounded-control p-1.5 text-sm custom-scrollbar"
       role="group"
       [attr.aria-label]="role() + ' accounts'"
       [attr.aria-busy]="users.loading()"
@@ -34,7 +36,7 @@
       @if (selectedId()) {
         <button
           type="button"
-          class="w-full px-3 py-2 text-left text-textSecondary hover:bg-surfaceHover"
+          class="w-full rounded-sm px-3 py-2 text-left text-text-secondary transition-colors hover:bg-ios-blue-tint/50"
           (click)="choose(null); trigger.focus()"
         >
           Clear selection
@@ -43,28 +45,34 @@
       @for (user of users.users(); track user.id) {
         <button
           type="button"
-          class="block w-full px-3 py-2 text-left hover:bg-surfaceHover aria-pressed:bg-accentSelectedBg"
+          class="block w-full rounded-sm px-3 py-2 text-left transition-colors hover:bg-ios-blue-tint/50 aria-pressed:bg-ios-blue-tint"
           [attr.aria-pressed]="user.id === selectedId()"
           (click)="choose(user); trigger.focus()"
         >
-          <span class="block truncate font-medium">{{ user.fullName }}</span>
-          <span class="block truncate text-textSecondary">{{ user.email }}</span>
+          <span class="block truncate font-medium text-on-surface">{{ user.fullName }}</span>
+          <span class="block truncate text-text-secondary">{{ user.email }}</span>
         </button>
       } @empty {
         @if (users.loaded() && !users.loading() && !users.error()) {
-          <p class="p-3 text-textMuted" role="status">No matching accounts.</p>
+          <p class="p-3 text-text-muted" role="status">No matching accounts.</p>
         }
       }
 
       @if (users.error()) {
-        <p class="p-3 text-statusError" role="alert">{{ users.error() }}</p>
-        <button type="button" class="w-full p-2 text-accentBlue" (click)="loadMore()">Retry</button>
+        <p class="p-3 text-error" role="alert">{{ users.error() }}</p>
+        <button
+          type="button"
+          class="w-full rounded-sm p-2 font-medium text-ios-blue-hover hover:bg-ios-blue-tint/50"
+          (click)="loadMore()"
+        >
+          Retry
+        </button>
       } @else if (users.loading()) {
-        <p class="p-3 text-textMuted" role="status">Loading accounts…</p>
+        <p class="p-3 text-text-muted" role="status">Loading accounts…</p>
       } @else if (users.hasMore()) {
         <button
           type="button"
-          class="w-full p-2 text-accentBlue"
+          class="w-full rounded-sm p-2 font-medium text-ios-blue-hover hover:bg-ios-blue-tint/50"
           appVisible
           (appVisible)="loadMore()"
           (click)="loadMore()"

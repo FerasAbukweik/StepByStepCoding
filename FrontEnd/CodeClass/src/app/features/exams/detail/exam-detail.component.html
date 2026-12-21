@@ -1,229 +1,351 @@
-<div class="page-container">
+<div class="flex w-full flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
   @if (loading()) {
     <app-state-panel [loading]="true" />
   } @else if (error()) {
     <app-state-panel [message]="error()" (retry)="reload()" />
   } @else if (exam(); as exam) {
-    <header class="page-heading">
-      <div>
-        <a routerLink="/exams" class="eyebrow hover:text-accentBlue">← Exams</a>
-        <h1 class="mt-2">{{ exam.title }}</h1>
-        <p class="page-description">
-          {{ exam.courseName }} ·
-          {{ exam.sectionName }}
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="status-badge">
-          {{ exam.status === 1 ? 'Draft' : exam.status === 2 ? 'Published' : 'Closed' }}
-        </span>
-        <button class="button-secondary" [disabled]="saving()" (click)="reload()">Refresh</button>
-        @if (manager()) {
-          @if (exam.status === 1) {
-            <button class="button-secondary" (click)="editing.set(true)">Edit exam</button>
-            <button
-              class="button-secondary text-statusError"
-              title="Remove all questions before deleting the draft."
-              [disabled]="!!questions().length || saving()"
-              (click)="confirmation.set('delete-exam')"
-            >
-              Delete draft
-            </button>
-            <button
-              class="button-primary"
-              [disabled]="!questions().length || saving()"
-              (click)="confirmation.set('publish')"
-            >
-              Publish
-            </button>
-          } @else if (exam.status === 2) {
-            <button
-              class="button-secondary"
-              [disabled]="saving()"
-              (click)="confirmation.set('close')"
-            >
-              Close exam
-            </button>
-          }
-        } @else if (canStart()) {
-          <button class="button-primary" (click)="confirmation.set('start')">Start attempt</button>
+    <app-page-header
+      class="block [&_.page-heading]:mb-0"
+      [crumbs]="[
+        { label: 'CodeClass', link: '/' },
+        { label: 'Exams', link: '/exams' },
+        { label: exam.title },
+      ]"
+      [title]="exam.title"
+      [description]="(exam.courseName || '') + (exam.courseName && exam.sectionName ? ' · ' : '') + (exam.sectionName || '')"
+    >
+      <app-status-badge
+        [tone]="exam.status === 1 ? 'info' : exam.status === 2 ? 'success' : 'neutral'"
+      >
+        {{ exam.status === 1 ? 'Draft' : exam.status === 2 ? 'Published' : 'Closed' }}
+      </app-status-badge>
+      <button type="button" class="button-secondary" [disabled]="saving()" (click)="reload()">
+        <app-icon name="refresh" [size]="16" />
+        <span>Refresh</span>
+      </button>
+      @if (manager()) {
+        @if (exam.status === 1) {
+          <button type="button" class="button-secondary" (click)="editing.set(true)">
+            Edit exam
+          </button>
+          <button
+            type="button"
+            class="button-danger-subtle"
+            title="Remove all questions before deleting the draft."
+            [disabled]="!!questions().length || saving()"
+            (click)="confirmation.set('delete-exam')"
+          >
+            Delete draft
+          </button>
+          <button
+            type="button"
+            class="button-primary"
+            [disabled]="!questions().length || saving()"
+            (click)="confirmation.set('publish')"
+          >
+            Publish
+          </button>
+        } @else if (exam.status === 2) {
+          <button
+            type="button"
+            class="button-secondary"
+            [disabled]="saving()"
+            (click)="confirmation.set('close')"
+          >
+            Close exam
+          </button>
         }
-      </div>
-    </header>
+      } @else if (canStart()) {
+        <button type="button" class="button-primary" (click)="confirmation.set('start')">
+          Start attempt
+        </button>
+      }
+    </app-page-header>
 
-    <div class="mb-6 grid gap-4 sm:grid-cols-3">
-      <div class="panel">
-        <p class="eyebrow">Opens</p>
-        <p class="mt-2 font-medium">{{ exam.startsAt | date: 'medium' }}</p>
+    <!-- Compact Metadata Strip -->
+    <div class="glass-surface grid grid-cols-1 gap-4 rounded-card px-6 py-4 sm:grid-cols-3">
+      <div class="flex items-center gap-3">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-ios-blue-tint text-ios-blue-hover">
+          <app-icon name="calendar_month" [size]="18" />
+        </span>
+        <div class="min-w-0">
+          <p class="text-xs font-medium uppercase tracking-wide text-text-muted">Opens</p>
+          <p class="truncate text-sm font-semibold tabular-nums text-on-surface">
+            {{ exam.startsAt | date: 'medium' }}
+          </p>
+        </div>
       </div>
-      <div class="panel">
-        <p class="eyebrow">Deadline</p>
-        <p class="mt-2 font-medium">{{ exam.deadline | date: 'medium' }}</p>
+
+      <div class="flex items-center gap-3">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-warning-tint text-warning">
+          <app-icon name="schedule" [size]="18" />
+        </span>
+        <div class="min-w-0">
+          <p class="text-xs font-medium uppercase tracking-wide text-text-muted">Deadline</p>
+          <p class="truncate text-sm font-semibold tabular-nums text-on-surface">
+            {{ exam.deadline | date: 'medium' }}
+          </p>
+        </div>
       </div>
-      <div class="panel">
-        <p class="eyebrow">Attempt duration</p>
-        <p class="mt-2 font-medium">{{ exam.durationMinutes }} minutes</p>
-        <p class="mt-1 text-sm text-textMuted">Ends earlier if the deadline is reached.</p>
+
+      <div class="flex items-center gap-3">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-success-tint text-success">
+          <app-icon name="timer" [size]="18" />
+        </span>
+        <div class="min-w-0">
+          <p class="text-xs font-medium uppercase tracking-wide text-text-muted">Duration</p>
+          <p class="truncate text-sm font-semibold tabular-nums text-on-surface">
+            {{ exam.durationMinutes }} minutes
+            <span class="font-normal text-text-muted">· ends at deadline</span>
+          </p>
+        </div>
       </div>
     </div>
 
-    @if (exam.instructions) {
-      <section class="panel mb-6">
-        <h2 class="font-semibold">Instructions</h2>
-        <p class="mt-3 whitespace-pre-wrap leading-relaxed text-textSecondary">
-          {{ exam.instructions }}
-        </p>
-      </section>
-    }
-
     @if (manager()) {
-      <nav class="page-tabs mb-6" aria-label="Exam sections">
-        <button [class.active-tab]="tab() === 'questions'" (click)="tab.set('questions')">
-          Questions
-        </button>
-        <button [class.active-tab]="tab() === 'attempts'" (click)="tab.set('attempts')">
-          Attempts & grading
-        </button>
-      </nav>
-      @if (tab() === 'questions') {
-        <section class="panel">
-          <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-lg font-semibold">Questions</h2>
-              <p class="mt-1 text-sm text-textSecondary">
-                {{ questions().length }} of {{ questionsData.total() }} questions loaded
-              </p>
-            </div>
-            @if (exam.status === 1) {
-              <button class="button-primary" (click)="newQuestions()">+ Add questions</button>
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <nav class="page-tabs" aria-label="Exam sections">
+          <button
+            type="button"
+            [class.active-tab]="tab() === 'questions'"
+            (click)="tab.set('questions')"
+          >
+            Questions
+            @if (questionsData.loaded()) {
+              <span class="ml-1 opacity-75">{{ questionsData.total() }}</span>
             }
-          </header>
-          <div class="space-y-3">
-            @for (question of questions(); track question.id; let index = $index) {
-              <article class="rounded-lg border border-borderPrimary p-4">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 class="font-medium">{{ index + 1 }}. {{ question.title }}</h3>
-                    <p class="mt-1 text-sm text-textSecondary">
+          </button>
+          <button
+            type="button"
+            [class.active-tab]="tab() === 'attempts'"
+            (click)="tab.set('attempts')"
+          >
+            Attempts &amp; grading
+            @if (attemptsData.loaded()) {
+              <span class="ml-1 opacity-75">{{ attemptsData.total() }}</span>
+            }
+          </button>
+        </nav>
+
+        @if (tab() === 'questions' && exam.status === 1) {
+          <button type="button" class="button-primary" (click)="newQuestions()">
+            <app-icon name="add" [size]="16" />
+            <span>Add questions</span>
+          </button>
+        }
+      </div>
+
+      @if (tab() === 'questions') {
+        <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+          <section
+            class="glass-surface flex max-h-[600px] flex-col gap-4 overflow-y-auto rounded-card p-6 custom-scrollbar"
+            [class]="exam.instructions ? 'xl:col-span-8' : 'xl:col-span-12'"
+          >
+            <header class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-headline-md font-semibold text-on-surface">Questions</h2>
+                <p class="mt-0.5 text-body-sm text-text-secondary">
+                  {{ questions().length }} of {{ questionsData.total() }} questions loaded
+                </p>
+              </div>
+            </header>
+
+            <div class="flex flex-col gap-3">
+              @for (question of questions(); track question.id; let index = $index) {
+                <article
+                  class="glass-interactive flex flex-wrap items-center justify-between gap-4 rounded-card px-5 py-4"
+                >
+                  <div class="min-w-0">
+                    <h3 class="text-base font-semibold text-on-surface">
+                      {{ index + 1 }}. {{ question.title }}
+                    </h3>
+                    <p class="mt-0.5 text-body-sm text-text-secondary">
                       {{ question.maxScore }} marks · Order {{ question.displayOrder }}
                     </p>
                   </div>
-                  <div class="flex gap-2">
-                    <button class="button-secondary" (click)="edit(question)" [disabled]="saving()">
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      class="button-secondary"
+                      (click)="edit(question)"
+                      [disabled]="saving()"
+                    >
                       {{ exam.status === 1 ? 'Edit' : 'View' }}
                     </button>
                     @if (exam.status === 1) {
                       <button
-                        class="button-secondary text-statusError"
+                        type="button"
+                        class="icon-button text-error"
+                        aria-label="Delete question"
                         (click)="remove(question)"
                         [disabled]="saving()"
                       >
-                        Delete
+                        <app-icon name="delete" [size]="16" />
                       </button>
                     }
                   </div>
-                </div>
-              </article>
-            } @empty {
-              <p class="empty-state">Add your first question before publishing this exam.</p>
+                </article>
+              } @empty {
+                <app-empty-state
+                  icon="description"
+                  message="Add your first question before publishing this exam."
+                />
+              }
+            </div>
+
+            @if (questionsData.error()) {
+              <app-state-panel [message]="questionsData.error()" (retry)="moreQuestions()" />
+            } @else if (questionsData.loading()) {
+              <app-state-panel [loading]="true" />
+            } @else if (questionsData.hasMore()) {
+              <div appVisible (appVisible)="moreQuestions()" class="py-2 text-center">
+                <button
+                  type="button"
+                  class="text-sm font-medium text-ios-blue-hover"
+                  [disabled]="saving()"
+                  (click)="moreQuestions()"
+                >
+                  Load more questions
+                </button>
+              </div>
             }
-          </div>
-          @if (questionsData.error()) {
-            <app-state-panel [message]="questionsData.error()" (retry)="moreQuestions()" />
-          } @else if (questionsData.loading()) {
-            <app-state-panel [loading]="true" />
-          } @else if (questionsData.hasMore()) {
-            <button
-              type="button"
-              class="button-secondary mt-4"
-              appVisible
-              (appVisible)="moreQuestions()"
-              [disabled]="saving()"
-              (click)="moreQuestions()"
+          </section>
+
+          @if (exam.instructions) {
+            <aside
+              class="glass-surface max-h-[600px] overflow-y-auto rounded-card p-6 custom-scrollbar xl:col-span-4"
             >
-              Load more questions
-            </button>
+              <h2 class="text-headline-md font-semibold text-on-surface">Instructions</h2>
+              <p class="mt-3 whitespace-pre-wrap text-body-md text-text-secondary">
+                {{ exam.instructions }}
+              </p>
+            </aside>
           }
-        </section>
+        </div>
       } @else {
-        <section class="panel">
-          <header class="mb-5">
-            <h2 class="text-lg font-semibold">Student attempts</h2>
-            <p class="mt-1 text-sm text-textSecondary">
-              Open an attempt to view submitted answers and assign marks.
-            </p>
-          </header>
-          @if (reviewing()) {
-            <app-state-panel [loading]="true" />
-          }
-          <div class="table-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Student</th>
-                  <th>Started</th>
-                  <th>Ends</th>
-                  <th>Status</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (attempt of attempts(); track attempt.id) {
-                  <tr>
-                    <td class="font-medium">{{ attempt.studentName || 'Student' }}</td>
-                    <td>{{ attempt.startedAt | date: 'short' }}</td>
-                    <td>{{ attempt.expiresAt | date: 'short' }}</td>
-                    <td>
+        <!-- Manager Attempts & Grading Split View -->
+        <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+          <section
+            class="glass-surface flex max-h-[720px] flex-col gap-4 overflow-y-auto rounded-card p-5 custom-scrollbar xl:col-span-4"
+          >
+            <header>
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-headline-md font-semibold text-on-surface">Student attempts</h2>
+                @if (attemptsData.loaded()) {
+                  <span class="text-body-sm tabular-nums text-text-muted">
+                    {{ attemptsData.total() }} {{ attemptsData.total() === 1 ? 'attempt' : 'attempts' }}
+                  </span>
+                }
+              </div>
+              <p class="mt-1 text-body-sm text-text-secondary">
+                Select an attempt to review answers and assign marks.
+              </p>
+            </header>
+
+            <div class="flex flex-col gap-2.5">
+              @for (item of attempts(); track item.id) {
+                <article
+                  class="glass-interactive flex flex-col gap-3 rounded-card p-4"
+                  [class.bg-ios-blue-tint]="attempt()?.id === item.id"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-2.5">
+                      <app-user-avatar [name]="item.studentName || 'Student'" size="sm" />
+                      <p class="truncate text-sm font-semibold text-on-surface">
+                        {{ item.studentName || 'Student' }}
+                      </p>
+                    </div>
+                    <app-status-badge
+                      [tone]="
+                        item.status === 2
+                          ? 'success'
+                          : now() >= +dateValue(item.expiresAt)
+                            ? 'neutral'
+                            : 'warning'
+                      "
+                    >
                       {{
-                        attempt.status === 2
+                        item.status === 2
                           ? 'Submitted'
-                          : now() >= +dateValue(attempt.expiresAt)
+                          : now() >= +dateValue(item.expiresAt)
                             ? 'Expired'
                             : 'In progress'
                       }}
-                    </td>
-                    <td class="text-right">
-                      <button
-                        class="text-accentBlue"
-                        [disabled]="reviewing()"
-                        (click)="review(attempt)"
-                      >
-                        Review →
-                      </button>
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="5" class="empty-state">No students have started this exam.</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          @if (attemptsData.error()) {
-            <app-state-panel [message]="attemptsData.error()" (retry)="moreAttempts()" />
-          } @else if (attemptsData.loading()) {
-            <app-state-panel [loading]="true" />
-          } @else if (attemptsData.hasMore()) {
-            <div appVisible (appVisible)="moreAttempts()" class="py-3 text-center">
-              <button type="button" class="text-accentBlue text-sm" (click)="moreAttempts()">
-                Load more attempts
-              </button>
+                    </app-status-badge>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs tabular-nums text-text-secondary">
+                      Started {{ item.startedAt | date: 'MMM d, HH:mm' }}
+                      @if (item.mark !== null) {
+                        · <span class="font-semibold text-on-surface">Mark: {{ item.mark }}</span>
+                      }
+                    </p>
+                    <button
+                      type="button"
+                      class="button-secondary py-1.5 text-xs"
+                      [disabled]="reviewing()"
+                      (click)="review(item)"
+                    >
+                      {{ attempt()?.id === item.id ? 'Reviewing' : 'Review →' }}
+                    </button>
+                  </div>
+                </article>
+              } @empty {
+                <app-empty-state icon="group" message="No students have started this exam." />
+              }
             </div>
-          }
-        </section>
-        @if (attempt() && !reviewing()) {
-          <div class="mt-6">
-            <app-exam-work-area
-              [manager]="manager()"
-              [studentName]="studentName()"
-              [(drafts)]="drafts"
-              [(selectedQuestion)]="selectedQuestion"
-            />
+
+            @if (attemptsData.error()) {
+              <app-state-panel [message]="attemptsData.error()" (retry)="moreAttempts()" />
+            } @else if (attemptsData.loading()) {
+              <app-state-panel [loading]="true" />
+            } @else if (attemptsData.hasMore()) {
+              <div appVisible (appVisible)="moreAttempts()" class="py-2 text-center">
+                <button
+                  type="button"
+                  class="text-sm font-medium text-ios-blue-hover"
+                  (click)="moreAttempts()"
+                >
+                  Load more attempts
+                </button>
+              </div>
+            }
+          </section>
+
+          <div class="xl:col-span-8">
+            @if (reviewing()) {
+              <app-state-panel [loading]="true" />
+            } @else if (attempt()) {
+              <app-exam-work-area
+                [manager]="manager()"
+                [studentName]="studentName()"
+                [(drafts)]="drafts"
+                [(selectedQuestion)]="selectedQuestion"
+              />
+            } @else {
+              <section class="glass-surface rounded-card p-10">
+                <app-empty-state
+                  icon="fact_check"
+                  message="Select a student attempt on the left to review code and assign marks."
+                />
+              </section>
+            }
           </div>
-        }
+        </div>
       }
     } @else if (attempt() && !actionBusy()) {
+      @if (exam.instructions) {
+        <details class="glass-surface rounded-card px-6 py-4">
+          <summary class="cursor-pointer text-sm font-semibold text-on-surface">
+            Exam instructions
+          </summary>
+          <p class="mt-3 whitespace-pre-wrap text-body-md text-text-secondary">
+            {{ exam.instructions }}
+          </p>
+        </details>
+      }
+
       <app-exam-work-area
         [manager]="manager()"
         [studentName]="studentName()"
@@ -231,27 +353,48 @@
         [(selectedQuestion)]="selectedQuestion"
       />
     } @else {
-      <section class="panel">
-        <h2 class="text-lg font-semibold">Before you start</h2>
-        <p class="mt-3 leading-relaxed text-textSecondary">
-          You have one attempt. Submit each question individually; submitted answers cannot be
-          changed. Your instructor will manually review your code and assign marks.
-        </p>
-        @if (canStart()) {
-          <p class="mt-3 text-sm text-statusLive">This exam is open. Start when you are ready.</p>
-        } @else {
-          <p class="mt-3 text-sm text-textMuted">
-            {{
-              now() < dateValue(exam.startsAt)
-                ? 'This exam has not opened yet.'
-                : 'This exam is closed for new attempts.'
-            }}
-          </p>
+      <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        @if (exam.instructions) {
+          <section class="panel lg:col-span-7">
+            <h2 class="text-headline-md font-semibold text-on-surface">Instructions</h2>
+            <p class="mt-3 whitespace-pre-wrap text-body-md text-text-secondary">
+              {{ exam.instructions }}
+            </p>
+          </section>
         }
-      </section>
+
+        <section
+          class="panel"
+          [class.glass-amber]="!canStart()"
+          [class]="exam.instructions ? 'lg:col-span-5' : 'lg:col-span-12'"
+        >
+          <h2 class="text-headline-md font-semibold text-on-surface">Before you start</h2>
+          <p class="mt-3 text-body-md text-text-secondary">
+            You have one attempt. Submit each question individually; submitted answers cannot be
+            changed. Your instructor will manually review your code and assign marks.
+          </p>
+          @if (canStart()) {
+            <p class="mt-4 inline-flex items-center gap-2 text-body-sm font-medium text-success">
+              <app-icon name="check_circle" [size]="18" />
+              <span>This exam is open. Start when you are ready.</span>
+            </p>
+          } @else {
+            <p class="mt-4 text-body-sm font-medium text-warning">
+              {{
+                now() < dateValue(exam.startsAt)
+                  ? 'This exam has not opened yet.'
+                  : 'This exam is closed for new attempts.'
+              }}
+            </p>
+          }
+        </section>
+      </div>
     }
+
     @if (actionError()) {
-      <p class="mt-4 text-statusError" role="alert">{{ actionError() }}</p>
+      <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
+        {{ actionError() }}
+      </p>
     }
 
     @if (editing()) {
@@ -270,9 +413,11 @@
             [description]="question.description"
             [image]="question.imagePath"
           />
-          <p class="mt-4 text-sm text-textSecondary">{{ question.maxScore }} marks</p>
-          <footer class="mt-6 flex justify-end">
-            <button class="button-secondary" (click)="questionForm.set(false)">Close</button>
+          <p class="mt-4 text-body-sm text-text-secondary">{{ question.maxScore }} marks</p>
+          <footer class="mt-6 flex justify-end border-t glass-divider pt-4">
+            <button type="button" class="button-secondary" (click)="questionForm.set(false)">
+              Close
+            </button>
           </footer>
         </app-dialog>
       }
@@ -282,6 +427,7 @@
         [error]="actionError()"
         [heading]="confirmationHeading()"
         [message]="confirmationText()"
+        [danger]="confirmation() === 'delete' || confirmation() === 'delete-exam' || confirmation() === 'close'"
         [busy]="saving()"
         (closed)="confirmation.set(null)"
         (confirmed)="confirmAction()"

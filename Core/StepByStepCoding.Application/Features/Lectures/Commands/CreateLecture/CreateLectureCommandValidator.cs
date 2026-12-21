@@ -11,6 +11,5 @@ public sealed class CreateLectureCommandValidator : AbstractValidator<CreateLect
 
         RuleFor(request => request.SectionId).NotEmpty();
         RuleFor(request => request.Title).NotEmpty().MaximumLength(250);
-        RuleFor(request => request.ScheduledStart).NotEmpty();
     }
 }

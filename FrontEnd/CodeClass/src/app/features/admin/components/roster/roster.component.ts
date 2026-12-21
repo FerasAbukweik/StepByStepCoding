@@ -11,7 +11,11 @@ import { RouterLink } from '@angular/router';
 import { EnrollmentsService } from '../../../../core/services/data/enrollments-service';
 import { ToastService } from '../../../../core/services/local/toast-service';
 import { EnrollmentDTO } from '../../../../core/DTO/enrollments/enrollment.dto';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { StatePanelComponent } from '../../../../shared/components/state-panel/state-panel.component';
+import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge.component';
+import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar.component';
 import { DialogComponent } from '../../../../shared/components/dialog/dialog.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { UserSelectComponent } from '../user-select/user-select.component';
@@ -22,7 +26,11 @@ import { UserRole } from '../../../../core/enums/user-role';
   selector: 'app-roster',
   imports: [
     RouterLink,
+    EmptyStateComponent,
+    IconComponent,
     StatePanelComponent,
+    StatusBadgeComponent,
+    UserAvatarComponent,
     DialogComponent,
     ConfirmDialogComponent,
     UserSelectComponent,

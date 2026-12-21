@@ -161,4 +161,49 @@ public sealed class TokensServiceTests : TestBase
     }
 
     #endregion
+
+    #region Revocation
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Revoke_RemovesStoredRefreshTokenOnlyWhenFound(bool exists)
+    {
+        // Arrange
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+        var now = DateTimeOffset.UtcNow;
+        var stored = new RefreshToken(Fixture.Create<Guid>(), token, now, now.AddHours(1));
+        using var cancellation = new CancellationTokenSource();
+        refreshTokens.Setup(repository => repository.GetSingleAsync(
+            It.IsAny<Expression<Func<RefreshToken, bool>>>(), cancellation.Token))
+            .ReturnsAsync(exists ? stored : null);
+
+        WriteOutput("Arranged input", (nameof(token), token), (nameof(exists), exists));
+
+        // Act
+        await service.RevokeAsync(token, cancellation.Token);
+
+        // Assert
+        refreshTokens.Verify(repository => repository.GetSingleAsync(
+            It.IsAny<Expression<Func<RefreshToken, bool>>>(), cancellation.Token), Times.Once);
+        refreshTokens.Verify(repository => repository.Remove(stored), exists ? Times.Once() : Times.Never());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task Revoke_WithMissingToken_DoesNotCallRepository(string? token)
+    {
+        // Arrange
+        WriteOutput("Arranged input", (nameof(token), token));
+
+        // Act
+        await service.RevokeAsync(token!);
+
+        // Assert
+        refreshTokens.VerifyNoOtherCalls();
+    }
+
+    #endregion
 }

@@ -55,6 +55,18 @@ public sealed class TokensService(
         return await IssueTokensAsync(user, cancellationToken);
     }
 
+    public async Task RevokeAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+            return;
+
+        var storedToken = await refreshTokens.GetSingleAsync(
+            token => token.Token == refreshToken, cancellationToken);
+
+        if (storedToken is not null)
+            refreshTokens.Remove(storedToken);
+    }
+
     private async Task<TokensDTO> IssueTokensAsync(ApplicationUser user, CancellationToken cancellationToken)
     {
         var roles = await users.GetRolesAsync(user);

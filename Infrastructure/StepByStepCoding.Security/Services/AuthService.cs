@@ -16,6 +16,7 @@ public sealed class AuthService(
     ITokensService tokens,
     IUserService currentUser,
     IAccountService accounts,
+    ICookieService cookies,
     IUnitOfWork<ApplicationSecurityDbContext> unitOfWork) : IAuthService
 {
     private const string InvalidCredentials = "Invalid student ID or password.";
@@ -47,7 +48,10 @@ public sealed class AuthService(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var user = await users.FindByNameAsync(request.StudentId.Trim())
+        var identifier = request.StudentId.Trim();
+        var user = (identifier.Contains('@')
+            ? await users.FindByEmailAsync(identifier)
+            : await users.FindByNameAsync(identifier))
             ?? throw new UnauthenticatedException(InvalidCredentials);
 
         if (await users.IsLockedOutAsync(user))
@@ -71,4 +75,14 @@ public sealed class AuthService(
 
     public Task<TokensDTO> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
         => tokens.RefreshAsync(refreshToken, cancellationToken);
+
+    public Task LogoutAsync(CancellationToken cancellationToken = default)
+    {
+        var refreshToken = cookies.GetRefreshToken();
+        cookies.RemoveTokens();
+
+        return string.IsNullOrWhiteSpace(refreshToken)
+            ? Task.CompletedTask
+            : tokens.RevokeAsync(refreshToken, cancellationToken);
+    }
 }

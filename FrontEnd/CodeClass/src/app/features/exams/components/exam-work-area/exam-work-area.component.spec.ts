@@ -13,6 +13,7 @@ import { ExamsService } from '../../../../core/services/data/exams-service';
 import { ExamQuestionsService } from '../../../../core/services/data/exam-questions-service';
 import { AttemptsService } from '../../../../core/services/data/attempts-service';
 import { SubmissionsService } from '../../../../core/services/data/submissions-service';
+import { FilesService } from '../../../../core/services/data/files-service';
 import { AuthService } from '../../../../core/services/data/auth-service';
 import { UserRole } from '../../../../core/enums/user-role';
 import { ExamsApiService } from '../../../../core/services/api/exams-api-service';
@@ -49,6 +50,7 @@ describe('Exam work area', () => {
     startedAt: now,
     expiresAt: '2026-11-17T11:00:00Z',
     status: 1,
+    mark: null,
   };
   const exam = {
     id: 'exam',
@@ -63,6 +65,7 @@ describe('Exam work area', () => {
     deadline: '2026-11-17T12:00:00Z',
     durationMinutes: 60,
     instructions: null,
+    totalMark: 20,
   };
   const questions = [1, 2].map((number) => ({
     id: 'q' + number,
@@ -74,7 +77,7 @@ describe('Exam work area', () => {
     maxScore: 10,
     displayOrder: number,
   }));
-  const page = <T>(items: T[]) => ({ items, totalCount: items.length });
+  const page = <T>(items: T[]) => ({ items, allItemsCount: items.length });
   const toast = { success: vi.fn(), error: vi.fn() };
 
   function createApi() {
@@ -89,7 +92,11 @@ describe('Exam work area', () => {
           version: finished ? 'attempt-v3' : stored ? 'attempt-v2' : 'attempt-v1',
         }),
       ),
-      submissions: vi.fn(() => of(page(stored ? [stored] : []))),
+      forQuestion: vi.fn(() =>
+        stored
+          ? of(stored)
+          : throwError(() => new HttpErrorResponse({ status: 404 })),
+      ),
       submission: vi.fn(() => of(stored!)),
       submit: vi.fn((request) => {
         stored = {
@@ -144,13 +151,14 @@ describe('Exam work area', () => {
         {
           provide: SubmissionsApiService,
           useValue: {
-            list: api.submissions,
+            forQuestion: api.forQuestion,
             get: api.submission,
             submit: api.submit,
             grade: api.grade,
           },
         },
         { provide: SectionsApiService, useValue: {} },
+        { provide: FilesService, useValue: { run: vi.fn() } },
         {
           provide: AuthService,
           useValue: { user, hasRole: (expected: UserRole) => role() === expected },

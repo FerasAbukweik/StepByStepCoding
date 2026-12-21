@@ -26,10 +26,10 @@ public sealed class UpdateLectureCommandHandler(
 
         CommandChecks.Version(entity, request.Version);
 
-        if (!editFile && request.Title is null && request.ScheduledStart is null)
+        if (!editFile && request.Title is null)
             return;
 
-        entity.Update(request.Title ?? entity.Title, request.ScheduledStart ?? entity.ScheduledStart);
+        entity.Update(request.Title ?? entity.Title);
 
         if (!editFile)
             return;

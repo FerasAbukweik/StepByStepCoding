@@ -10,10 +10,6 @@
       Title
       <input class="form-input mt-2" formControlName="title" maxlength="250" />
     </label>
-    <label class="form-label">
-      Scheduled start
-      <input type="datetime-local" class="form-input mt-2" formControlName="scheduledStart" />
-    </label>
     @if (!loading()) {
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="form-label">
@@ -30,11 +26,15 @@
         </label>
       </div>
       @if (file()) {
-        <button type="button" class="text-accentBlue" (click)="showCode.set(!showCode())">
+        <button
+          type="button"
+          class="text-sm font-medium text-ios-blue-hover hover:text-ios-blue"
+          (click)="showCode.set(!showCode())"
+        >
           {{ showCode() ? 'Hide code' : 'Edit code' }}
         </button>
         @if (showCode()) {
-          <div class="flex overflow-hidden rounded-lg border border-borderPrimary">
+          <div class="flex overflow-hidden rounded-control border border-borderPrimary">
             <app-code-editor
               [code]="form.controls.initialCode.value"
               [language]="language()"
@@ -44,17 +44,19 @@
         }
       }
     } @else {
-      <p class="text-sm text-textSecondary" role="status">Loading lecture file…</p>
+      <p class="text-body-sm text-text-secondary" role="status">Loading lecture file…</p>
     }
     @if (form.invalid && form.touched) {
-      <p class="text-sm text-statusError" role="alert">
+      <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
         Complete the required fields with valid values.
       </p>
     }
     @if (actionError()) {
-      <p class="text-sm text-statusError" role="alert">{{ actionError() }}</p>
+      <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
+        {{ actionError() }}
+      </p>
     }
-    <footer class="flex justify-end gap-3">
+    <footer class="flex justify-end gap-3 border-t glass-divider pt-4">
       <button
         type="button"
         class="button-secondary"

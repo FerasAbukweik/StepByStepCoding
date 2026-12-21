@@ -1,12 +1,12 @@
 <dialog
   #dialog
   [attr.aria-label]="heading()"
-  class="m-auto w-[min(94vw,48rem)] max-h-[90dvh] rounded-xl border border-borderPrimary bg-surface p-0 text-textPrimary shadow-2xl backdrop:bg-black/60"
+  class="glass-modal m-auto w-[min(94vw,42rem)] max-h-[90dvh] overflow-y-auto rounded-card p-0 text-on-surface"
   (cancel)="cancel($event)"
   (click)="backdrop($event)"
 >
-  <header class="flex items-center justify-between gap-4 border-b border-borderSubtle px-6 py-4">
-    <h2 class="text-lg font-semibold">{{ heading() }}</h2>
+  <header class="flex items-center justify-between gap-4 border-b glass-divider px-6 py-5">
+    <h2 class="text-headline-md font-semibold text-on-surface">{{ heading() }}</h2>
     <button
       type="button"
       class="icon-button"

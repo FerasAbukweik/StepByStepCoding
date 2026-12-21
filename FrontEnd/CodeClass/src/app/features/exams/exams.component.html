@@ -1,108 +1,72 @@
-<div class="page-container">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">CodeClass / Exams</p>
-      <h1>Programming exams</h1>
-      <p class="page-description">
-        {{
-          auth.canTeach()
-            ? 'Manage questions, review submissions, and assign marks.'
-            : 'Find your exams, continue an attempt, or view your results.'
-        }}
-      </p>
-    </div>
+<div class="page-container flex flex-col gap-6">
+  <app-page-header
+    [crumbs]="[{ label: 'CodeClass', link: '/' }, { label: 'Exams' }]"
+    title="Programming exams"
+    [description]="
+      auth.canTeach()
+        ? 'Manage questions, review submissions, and assign marks.'
+        : 'Find your exams, continue an attempt, or view your results.'
+    "
+  >
     @if (auth.canTeach()) {
-      <button class="button-primary" (click)="creating.set(true)">+ New exam</button>
+      <button type="button" class="button-primary" (click)="creating.set(true)">
+        <app-icon name="add" [size]="16" />
+        <span>New exam</span>
+      </button>
     }
-  </header>
+  </app-page-header>
 
-  <section class="panel">
-    <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
-      <div class="form-label max-w-sm flex-1">
-        Course section
-        <app-lazy-select
-          emptyLabel="All sections"
-          ariaLabel="Course section"
-          fallbackLabel="Selected section"
-          [options]="sectionOptions()"
-          [value]="sectionId()"
-          [hasMore]="sectionsData.hasMore()"
-          [loading]="sectionsData.loading()"
-          [error]="sectionsData.error()"
-          (chosen)="chooseSection($event)"
-          (more)="moreSections()"
-        />
-      </div>
-      <button
-        class="button-secondary"
-        [disabled]="scope().loading()"
-        (click)="reload()"
-      >
-        Refresh
+  <!-- Section Filter Bar -->
+  <section class="glass-surface relative z-30 flex flex-wrap items-end justify-between gap-4 rounded-card p-5">
+    <div class="form-label max-w-sm flex-1">
+      Course section
+      <app-lazy-select
+        emptyLabel="All sections"
+        ariaLabel="Course section"
+        fallbackLabel="Selected section"
+        [options]="sectionOptions()"
+        [value]="sectionId()"
+        [hasMore]="sectionsData.hasMore()"
+        [loading]="sectionsData.loading()"
+        [error]="sectionsData.error()"
+        (chosen)="chooseSection($event)"
+        (more)="moreSections()"
+      />
+    </div>
+    <button
+      type="button"
+      class="button-secondary"
+      [disabled]="scope().loading()"
+      (click)="reload()"
+    >
+      <app-icon name="refresh" [size]="16" />
+      <span>Refresh</span>
+    </button>
+  </section>
+
+  <!-- Exam Rows -->
+  <div class="flex flex-col gap-3">
+    @for (exam of scope().items(); track exam.id) {
+      <app-exam-row [exam]="exam" />
+    } @empty {
+      @if (scope().loaded() && !scope().loading() && !scope().error()) {
+        <app-empty-state icon="event_available" message="No exams in this selection." />
+      }
+    }
+  </div>
+
+  @if (scope().error()) {
+    <app-state-panel [message]="scope().error()" (retry)="reload()" />
+  } @else if (scope().loading()) {
+    <app-state-panel [loading]="true" />
+  } @else if (scope().hasMore()) {
+    <div appVisible (appVisible)="loadMore()" class="py-2 text-center">
+      <button type="button" class="text-sm font-medium text-ios-blue-hover" (click)="loadMore()">
+        Load more exams
       </button>
     </div>
+  }
 
-    <div class="table-scroll">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Exam</th>
-            <th>Availability</th>
-            <th>Duration</th>
-            <th>Status</th>
-            <th><span class="sr-only">Open exam</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (exam of scope().items(); track exam.id) {
-            <tr>
-              <td>
-                <a class="font-medium hover:text-accentBlue" [routerLink]="['/exams', exam.id]">
-                  {{ exam.title }}
-                </a>
-                <p class="mt-1 text-sm text-textSecondary">
-                  {{ exam.courseName }} ·
-                  {{ exam.sectionName }}
-                </p>
-              </td>
-              <td>
-                <span>{{ exam.startsAt | date: 'medium' }}</span>
-                <p class="mt-1 text-sm text-textMuted">
-                  Until {{ exam.deadline | date: 'medium' }}
-                </p>
-              </td>
-              <td>{{ exam.durationMinutes }} min</td>
-              <td>
-                <span class="status-badge" [class.text-statusLive]="status(exam) === 'Open'">
-                  {{ status(exam) }}
-                </span>
-              </td>
-              <td class="text-right">
-                <a class="text-accentBlue" [routerLink]="['/exams', exam.id]">Open exam →</a>
-              </td>
-            </tr>
-          } @empty {
-            @if (scope().loaded() && !scope().loading() && !scope().error()) {
-              <tr>
-                <td colspan="5" class="empty-state">No exams in this selection.</td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-    @if (scope().error()) {
-      <app-state-panel [message]="scope().error()" (retry)="reload()" />
-    } @else if (scope().loading()) {
-      <app-state-panel [loading]="true" />
-    } @else if (scope().hasMore()) {
-      <div appVisible (appVisible)="loadMore()" class="py-3 text-center">
-        <button type="button" class="text-accentBlue text-sm" (click)="loadMore()">
-          Load more exams
-        </button>
-      </div>
-    }
-  </section>
   @if (creating()) {
     <app-exam-form
       [sectionId]="sectionId()"

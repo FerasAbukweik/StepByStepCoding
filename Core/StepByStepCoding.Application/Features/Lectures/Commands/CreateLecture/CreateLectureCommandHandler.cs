@@ -18,7 +18,7 @@ public sealed class CreateLectureCommandHandler(
         if (!await sectionRepository.CanManageAsync(request.SectionId, access.CurrentScope(), cancellationToken))
             throw new NotFoundException("Section was not found.");
 
-        var entity = new Lecture(request.SectionId, request.Title, request.ScheduledStart);
+        var entity = new Lecture(request.SectionId, request.Title);
 
         repository.Add(entity);
 

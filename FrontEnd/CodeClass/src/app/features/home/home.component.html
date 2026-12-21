@@ -1,105 +1,82 @@
-<div class="p-6 flex-1 flex flex-col xl:flex-row gap-6 min-w-0">
-  <div class="flex-1 min-w-0 space-y-6">
-    @if (auth.canTeach()) {
-      <section class="panel">
-        <h1 class="text-headline-lg font-semibold">Welcome, {{ auth.user()?.fullName }}</h1>
-        <p class="mt-2 text-textSecondary">
-          Manage your teaching and academic work from one place.
-        </p>
-        <div class="mt-5 flex flex-wrap gap-3">
-          <a routerLink="/courses" class="button-primary">
-            {{ auth.hasRole(UserRole.Admin) ? 'Courses & sections' : 'My sections' }}
-          </a>
-          <a routerLink="/exams" class="button-secondary">Exams & grading</a>
-          <a routerLink="/users" class="button-secondary">Create account</a>
-        </div>
+<div class="flex w-full flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+  <!-- Header + Quick Actions -->
+  <div class="flex flex-col gap-5">
+    <app-page-header
+      class="block [&_.page-heading]:mb-0"
+      [crumbs]="[{ label: 'CodeClass' }, { label: 'Home' }]"
+      [title]="greeting()"
+      [description]="subtitle()"
+    />
+
+    @if (quickActions().length) {
+      <section aria-label="Quick actions" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        @for (action of quickActions(); track action.link) {
+          <app-quick-action-card [action]="action" />
+        }
       </section>
-    }
-    @if (loading() && !lecturesData.lectures().length && !sectionsData.sections().length) {
-      <app-state-panel [loading]="true" />
-    } @else if (error()) {
-      <app-state-panel [message]="error()" (retry)="reload()" />
-    } @else {
-      @for (lecture of lecturesData.live(); track lecture.id) {
-        <section>
-          <div
-            class="border border-statusLive/40 bg-statusLiveBg rounded-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-          >
-            <div>
-              <div class="font-mono text-xs text-statusLive mb-1">
-                ● LIVE NOW · {{ lecture.courseName }}
-              </div>
-              <h1 class="text-lg font-semibold">{{ lecture.title }}</h1>
-              <p class="text-xs text-textSecondary mt-1">
-                {{ (lecture.instructorName || 'Instructor') }} · Started
-                {{ lecture.startedAt | date: 'HH:mm' }}
-              </p>
-            </div>
-            <a
-              [routerLink]="['/lectures', lecture.id]"
-              class="bg-statusLive text-editor px-4 py-2 rounded font-semibold text-sm"
-            >
-              Join lecture →
-            </a>
-          </div>
-        </section>
-      }
-      <app-lecture-table [lectures]="lecturesData.lectures()" title="My Lectures" />
-      <app-exam-table [exams]="examsData.exams()" />
-      <app-course-list [sections]="sectionsData.sections()" />
-    }
-    <!-- Each paged list has one sentinel. It loads the next page only while that list is missing data. -->
-    @if (!error()) {
-      @if (lecturesData.hasMore() && !lecturesData.loading()) {
-        <div appVisible (appVisible)="loadMore()" class="py-3 text-center">
-          <button type="button" class="text-accentBlue text-xs" (click)="loadMore()">
-            Load more lectures
-          </button>
-        </div>
-      }
-      @if (examsData.hasMore() && !examsData.loading()) {
-        <div appVisible (appVisible)="moreExams()" class="py-3 text-center">
-          <button type="button" class="text-accentBlue text-xs" (click)="moreExams()">
-            Load more exams
-          </button>
-        </div>
-      }
-      @if (sectionsData.hasMore() && !sectionsData.loading()) {
-        <div appVisible (appVisible)="moreSections()" class="py-3 text-center">
-          <button type="button" class="text-accentBlue text-xs" (click)="moreSections()">
-            Load more sections
-          </button>
-        </div>
-      }
     }
   </div>
 
-  <aside class="w-full xl:w-72 shrink-0 space-y-6 pt-1 xl:border-l xl:border-borderSubtle xl:pl-6">
-    <div class="border border-borderPrimary bg-surface rounded-sm p-4">
-      <div class="text-xs font-mono uppercase text-textSecondary mb-3">Personal sandbox</div>
-      <a routerLink="/workspace" class="text-accentBlue text-sm hover:underline">
-        Open my workspace →
-      </a>
-    </div>
-    <div class="mt-6">
-      <h2
-        class="text-xs font-mono uppercase text-textSecondary border-b border-borderSubtle pb-2 mb-3"
-      >
-        Upcoming deadlines
-      </h2>
-      @for (exam of upcoming(); track exam.id) {
-        <a [routerLink]="['/exams', exam.id]" class="block mb-4">
-          <div class="text-xs text-statusWarning font-mono">
-            {{ exam.deadline | date: 'dd MMM · HH:mm' }}
-          </div>
-          <div class="text-sm font-medium mt-1">{{ exam.title }}</div>
-          <div class="text-xs text-textMuted mt-1">
-            {{ exam.courseName }}
-          </div>
-        </a>
-      } @empty {
-        <p class="text-xs text-textMuted">No upcoming deadlines.</p>
-      }
-    </div>
-  </aside>
+  <!-- Live Lecture Banner(s) -->
+  @for (lecture of lecturesData.live(); track lecture.id) {
+    <app-live-lecture-banner [lecture]="lecture" />
+  }
+
+  <!-- Main Two-Column Split: Lectures (left) & Exams (right) -->
+  <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+    <section
+      class="glass-surface flex max-h-[480px] flex-col gap-4 overflow-y-auto rounded-card p-6 custom-scrollbar xl:col-span-7"
+    >
+      <app-lecture-table
+        [lectures]="lecturesData.lectures()"
+        [total]="lecturesData.total()"
+        [loaded]="lecturesData.loaded()"
+        [title]="auth.canTeach() ? 'My lectures' : 'Recent lectures'"
+      />
+      <app-feed-status
+        [loading]="lecturesData.loading()"
+        [error]="lecturesData.error()"
+        [hasMore]="lecturesData.hasMore()"
+        label="Load more lectures"
+        (loadMore)="loadMoreLectures()"
+      />
+    </section>
+
+    <section
+      class="glass-surface flex max-h-[480px] flex-col gap-4 overflow-y-auto rounded-card p-6 custom-scrollbar xl:col-span-5"
+    >
+      <app-exam-table
+        [exams]="examsData.exams()"
+        [total]="examsData.total()"
+        [loaded]="examsData.loaded()"
+        [title]="auth.canTeach() ? 'Exams' : 'Upcoming exams'"
+      />
+      <app-feed-status
+        [loading]="examsData.loading()"
+        [error]="examsData.error()"
+        [hasMore]="examsData.hasMore()"
+        label="Load more exams"
+        (loadMore)="loadMoreExams()"
+      />
+    </section>
+  </div>
+
+  <!-- Full-Width Sections Grid -->
+  <section
+    class="glass-surface flex max-h-[440px] flex-col gap-4 overflow-y-auto rounded-card p-6 custom-scrollbar"
+  >
+    <app-course-list
+      [sections]="sectionsData.sections()"
+      [total]="sectionsData.total()"
+      [loaded]="sectionsData.loaded()"
+      [heading]="sectionsHeading()"
+    />
+    <app-feed-status
+      [loading]="sectionsData.loading()"
+      [error]="sectionsData.error()"
+      [hasMore]="sectionsData.hasMore()"
+      label="Load more sections"
+      (loadMore)="loadMoreSections()"
+    />
+  </section>
 </div>

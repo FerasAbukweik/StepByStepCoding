@@ -1,25 +1,16 @@
-import { AuthService } from '../../../core/services/data/auth-service';
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { LecturesService } from '../../../core/services/data/lectures-service';
-import { ExamsService } from '../../../core/services/data/exams-service';
+import { finalize } from 'rxjs';
+import { AuthService } from '../../../core/services/data/auth-service';
 import { SignalRService } from '../../../core/services/signalr/signalr-service';
-import { StatePanelComponent } from '../state-panel/state-panel.component';
-import { LectureStatusComponent } from '../lecture-status/lecture-status.component';
-import { VisibleDirective } from '../../directives/visible.directive';
+import { IconComponent } from '../icon/icon.component';
+import { NotificationsComponent } from '../notifications/notifications.component';
+import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
 
 @Component({
   selector: 'app-sidebar',
-  imports: [
-    DatePipe,
-    RouterLink,
-    RouterLinkActive,
-    StatePanelComponent,
-    LectureStatusComponent,
-    VisibleDirective,
-  ],
+  imports: [RouterLink, RouterLinkActive, IconComponent, NotificationsComponent, UserAvatarComponent],
   templateUrl: './sidebar.component.html',
   host: { class: 'block h-full' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,12 +18,19 @@ import { VisibleDirective } from '../../directives/visible.directive';
 export class SidebarComponent {
   readonly chosen = output<void>();
   protected readonly auth = inject(AuthService);
-  protected readonly lecturesData = inject(LecturesService);
-  protected readonly examsData = inject(ExamsService);
   protected readonly hub = inject(SignalRService);
+  protected readonly signingOut = signal(false);
   private readonly destroy = inject(DestroyRef);
 
-  loadMore(): void {
-    this.lecturesData.loadMore().pipe(takeUntilDestroyed(this.destroy)).subscribe();
+  logout(): void {
+    if (this.signingOut()) return;
+    this.signingOut.set(true);
+    this.auth
+      .logout()
+      .pipe(
+        finalize(() => this.signingOut.set(false)),
+        takeUntilDestroyed(this.destroy),
+      )
+      .subscribe();
   }
 }

@@ -18,13 +18,17 @@ public sealed class UpdateSectionCommandHandler(ISectionRepository repository, I
 
         CommandChecks.Version(entity, request.Version);
 
-        if (request.Name is null && request.InstructorId is null)
+        if (request.Name is null && request.InstructorId is null && request.StartTime is null && request.Days is null)
             return;
 
         if (request.InstructorId is Guid instructorId && instructorId != entity.InstructorId &&
             !await users.IsInRole(instructorId, UserRole.Instructor, cancellationToken))
             throw new ValidationException("The assigned user must be an instructor.");
 
-        entity.Update(request.InstructorId ?? entity.InstructorId, request.Name ?? entity.Name);
+        entity.Update(
+            request.InstructorId ?? entity.InstructorId,
+            request.Name ?? entity.Name,
+            request.StartTime ?? entity.StartTime,
+            request.Days ?? entity.Days);
     }
 }

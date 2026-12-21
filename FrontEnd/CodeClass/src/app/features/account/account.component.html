@@ -1,24 +1,30 @@
 <div class="page-container">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">CodeClass / Account</p>
-      <h1>My account</h1>
-      <p class="page-description">Your profile and sign-in security.</p>
-    </div>
-  </header>
-  <div class="grid items-start gap-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)]">
-    <section class="panel">
-      <h2 class="text-lg font-semibold">{{ auth.user()?.fullName }}</h2>
-      <p class="mt-2 break-all text-textSecondary">{{ auth.user()?.email }}</p>
-      <div class="mt-5 flex flex-wrap gap-2">
-        @if (auth.user()?.role; as role) {
-          <span class="status-badge">{{ role }}</span>
+  <app-page-header
+    [crumbs]="[{ label: 'CodeClass', link: '/' }, { label: 'Account' }]"
+    title="My account"
+    description="Your profile and sign-in security."
+  />
+
+  <div class="grid items-start gap-6 lg:grid-cols-[minmax(280px,1fr)_minmax(0,2fr)]">
+    <!-- Profile Glass Card -->
+    <section class="panel flex flex-col items-start gap-4">
+      <app-user-avatar [name]="auth.user()?.fullName || 'User'" size="lg" />
+      <div class="min-w-0 w-full">
+        <h2 class="text-headline-md font-semibold text-on-surface">{{ auth.user()?.fullName }}</h2>
+        <p class="mt-1 break-all text-body-sm text-text-secondary">{{ auth.user()?.email }}</p>
+        @if (auth.user()?.studentId) {
+          <p class="mt-1 font-mono text-xs text-text-muted">{{ auth.user()?.studentId }}</p>
         }
       </div>
+      @if (auth.user()?.role; as role) {
+        <app-status-badge tone="info">{{ role }}</app-status-badge>
+      }
     </section>
+
+    <!-- Change Password Glass Card -->
     <section class="panel">
-      <h2 class="text-lg font-semibold">Change password</h2>
-      <p class="mt-2 text-sm text-textSecondary">
+      <h2 class="text-headline-md font-semibold text-on-surface">Change password</h2>
+      <p class="mt-1.5 text-body-sm text-text-secondary">
         After changing your password, sign in again using the new one.
       </p>
       <form [formGroup]="form" (ngSubmit)="save()" class="mt-6 space-y-5">
@@ -42,7 +48,7 @@
             maxlength="128"
           />
         </label>
-        <p class="text-sm text-textSecondary">
+        <p class="text-body-sm text-text-muted">
           Use at least 8 characters with uppercase and lowercase letters, a number, and a symbol.
         </p>
         <label class="form-label">
@@ -56,7 +62,7 @@
           />
         </label>
         @if (form.invalid && form.touched) {
-          <p class="text-sm text-statusError" role="alert">
+          <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
             {{
               form.hasError('mismatch')
                 ? 'The new passwords must match.'
@@ -65,9 +71,11 @@
           </p>
         }
         @if (auth.passwordError()) {
-          <p class="text-sm text-statusError" role="alert">{{ auth.passwordError() }}</p>
+          <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
+            {{ auth.passwordError() }}
+          </p>
         }
-        <button class="button-primary" [disabled]="auth.passwordSaving()">
+        <button type="submit" class="button-primary" [disabled]="auth.passwordSaving()">
           {{ auth.passwordSaving() ? 'Updating…' : 'Update password' }}
         </button>
       </form>

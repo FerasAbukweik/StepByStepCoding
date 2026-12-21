@@ -46,7 +46,8 @@ public sealed class LectureRepository(ApplicationDbContext context) : Repository
     public Task<Pagination<LectureDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default)
     {
         return Project(Visible(scope, parentId))
-            .OrderBy(entity => entity.ScheduledStart)
+            .OrderByDescending(entity => entity.StartedAt.HasValue)
+            .ThenByDescending(entity => entity.StartedAt)
             .ThenBy(entity => entity.Id)
             .ToPaginationAsync(page, cancellationToken);
     }
@@ -61,7 +62,6 @@ public sealed class LectureRepository(ApplicationDbContext context) : Repository
                 SectionId = entity.SectionId,
                 FileId = entity.File == null ? null : entity.File.Id,
                 Title = entity.Title,
-                ScheduledStart = entity.ScheduledStart,
                 StartedAt = entity.StartedAt,
                 EndedAt = entity.EndedAt,
                 Status = entity.Status,

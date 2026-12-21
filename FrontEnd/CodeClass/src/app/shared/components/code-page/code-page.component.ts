@@ -29,12 +29,13 @@ import { SaveChangesDTO } from '../../../core/DTO/files/save-changes.dto';
 import { apiError } from '../../../core/utils/api-error';
 import { applyCodeChanges } from '../../Utilities/code-changes';
 import { CodeEditorComponent } from '../code-editor/code-editor.component';
+import { CodeExecutionPanelComponent } from '../code-execution-panel/code-execution-panel.component';
 import { EditorChange } from '../code-editor/editor-change.model';
 import { StatePanelComponent } from '../state-panel/state-panel.component';
 
 @Component({
   selector: 'app-code-page',
-  imports: [CodeEditorComponent, StatePanelComponent],
+  imports: [CodeEditorComponent, CodeExecutionPanelComponent, StatePanelComponent],
   templateUrl: './code-page.component.html',
   host: { class: 'flex min-h-0 flex-1 flex-col' },
   changeDetection: ChangeDetectionStrategy.OnPush,

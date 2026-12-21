@@ -32,4 +32,12 @@ public sealed class TokensServiceLoggingDecorator : LoggingDecorator, ITokensSer
             () => inner.RefreshAsync(refreshToken, cancellationToken),
             cancellationToken: cancellationToken);
     }
+
+    public Task RevokeAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        return LogOperation(
+            $"{nameof(TokensService)}.{nameof(TokensService.RevokeAsync)}",
+            () => inner.RevokeAsync(refreshToken, cancellationToken),
+            cancellationToken: cancellationToken);
+    }
 }

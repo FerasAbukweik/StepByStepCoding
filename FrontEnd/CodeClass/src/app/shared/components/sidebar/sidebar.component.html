@@ -1,180 +1,127 @@
 <aside
-  class="h-full w-64 bg-surface border-r border-borderPrimary flex flex-col shrink-0 select-none"
+  aria-label="Sidebar navigation"
+  class="glass-surface flex h-full w-full flex-col justify-between rounded-card p-4"
 >
-  <div class="h-14 border-b border-borderPrimary px-4 flex items-center gap-2 shrink-0">
-    <div class="w-2.5 h-2.5 bg-accentBlue rounded-sm"></div>
-    <span class="font-semibold text-textPrimary tracking-tight text-md">CodeClass</span>
-    <span class="text-textMuted text-xs font-mono ml-auto">CS Dept</span>
-  </div>
-
-  <div class="py-2.5 px-2 border-b border-borderSubtle shrink-0">
-    <nav class="space-y-0.5" aria-label="Main Navigation" (click)="chosen.emit()">
+  <div class="flex flex-col gap-7">
+    <!-- Brand -->
+    <div class="flex items-center justify-between gap-2 px-2 pt-1">
       <a
         routerLink="/"
-        [routerLinkActiveOptions]="{ exact: true }"
-        routerLinkActive="selected-nav"
-        ariaCurrentWhenActive="page"
-        class="flex min-h-10 items-center justify-between px-2.5 py-1.5 rounded-sm text-base text-textSecondary hover:text-textPrimary hover:bg-surfaceHover transition-colors border-l-2 border-transparent"
+        (click)="chosen.emit()"
+        class="flex items-center gap-2.5 rounded-control focus-visible:outline-none"
       >
-        <span class="flex items-center gap-2">
-          <svg class="w-4 h-4 text-textMuted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-            ></path>
-          </svg>
-          <span>Home</span>
+        <span
+          class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-ios-blue text-white"
+          style="box-shadow: var(--primary-shadow)"
+          aria-hidden="true"
+        >
+          <app-icon name="code" [size]="20" />
         </span>
+        <span class="text-headline-md font-semibold tracking-tight text-on-surface">CodeClass</span>
       </a>
+      <app-notifications align="left" class="hidden lg:block" />
+    </div>
+
+    <!-- Main Navigation -->
+    <nav aria-label="Main navigation" class="flex flex-col gap-1">
+      <a
+        routerLink="/"
+        routerLinkActive="selected-nav"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="chosen.emit()"
+        class="flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-card/60 hover:text-on-surface"
+      >
+        <app-icon name="home" [size]="20" />
+        <span>Home</span>
+      </a>
+
       <a
         routerLink="/courses"
         routerLinkActive="selected-nav"
-        ariaCurrentWhenActive="page"
-        class="flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-base text-textSecondary hover:text-textPrimary hover:bg-surfaceHover transition-colors border-l-2 border-transparent"
+        (click)="chosen.emit()"
+        class="flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-card/60 hover:text-on-surface"
       >
-        <svg class="w-4 h-4 text-textMuted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-          ></path>
-        </svg>
-        <span>My Courses</span>
+        <app-icon name="menu_book" [size]="20" />
+        <span>Courses</span>
       </a>
+
       <a
         routerLink="/exams"
         routerLinkActive="selected-nav"
-        ariaCurrentWhenActive="page"
-        class="flex items-center justify-between px-2.5 py-1.5 rounded-sm text-base text-textSecondary hover:text-textPrimary hover:bg-surfaceHover transition-colors border-l-2 border-transparent"
+        (click)="chosen.emit()"
+        class="flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-card/60 hover:text-on-surface"
       >
-        <span class="flex items-center gap-2">
-          <svg class="w-4 h-4 text-textMuted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-            ></path>
-          </svg>
-          <span>Exams</span>
-        </span>
-        <span
-          class="font-mono text-2xs px-1.5 py-0.2 bg-amber-950/60 border border-amber-800 text-statusWarning rounded"
-        >
-          {{ examsData.total() }}
-        </span>
+        <app-icon name="assignment" [size]="20" />
+        <span>Exams</span>
       </a>
+
       <a
         routerLink="/workspace"
         routerLinkActive="selected-nav"
-        ariaCurrentWhenActive="page"
-        class="flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-base text-textSecondary hover:text-textPrimary hover:bg-surfaceHover transition-colors border-l-2 border-transparent"
+        (click)="chosen.emit()"
+        class="flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-card/60 hover:text-on-surface"
       >
-        <svg class="w-4 h-4 text-textMuted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-          ></path>
-        </svg>
-        <span>My Workspace</span>
+        <app-icon name="terminal" [size]="20" />
+        <span>My workspace</span>
       </a>
+
+      <a
+        routerLink="/account"
+        routerLinkActive="selected-nav"
+        (click)="chosen.emit()"
+        class="flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-card/60 hover:text-on-surface"
+      >
+        <app-icon name="person" [size]="20" />
+        <span>Account</span>
+      </a>
+
       @if (auth.canTeach()) {
         <a
           routerLink="/users"
           routerLinkActive="selected-nav"
-          ariaCurrentWhenActive="page"
-          class="flex min-h-11 items-center gap-2 rounded-sm border-l-2 border-transparent px-2.5 text-textSecondary hover:bg-surfaceHover hover:text-textPrimary"
+          (click)="chosen.emit()"
+          class="flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-card/60 hover:text-on-surface"
         >
-          Users
+          <app-icon name="group" [size]="20" />
+          <span>Users</span>
         </a>
       }
-      <a
-        routerLink="/account"
-        routerLinkActive="selected-nav"
-        ariaCurrentWhenActive="page"
-        class="flex min-h-11 items-center gap-2 rounded-sm border-l-2 border-transparent px-2.5 text-textSecondary hover:bg-surfaceHover hover:text-textPrimary"
-      >
-        My account
-      </a>
     </nav>
   </div>
 
-  <div
-    class="flex-1 overflow-y-auto custom-scrollbar p-2 flex flex-col space-y-4"
-    aria-label="My Lectures Schedule"
-  >
-    <div class="px-2 py-1 flex items-center justify-between">
-      <span class="text-xs font-mono uppercase text-textMuted tracking-wider font-semibold">
-        My Lectures
+  <!-- Bottom User Profile & Connection -->
+  <div class="flex flex-col gap-3 border-t glass-divider pt-4">
+    <a
+      routerLink="/account"
+      (click)="chosen.emit()"
+      class="flex items-center gap-3 rounded-control px-2 py-1.5 transition-colors hover:bg-surface-card/60"
+    >
+      <app-user-avatar [name]="auth.user()?.fullName || 'User'" size="md" />
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-medium text-on-surface">{{ auth.user()?.fullName }}</p>
+        <p class="truncate text-xs text-text-secondary">{{ auth.user()?.role }}</p>
+      </div>
+    </a>
+
+    <div class="flex items-center justify-between px-2 text-xs text-text-muted">
+      <span class="flex items-center gap-1.5">
+        <span
+          class="h-2 w-2 rounded-full"
+          [class.bg-success]="hub.state() === 'connected'"
+          [class.bg-warning]="hub.state() !== 'connected'"
+          aria-hidden="true"
+        ></span>
+        <span>{{ hub.state() }}</span>
       </span>
-      <span class="text-2xs text-textMuted">{{ lecturesData.lectures().length }}</span>
-    </div>
-    @for (lecture of lecturesData.lectures(); track lecture.id) {
-      <a
-        [routerLink]="['/lectures', lecture.id]"
-        routerLinkActive="selected-nav"
-        ariaCurrentWhenActive="page"
-        (click)="chosen.emit()"
-        class="group block rounded-sm border border-borderSubtle bg-app p-2 hover:bg-surfaceHover hover:border-borderPrimary transition-colors"
-      >
-        <div class="flex items-center justify-between gap-1">
-          <span class="truncate text-xs text-textSecondary font-mono">
-            {{ lecture.courseName }}
-          </span>
-          <app-lecture-status [status]="lecture.status" />
-        </div>
-        <div class="text-base font-medium text-textPrimary truncate mt-1">
-          {{ lecture.title }}
-        </div>
-        <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-borderSubtle">
-          <span class="font-mono text-xs text-textSecondary">
-            {{ lecture.scheduledStart | date: 'EEE HH:mm' }}
-          </span>
-          <span class="text-xs text-accentBlue">
-            {{ lecture.status === 3 ? 'Saved code →' : 'Open →' }}
-          </span>
-        </div>
-      </a>
-    } @empty {
-      @if (lecturesData.loaded() && !lecturesData.loading() && !lecturesData.error()) {
-        <p class="px-2 text-xs text-textMuted">No lectures scheduled.</p>
-      }
-    }
-    @if (lecturesData.error()) {
-      <app-state-panel [message]="lecturesData.error()" (retry)="loadMore()" />
-    } @else if (lecturesData.loading()) {
-      <app-state-panel [loading]="true" />
-    } @else if (lecturesData.hasMore()) {
       <button
         type="button"
-        class="text-xs text-accentBlue py-2"
-        appVisible
-        (appVisible)="loadMore()"
-        (click)="loadMore()"
+        class="inline-flex items-center gap-1 font-medium text-text-secondary transition-colors hover:text-error"
+        [disabled]="signingOut()"
+        (click)="logout()"
       >
-        Load more lectures
+        <app-icon name="logout" [size]="14" />
+        <span>Sign out</span>
       </button>
-    }
-  </div>
-
-  <div
-    class="p-2 border-t border-borderSubtle bg-surface text-2xs font-mono text-textMuted flex items-center justify-between"
-  >
-    <div class="flex items-center justify-between px-3 py-3 text-2xs font-mono text-textMuted">
-      <span class="flex items-center gap-2">
-        <span
-          class="h-1.5 w-1.5 rounded-full"
-          [class.bg-statusLive]="hub.state() === 'connected'"
-          [class.bg-statusWarning]="hub.state() !== 'connected'"
-        ></span>
-        {{ hub.state() }}
-      </span>
-      <span>CodeClass</span>
     </div>
   </div>
 </aside>

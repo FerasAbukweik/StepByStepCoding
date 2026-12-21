@@ -14,6 +14,5 @@ public sealed class UpdateLectureCommandValidator : AbstractValidator<UpdateLect
         RuleFor(request => request.Version).NotEmpty();
         RuleFor(request => request.Title).NotEmpty().MaximumLength(250)
             .When(request => request.Title is not null);
-        RuleFor(request => request.ScheduledStart).NotEqual(default(DateTimeOffset));
     }
 }

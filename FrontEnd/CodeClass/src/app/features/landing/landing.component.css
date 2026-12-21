@@ -1,0 +1,50 @@
+@media (min-width: 1024px) {
+  .hero-card-center,
+  .hero-card-live,
+  .hero-card-exam {
+    will-change: transform;
+  }
+
+  .hero-card-center {
+    transform: translate3d(0, calc(var(--hero-scroll, 0) * 56px), 0)
+      rotate(calc(-1deg + var(--hero-scroll, 0) * 4deg))
+      scale(calc(1 - var(--hero-scroll, 0) * 0.03));
+  }
+
+  .hero-card-live {
+    transform: translate3d(
+        calc(var(--hero-scroll, 0) * -90px),
+        calc(var(--hero-scroll, 0) * -150px),
+        0
+      )
+      rotate(calc(-2deg - var(--hero-scroll, 0) * 8deg));
+  }
+
+  .hero-card-exam {
+    transform: translate3d(
+        calc(var(--hero-scroll, 0) * 96px),
+        calc(var(--hero-scroll, 0) * -185px),
+        0
+      )
+      rotate(calc(2deg + var(--hero-scroll, 0) * 8deg));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-card-center,
+    .hero-card-live,
+    .hero-card-exam {
+      will-change: auto;
+    }
+
+    .hero-card-center {
+      transform: rotate(-1deg);
+    }
+
+    .hero-card-live {
+      transform: rotate(-2deg);
+    }
+
+    .hero-card-exam {
+      transform: rotate(2deg);
+    }
+  }
+}

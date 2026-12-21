@@ -1,87 +1,95 @@
-<div class="page-container">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">CodeClass / Courses</p>
-      <h1>{{ auth.hasRole(UserRole.Admin) ? 'Courses & sections' : 'My courses' }}</h1>
-      <p class="page-description">Open a section to find its lectures, exams and students.</p>
-    </div>
+<div class="page-container flex flex-col gap-6">
+  <app-page-header
+    [crumbs]="[{ label: 'CodeClass', link: '/' }, { label: 'Courses' }]"
+    [title]="auth.hasRole(UserRole.Admin) ? 'Courses & sections' : 'My courses'"
+    description="Open a section to find its lectures, exams, and students."
+  >
     @if (auth.hasRole(UserRole.Admin)) {
-      <div class="flex flex-wrap gap-2">
-        <button class="button-secondary" (click)="form('course')">+ New course</button>
-        <button class="button-primary" (click)="form('section')">+ New section</button>
-      </div>
+      <button type="button" class="button-secondary" (click)="form('course')">
+        <app-icon name="add" [size]="16" />
+        <span>New course</span>
+      </button>
+      <button type="button" class="button-primary" (click)="form('section')">
+        <app-icon name="add" [size]="16" />
+        <span>New section</span>
+      </button>
     }
-  </header>
+  </app-page-header>
+
   @if (auth.hasRole(UserRole.Admin)) {
-    <nav class="page-tabs mb-6" aria-label="Course views">
-      <button [class.active-tab]="tab() === 'sections'" (click)="selectTab('sections')">
-        Sections
-      </button>
-      <button [class.active-tab]="tab() === 'courses'" (click)="selectTab('courses')">
-        Courses
-      </button>
-    </nav>
+    <div>
+      <nav class="page-tabs" aria-label="Course views">
+        <button type="button" [class.active-tab]="tab() === 'sections'" (click)="selectTab('sections')">
+          Sections
+          @if (sectionsData.loaded()) {
+            <span class="ml-1 opacity-75">{{ sectionsData.total() }}</span>
+          }
+        </button>
+        <button type="button" [class.active-tab]="tab() === 'courses'" (click)="selectTab('courses')">
+          Courses
+          @if (coursesData.loaded()) {
+            <span class="ml-1 opacity-75">{{ coursesData.total() }}</span>
+          }
+        </button>
+      </nav>
+    </div>
   }
+
   @if (tab() === 'sections') {
     <app-course-list
+      layout="row"
+      [showHeading]="false"
       [sections]="sectionsData.sections()"
+      [total]="sectionsData.total()"
+      [loaded]="sectionsData.loaded()"
       [manage]="auth.hasRole(UserRole.Admin)"
       (edit)="form('section', $event)"
       (remove)="deleting.set({ type: 'section', item: $event })"
     />
   } @else {
-    <section class="panel">
-      <div class="table-scroll">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Course</th>
-              <th class="text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (course of coursesData.courses(); track course.id) {
-              <tr>
-                <td class="font-medium">{{ course.name }}</td>
-                <td>
-                  <div class="flex justify-end gap-2">
-                    <button class="button-secondary" (click)="form('course', course)">
-                      Edit
-                    </button>
-                    <button
-                      class="button-secondary text-statusError"
-                      (click)="deleting.set({ type: 'course', item: course })"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            } @empty {
-              @if (coursesData.loaded() && !coursesData.loading() && !coursesData.error()) {
-                <tr>
-                  <td colspan="2" class="empty-state">
-                    Create your first course, then add its sections.
-                  </td>
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <div class="flex flex-col gap-3">
+      @for (course of coursesData.courses(); track course.id) {
+        <article
+          class="glass-interactive flex flex-wrap items-center justify-between gap-4 rounded-card px-6 py-4"
+        >
+          <span class="text-base font-semibold text-on-surface">{{ course.name }}</span>
+          <div class="flex items-center gap-2">
+            <button type="button" class="button-secondary" (click)="form('course', course)">
+              Edit
+            </button>
+            <button
+              type="button"
+              class="icon-button text-error"
+              aria-label="Delete course"
+              (click)="deleting.set({ type: 'course', item: course })"
+            >
+              <app-icon name="delete" [size]="16" />
+            </button>
+          </div>
+        </article>
+      } @empty {
+        @if (coursesData.loaded() && !coursesData.loading() && !coursesData.error()) {
+          <app-empty-state
+            icon="menu_book"
+            message="Create your first course, then add its sections."
+          />
+        }
+      }
+    </div>
   }
+
   @if (service().error()) {
     <app-state-panel [message]="service().error()" (retry)="reload()" />
   } @else if (service().loading()) {
     <app-state-panel [loading]="true" />
   } @else if (service().hasMore()) {
-    <div appVisible (appVisible)="loadMore()" class="py-3 text-center">
-      <button type="button" class="text-accentBlue text-sm" (click)="loadMore()">
+    <div appVisible (appVisible)="loadMore()" class="py-2 text-center">
+      <button type="button" class="text-sm font-medium text-ios-blue-hover" (click)="loadMore()">
         Load more
       </button>
     </div>
   }
+
   @if (formType(); as type) {
     <app-catalog-form
       [type]="type"
@@ -96,12 +104,10 @@
       [heading]="'Delete ' + target.item.name + '?'"
       message="This cannot be undone. Records with related academic data must have those dependencies removed first."
       label="Delete"
+      [danger]="true"
       [busy]="saving()"
       (closed)="deleting.set(null)"
       (confirmed)="remove()"
     />
-    @if (actionError()) {
-      <p class="mt-4 text-statusError" role="alert">{{ actionError() }}</p>
-    }
   }
 </div>

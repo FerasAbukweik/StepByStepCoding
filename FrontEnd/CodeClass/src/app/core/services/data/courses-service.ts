@@ -40,7 +40,7 @@ export class CoursesService {
     return this.api.list(nextPage(this.courses().length, this.pageSize), this.pageSize, filters).pipe(
       tap((result) => {
         this.courses.update((items) => [...items, ...result.items]);
-        this.total.set(result.totalCount);
+        this.total.set(result.allItemsCount);
         this.loaded.set(true);
       }),
       trackRequest(this.loading, this.error),

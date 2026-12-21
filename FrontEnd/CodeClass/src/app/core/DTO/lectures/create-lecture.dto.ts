@@ -3,5 +3,4 @@ export interface CreateLectureDTO {
   language?: number;
   sectionId: string;
   title: string;
-  scheduledStart: string;
 }

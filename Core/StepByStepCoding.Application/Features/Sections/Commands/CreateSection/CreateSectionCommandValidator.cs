@@ -9,5 +9,7 @@ public sealed class CreateSectionCommandValidator : AbstractValidator<CreateSect
         RuleFor(request => request.CourseId).NotEmpty();
         RuleFor(request => request.InstructorId).NotEmpty();
         RuleFor(request => request.Name).NotEmpty().MaximumLength(150);
+        RuleFor(request => request.Days).NotEmpty();
+        RuleForEach(request => request.Days).IsInEnum();
     }
 }

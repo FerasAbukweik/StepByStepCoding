@@ -1,203 +1,254 @@
-<section class="space-y-5">
+<section class="flex flex-col gap-5">
   @if (attempt(); as attempt) {
-    <div class="panel sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h2 class="text-lg font-semibold">
-          {{
-            manager()
-              ? studentName()
-              : active()
-                ? 'Your exam attempt'
-                : 'Your submissions & results'
-          }}
-        </h2>
-        <p class="mt-1 text-sm text-textSecondary">
-          Started {{ attempt.startedAt | date: 'medium' }} · Ends
-          {{ attempt.expiresAt | date: 'medium' }}
+    <!-- Combined Attempt Status + Question Selector Bar -->
+    <div
+      class="glass-surface relative z-30 flex flex-col gap-4 rounded-card px-5 py-4 lg:flex-row lg:items-center lg:justify-between"
+    >
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h2 class="text-headline-md font-semibold text-on-surface">
+            {{
+              manager()
+                ? studentName()
+                : active()
+                  ? 'Your exam attempt'
+                  : 'Your submissions & results'
+            }}
+          </h2>
+          @if (!active()) {
+            <app-status-badge [tone]="attempt.status === 2 ? 'success' : 'neutral'">
+              {{
+                attempt.status === 2 ? 'Submitted' : remaining() === 0 ? 'Time expired' : 'Read only'
+              }}
+            </app-status-badge>
+          }
+        </div>
+        <p class="mt-1 text-body-sm tabular-nums text-text-secondary">
+          Started {{ attempt.startedAt | date: 'MMM d, HH:mm' }} · Ends
+          {{ attempt.expiresAt | date: 'MMM d, HH:mm' }}
+          @if (attempt.mark !== null) {
+            · <span class="font-semibold text-on-surface">Total mark: {{ attempt.mark }}</span>
+          }
+          ·
+          @if (graded()) {
+            <span class="font-medium text-on-surface">Marks: {{ score() }}</span>
+            · {{ graded() }} graded
+          } @else {
+            <span>{{ graded() }} graded</span>
+          }
+          · {{ questionsData.total() }} questions
+          @if (graded() < submissions().length) {
+            <span class="font-medium text-warning">· Partial total</span>
+          }
         </p>
       </div>
-      @if (active()) {
-        <div class="flex flex-wrap items-center gap-4">
-          <span class="font-mono text-lg" aria-label="Remaining time">{{ clock() }}</span>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="min-w-[240px] flex-1 sm:w-72 sm:flex-none">
+          <app-lazy-select
+            placeholder="Select a question"
+            ariaLabel="Question"
+            fallbackLabel="Selected question"
+            [options]="questionOptions()"
+            [value]="question()?.id ?? ''"
+            [hasMore]="questionsData.hasMore()"
+            [loading]="questionsData.loading()"
+            [error]="questionsData.error()"
+            [disabled]="saving() || questionLoading() || syncRequired()"
+            (chosen)="select($event)"
+            (more)="moreQuestions()"
+          />
+        </div>
+
+        @if (active()) {
+          <span
+            class="rounded-full bg-ios-blue-tint px-4 py-1.5 font-mono text-base font-semibold tabular-nums text-ios-blue-hover"
+            aria-label="Remaining time"
+          >
+            {{ clock() }}
+          </span>
           <button
+            type="button"
             class="button-secondary"
             [disabled]="saving() || syncRequired()"
             (click)="confirm.set('finish')"
           >
             Finish attempt
           </button>
-        </div>
-      } @else {
-        <span class="status-badge">
-          {{
-            attempt.status === 2 ? 'Submitted' : remaining() === 0 ? 'Time expired' : 'Read only'
-          }}
-        </span>
-      }
-    </div>
-    <div class="panel">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        @if (graded()) {
-          <p class="font-medium">Marks for viewed submissions: {{ score() }}</p>
-        } @else {
-          <p class="font-medium">Select a question to view its submission and mark.</p>
         }
-        <p class="text-sm text-textSecondary">
-          {{ graded() }} graded among viewed submissions · {{ questionsData.total() }} questions
-        </p>
       </div>
-      @if (graded() < submissions().length) {
-        <p class="mt-2 text-sm text-statusWarning">
-          Partial total. Some submissions are awaiting grading.
-        </p>
-      }
     </div>
   }
-
-  <div class="form-label block max-w-3xl">
-    Question
-    <app-lazy-select
-      placeholder="Select a question"
-      ariaLabel="Question"
-      fallbackLabel="Selected question"
-      [options]="questionOptions()"
-      [value]="question()?.id ?? ''"
-      [hasMore]="questionsData.hasMore()"
-      [loading]="questionsData.loading()"
-      [error]="questionsData.error()"
-      [disabled]="saving() || questionLoading() || syncRequired()"
-      (chosen)="select($event)"
-      (more)="moreQuestions()"
-    />
-  </div>
 
   @if (questionLoading()) {
     <app-state-panel [loading]="true" />
   } @else if (questionError()) {
     <app-state-panel [message]="questionError()" (retry)="select(questions()[0].id)" />
   } @else if (question(); as question) {
-    <article class="panel">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-semibold">{{ question.title }}</h2>
-        <span class="status-badge">{{ question.maxScore }} marks</span>
-      </div>
-      <app-problem-statement
-        class="mt-4 block"
-        [description]="question.description"
-        [image]="question.imagePath"
-      />
-    </article>
-
-    @if (attempt()) {
-      <section class="overflow-hidden rounded-xl border border-borderPrimary bg-surface">
-        <header
-          class="flex flex-wrap items-center justify-between gap-3 border-b border-borderPrimary p-4"
+    <!-- Side-by-Side Split: Problem, Evaluation & Execution (left) + Code Editor (right) -->
+    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+      <!-- Left Column: Problem Statement + Evaluation/Mark + Program Input/Output -->
+      <div class="flex flex-col gap-5 xl:col-span-5">
+        <article
+          class="glass-surface max-h-[420px] overflow-y-auto rounded-card p-6 custom-scrollbar"
         >
-          <div class="flex items-center gap-3">
-            <label class="form-label">
-              Language
-              <select
-                class="form-input mt-1"
-                [ngModel]="language()"
-                (ngModelChange)="changeLanguage(+$event)"
-                [disabled]="!editable()"
-              >
-                <option [ngValue]="1">C++</option>
-                <option [ngValue]="2">Java</option>
-                <option [ngValue]="3">Python</option>
-              </select>
-            </label>
-            <span class="text-sm text-textSecondary">
-              {{
-                submission()
-                  ? 'Submitted · Read only'
-                  : active()
-                    ? 'Draft · Not submitted'
-                    : 'No submission'
-              }}
-            </span>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-headline-md font-semibold text-on-surface">{{ question.title }}</h2>
+            <app-status-badge tone="info">{{ question.maxScore }} marks</app-status-badge>
           </div>
-          <button class="button-secondary" (click)="download()">Download code</button>
-        </header>
-        <div class="flex min-h-[480px]">
-          <app-code-editor
-            [code]="code()"
-            [language]="languageName()"
-            [readOnly]="!editable()"
-            (changed)="edit($event.code)"
+          <app-problem-statement
+            class="mt-4 block"
+            [description]="question.description"
+            [image]="question.imagePath"
           />
-        </div>
-        @if (editable()) {
-          <footer
-            class="flex flex-wrap items-center justify-between gap-3 border-t border-borderPrimary p-4"
-          >
-            <p class="max-w-xl text-sm text-textSecondary">
-              Drafts stay on this page until you leave. Submit each question once; submitted code
-              cannot be edited.
-            </p>
-            <button
-              class="button-primary"
-              [disabled]="!code().trim() || code().length > 100000 || saving()"
-              (click)="confirm.set('submit')"
-            >
-              Submit this question
-            </button>
-          </footer>
-        }
-      </section>
+        </article>
 
-      @if (submission(); as submission) {
-        <section class="panel">
-          @if (manager()) {
-            <form [formGroup]="form" (ngSubmit)="grade()" class="space-y-4">
-              <h3 class="text-lg font-semibold">Instructor evaluation</h3>
-              <label class="form-label max-w-xs">
-                Mark / {{ question.maxScore }}
-                <input
-                  class="form-input mt-2"
-                  type="number"
-                  formControlName="score"
-                  min="0"
-                  [max]="question.maxScore"
-                  step="0.01"
-                />
-              </label>
-              <label class="form-label">
-                Feedback
-                <span class="text-textMuted">(optional)</span>
-                <textarea
-                  class="form-input mt-2 min-h-28"
-                  formControlName="feedback"
-                  maxlength="8000"
-                ></textarea>
-              </label>
-              @if (form.invalid && form.touched) {
-                <p class="text-sm text-statusError" role="alert">
-                  Enter a mark between 0 and {{ question.maxScore }}.
+        @if (attempt() && submission(); as submission) {
+          <section class="panel">
+            @if (manager()) {
+              <form [formGroup]="form" (ngSubmit)="grade()" class="space-y-4">
+                <h3 class="text-headline-md font-semibold text-on-surface">Instructor evaluation</h3>
+                <label class="form-label max-w-xs">
+                  Mark / {{ question.maxScore }}
+                  <input
+                    class="form-input mt-2"
+                    type="number"
+                    formControlName="score"
+                    min="0"
+                    [max]="question.maxScore"
+                    step="0.01"
+                  />
+                </label>
+                <label class="form-label">
+                  Feedback
+                  <span class="font-normal text-text-muted">(optional)</span>
+                  <textarea
+                    class="form-input mt-2 min-h-28"
+                    formControlName="feedback"
+                    maxlength="8000"
+                  ></textarea>
+                </label>
+                @if (form.invalid && form.touched) {
+                  <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
+                    Enter a mark between 0 and {{ question.maxScore }}.
+                  </p>
+                }
+                <button
+                  type="submit"
+                  class="button-primary"
+                  [disabled]="saving() || syncRequired()"
+                >
+                  {{ saving() ? 'Saving…' : submission.score === null ? 'Save mark' : 'Update mark' }}
+                </button>
+              </form>
+            } @else {
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-headline-md font-semibold text-on-surface">
+                  {{
+                    submission.score === null
+                      ? 'Awaiting instructor grading'
+                      : 'Mark: ' + submission.score + ' / ' + question.maxScore
+                  }}
+                </h3>
+                <span class="text-body-sm text-text-secondary">
+                  {{ graded() }} graded
+                </span>
+              </div>
+              @if (submission.feedback) {
+                <p class="mt-3 whitespace-pre-wrap text-body-md text-text-secondary">
+                  {{ submission.feedback }}
                 </p>
               }
-              <button class="button-primary" [disabled]="saving() || syncRequired()">
-                {{ saving() ? 'Saving…' : submission.score === null ? 'Save mark' : 'Update mark' }}
-              </button>
-            </form>
-          } @else {
-            <h3 class="text-lg font-semibold">
-              {{
-                submission.score === null
-                  ? 'Awaiting instructor grading'
-                  : 'Mark: ' + submission.score + ' / ' + question.maxScore
-              }}
-            </h3>
-            @if (submission.feedback) {
-              <p class="mt-3 whitespace-pre-wrap text-textSecondary">{{ submission.feedback }}</p>
             }
+          </section>
+        }
+
+        @if (attempt()) {
+          <app-code-execution-panel
+            [(stdin)]="stdin"
+            [output]="output()"
+            [running]="running()"
+          />
+        }
+      </div>
+
+      <!-- Right Column: Code Editor -->
+      @if (attempt()) {
+        <section class="glass-surface flex flex-col overflow-hidden rounded-card xl:col-span-7">
+          <header class="flex flex-wrap items-center justify-between gap-3 border-b glass-divider px-5 py-3.5">
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="form-label flex items-center gap-2">
+                <span>Language</span>
+                <select
+                  class="form-input w-32"
+                  [ngModel]="language()"
+                  (ngModelChange)="changeLanguage(+$event)"
+                  [disabled]="!editable()"
+                >
+                  <option [ngValue]="1">C++</option>
+                  <option [ngValue]="2">Java</option>
+                  <option [ngValue]="3">Python</option>
+                </select>
+              </label>
+              <app-status-badge [tone]="submission() ? 'success' : active() ? 'warning' : 'neutral'">
+                {{
+                  submission()
+                    ? 'Submitted · Read only'
+                    : active()
+                      ? 'Draft · Not submitted'
+                      : 'No submission'
+                }}
+              </app-status-badge>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                class="button-primary"
+                [disabled]="!code().trim() || running() || questionLoading()"
+                (click)="run()"
+              >
+                {{ running() ? 'Running…' : 'Run code' }}
+              </button>
+              <button type="button" class="button-secondary" (click)="download()">
+                Download code
+              </button>
+            </div>
+          </header>
+
+          <div class="flex min-h-[600px] flex-1">
+            <app-code-editor
+              [code]="code()"
+              [language]="languageName()"
+              [readOnly]="!editable()"
+              (changed)="edit($event.code)"
+            />
+          </div>
+
+          @if (editable()) {
+            <footer class="flex flex-wrap items-center justify-between gap-3 border-t glass-divider px-5 py-3.5">
+              <p class="max-w-xl text-body-sm text-text-secondary">
+                Drafts stay on this page until you leave. Submit each question once; submitted code
+                cannot be edited.
+              </p>
+              <button
+                type="button"
+                class="button-primary"
+                [disabled]="!code().trim() || code().length > 100000 || saving()"
+                (click)="confirm.set('submit')"
+              >
+                Submit this question
+              </button>
+            </footer>
           }
         </section>
       }
-    }
+    </div>
   }
+
   @if (actionError()) {
-    <p class="text-statusError" role="alert">{{ actionError() }}</p>
+    <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
+      {{ actionError() }}
+    </p>
   }
 
   @if (confirm(); as action) {

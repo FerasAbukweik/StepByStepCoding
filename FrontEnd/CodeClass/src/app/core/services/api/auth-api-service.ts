@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Urls } from '../../constants/urls';
 import { LoginDTO } from '../../DTO/auth/login.dto';
@@ -14,8 +14,8 @@ export class AuthApiService {
     return this.http.post<void>(`${this.url}/login`, request);
   }
 
-  me() {
-    return this.http.get<UserDTO>(`${this.url}/me`);
+  me(context?: HttpContext) {
+    return this.http.get<UserDTO>(`${this.url}/me`, context ? { context } : undefined);
   }
 
   refresh() {

@@ -15,6 +15,4 @@ public sealed class CreateLectureDTO
 
     [Required, MaxLength(250)]
     public required string Title { get; set; }
-
-    public required DateTimeOffset ScheduledStart { get; set; }
 }

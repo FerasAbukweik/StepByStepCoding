@@ -42,7 +42,7 @@ export class UsersService {
     return this.api.search(page, this.pageSize, { role, search: term.trim() }).pipe(
       tap((result) => {
         this.users.update((items) => [...items, ...result.items]);
-        this.total.set(result.totalCount);
+        this.total.set(result.allItemsCount);
         this.loaded.set(true);
       }),
       trackRequest(this.loading, this.error),

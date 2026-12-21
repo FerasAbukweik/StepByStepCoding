@@ -64,7 +64,8 @@ public sealed class ExamRepository(ApplicationDbContext context) : Repository<Ex
             DurationMinutes = exam.DurationMinutes,
             Status = exam.Status,
             CourseName = exam.Section.Course!.Name,
-            SectionName = exam.Section.Name
+            SectionName = exam.Section.Name,
+            TotalMark = exam.Questions.Sum(question => (decimal?)question.MaxScore) ?? 0m
         });
     }
 

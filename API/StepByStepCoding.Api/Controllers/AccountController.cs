@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Contracts;
 using StepByStepCoding.ExtensionMethods;
 using StepByStepCoding.Filters;
 using StepByStepCoding.Security.Contracts.Services;
@@ -20,14 +19,6 @@ public sealed class AccountController(
 {
     [HttpGet("me")]
     public ActionResult<UserDTO> Me() => Ok(User.ToUserDTO());
-
-    [HttpPost("logout")]
-    public IActionResult Logout()
-    {
-        cookies.RemoveTokens();
-
-        return NoContent();
-    }
 
     [SecurityTransactional]
     [HttpPost("change-password")]

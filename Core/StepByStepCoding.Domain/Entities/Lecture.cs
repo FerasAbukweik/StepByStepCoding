@@ -10,8 +10,6 @@ public sealed class Lecture : AcademicEntity
 
     public string Title { get; private set; } = null!;
 
-    public DateTimeOffset ScheduledStart { get; private set; }
-
     public DateTimeOffset? StartedAt { get; private set; }
 
     public DateTimeOffset? EndedAt { get; private set; }
@@ -24,7 +22,7 @@ public sealed class Lecture : AcademicEntity
 
     private Lecture() { }
 
-    public Lecture(Guid sectionId, string title, DateTimeOffset scheduledStart)
+    public Lecture(Guid sectionId, string title)
     {
         var errors = new List<string>();
 
@@ -39,7 +37,6 @@ public sealed class Lecture : AcademicEntity
 
         SectionId = sectionId;
         Title = title.Trim();
-        ScheduledStart = scheduledStart.ToUniversalTime();
         Status = LectureStatus.Scheduled;
     }
 
@@ -57,7 +54,7 @@ public sealed class Lecture : AcademicEntity
         MarkChanged();
     }
 
-    public void Update(string title, DateTimeOffset scheduledStart)
+    public void Update(string title)
     {
         var errors = new List<string>();
 
@@ -71,7 +68,6 @@ public sealed class Lecture : AcademicEntity
             throw new BusinessRuleException(string.Join(" ", errors));
 
         Title = title.Trim();
-        ScheduledStart = scheduledStart.ToUniversalTime();
         MarkChanged();
     }
 

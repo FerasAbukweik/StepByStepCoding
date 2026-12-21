@@ -7,10 +7,14 @@ export const authGuard: CanActivateFn = (_, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  return auth.me().pipe(
+  return auth.me({ silent: state.url === '/' }).pipe(
     map(() => true),
     catchError(() =>
-      of(router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } })),
+      of(
+        state.url === '/'
+          ? router.createUrlTree(['/welcome'])
+          : router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } }),
+      ),
     ),
   );
 };

@@ -55,7 +55,9 @@ public sealed class SectionsController(IMediator mediator) : ControllerBase
         {
             CourseId = request.CourseId,
             InstructorId = request.InstructorId,
-            Name = request.Name
+            Name = request.Name,
+            StartTime = request.StartTime,
+            Days = request.Days
         }, cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { id }, new { id });
@@ -71,7 +73,9 @@ public sealed class SectionsController(IMediator mediator) : ControllerBase
             Id = id,
             Version = request.Version,
             InstructorId = request.InstructorId,
-            Name = request.Name
+            Name = request.Name,
+            StartTime = request.StartTime,
+            Days = request.Days
         }, cancellationToken);
 
         return NoContent();

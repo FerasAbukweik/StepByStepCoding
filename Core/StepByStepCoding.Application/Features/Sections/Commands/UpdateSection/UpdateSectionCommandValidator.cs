@@ -11,5 +11,9 @@ public sealed class UpdateSectionCommandValidator : AbstractValidator<UpdateSect
         RuleFor(request => request.InstructorId).NotEqual(default(Guid));
         RuleFor(request => request.Name).NotEmpty().MaximumLength(150)
             .When(request => request.Name is not null);
+        RuleFor(request => request.Days).NotEmpty()
+            .When(request => request.Days is not null);
+        RuleForEach(request => request.Days).IsInEnum()
+            .When(request => request.Days is not null);
     }
 }

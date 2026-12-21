@@ -9,4 +9,5 @@ export interface ExamAttemptDTO {
   startedAt: string;
   expiresAt: string;
   status: AttemptStatus;
+  mark: number | null;
 }

@@ -5,6 +5,7 @@ using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Features.Submissions.Commands.GradeSubmission;
 using StepByStepCoding.Application.Features.Submissions.Commands.SubmitCode;
 using StepByStepCoding.Application.Features.Submissions.DTOs;
+using StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionByAttemptAndQuestion;
 using StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionDetail;
 using StepByStepCoding.Application.Features.Submissions.Queries.GetSubmissionsList;
 using StepByStepCoding.Application.Results;
@@ -44,6 +45,19 @@ public sealed class SubmissionsController(IMediator mediator) : ControllerBase
         return Ok(await mediator.Send(new GetSubmissionDetailQuery
         {
             Id = id
+        }, cancellationToken));
+    }
+
+    [HttpGet("attempt/{attemptId:guid}/question/{questionId:guid}")]
+    public async Task<ActionResult<SubmissionDetailDTO>> GetByAttemptAndQuestion(
+        Guid attemptId,
+        Guid questionId,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await mediator.Send(new GetSubmissionByAttemptAndQuestionQuery
+        {
+            AttemptId = attemptId,
+            QuestionId = questionId
         }, cancellationToken));
     }
 

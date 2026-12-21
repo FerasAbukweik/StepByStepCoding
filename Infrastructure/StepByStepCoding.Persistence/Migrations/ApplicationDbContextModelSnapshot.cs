@@ -311,9 +311,6 @@ namespace StepByStepCoding.Persistence.Migrations
                     b.Property<DateTime?>("LastModifiedDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTimeOffset>("ScheduledStart")
-                        .HasColumnType("datetimeoffset");
-
                     b.Property<Guid>("SectionId")
                         .HasColumnType("uniqueidentifier");
 
@@ -334,7 +331,7 @@ namespace StepByStepCoding.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SectionId", "ScheduledStart");
+                    b.HasIndex("SectionId");
 
                     b.ToTable("Lectures", (string)null);
                 });
@@ -353,6 +350,11 @@ namespace StepByStepCoding.Persistence.Migrations
                     b.Property<DateTime?>("CreationTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Days")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<Guid>("InstructorId")
                         .HasColumnType("uniqueidentifier");
 
@@ -366,6 +368,9 @@ namespace StepByStepCoding.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time");
 
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()

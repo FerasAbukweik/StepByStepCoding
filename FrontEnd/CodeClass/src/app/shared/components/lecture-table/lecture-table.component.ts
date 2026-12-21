@@ -1,13 +1,11 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { LectureDTO } from '../../../core/DTO/lectures/lecture.dto';
-import { AuthService } from '../../../core/services/data/auth-service';
-import { LectureStatusComponent } from '../lecture-status/lecture-status.component';
+import { EmptyStateComponent } from '../empty-state/empty-state.component';
+import { LectureRowComponent } from '../lecture-row/lecture-row.component';
 
 @Component({
   selector: 'app-lecture-table',
-  imports: [DatePipe, RouterLink, LectureStatusComponent],
+  imports: [LectureRowComponent, EmptyStateComponent],
   templateUrl: './lecture-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -17,6 +15,9 @@ export class LectureTableComponent {
   readonly changeStatus = output<LectureDTO>();
   readonly remove = output<LectureDTO>();
   readonly lectures = input.required<LectureDTO[]>();
-  readonly title = input('Lectures');
-  protected readonly auth = inject(AuthService);
+  readonly total = input<number | null>(null);
+  readonly loaded = input(true);
+  readonly title = input('Recent lectures');
+
+  protected readonly count = computed(() => this.total() ?? this.lectures().length);
 }

@@ -26,6 +26,9 @@ public sealed class SubmissionRepository(ApplicationDbContext context) : Reposit
     public Task<Submission?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default)
         => Visible(scope).SingleOrDefaultAsync(entity => entity.Id == id, ct);
 
+    public Task<Submission?> GetByAttemptAndQuestionAsync(Guid attemptId, Guid questionId, AcademicReadScope scope, CancellationToken ct = default)
+        => Visible(scope, attemptId, questionId).SingleOrDefaultAsync(ct);
+
     public Task<Pagination<SubmissionListDTO>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, Guid? questionId = null, CancellationToken cancellationToken = default)
     {
         return Visible(scope, parentId, questionId)

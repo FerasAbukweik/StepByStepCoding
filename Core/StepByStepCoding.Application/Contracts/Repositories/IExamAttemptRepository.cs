@@ -15,7 +15,7 @@ public interface IExamAttemptRepository : IRepository<ExamAttempt>
         AcademicReadScope scope,
         CancellationToken ct = default);
 
-    Task<ExamAttempt?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
+    Task<ExamAttemptResult?> GetVisibleAsync(Guid id, AcademicReadScope scope, CancellationToken ct = default);
 
-    Task<Pagination<ExamAttempt>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default);
+    Task<Pagination<ExamAttemptResult>> GetPage(AcademicReadScope scope, Guid? parentId, PageRequestDTO page, CancellationToken cancellationToken = default);
 }

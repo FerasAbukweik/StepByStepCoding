@@ -6,7 +6,6 @@ export interface LectureDTO {
   sectionId: string;
   fileId: string | null;
   title: string;
-  scheduledStart: string;
   startedAt: string | null;
   endedAt: string | null;
   status: LectureStatus;

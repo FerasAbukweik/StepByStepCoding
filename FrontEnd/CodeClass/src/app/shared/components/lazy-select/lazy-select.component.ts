@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { VisibleDirective } from '../../directives/visible.directive';
+import { IconComponent } from '../icon/icon.component';
 
 export interface SelectOption {
   id: string;
@@ -21,32 +22,38 @@ export interface SelectOption {
  */
 @Component({
   selector: 'app-lazy-select',
-  imports: [VisibleDirective],
+  imports: [VisibleDirective, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative block',
+    '[class.z-50]': 'open()',
     '(document:click)': 'outside($event)',
     '(keydown.escape)': 'open.set(false)',
   },
   template: `
     <button
       type="button"
-      class="form-input mt-2 flex w-full items-center justify-between gap-2 text-left"
-      [class.border-statusError]="invalid()"
+      class="form-input mt-2 flex w-full items-center justify-between gap-2 bg-surface-card text-left"
+      [class.has-error]="invalid()"
       [disabled]="disabled()"
       [attr.aria-expanded]="open()"
       [attr.aria-label]="ariaLabel() || null"
       (click)="open.update(toggle)"
     >
-      <span class="truncate" [class.text-textMuted]="!selectedLabel()">
+      <span class="truncate" [class.text-text-muted]="!selectedLabel()">
         {{ selectedLabel() || placeholder() }}
       </span>
-      <span aria-hidden="true">{{ open() ? '▴' : '▾' }}</span>
+      <app-icon
+        name="expand_more"
+        [size]="18"
+        class="text-text-muted transition-transform"
+        [class.rotate-180]="open()"
+      />
     </button>
 
     @if (open()) {
       <div
-        class="absolute inset-x-0 z-50 mt-1 max-h-60 overflow-y-auto shadow-lg overscroll-contain rounded border border-borderPrimary bg-surface text-sm"
+        class="absolute inset-x-0 z-50 mt-2 max-h-64 overflow-y-auto overscroll-contain rounded-control border border-borderPrimary bg-surface-card p-1.5 text-sm shadow-lg custom-scrollbar"
         role="listbox"
         [attr.aria-busy]="loading()"
       >
@@ -54,35 +61,45 @@ export interface SelectOption {
           <button
             type="button"
             role="option"
-            class="block w-full px-3 py-2 text-left text-textSecondary hover:bg-surfaceHover aria-selected:bg-accentSelectedBg"
+            class="flex w-full items-center justify-between rounded-sm px-3 py-2 text-left text-text-secondary transition-colors hover:bg-ios-blue-tint/50 aria-selected:bg-ios-blue-tint aria-selected:text-ios-blue-hover"
             [attr.aria-selected]="!value()"
             (click)="choose('')"
           >
-            {{ emptyLabel() }}
+            <span class="truncate">{{ emptyLabel() }}</span>
+            @if (!value()) {
+              <app-icon name="check" [size]="16" />
+            }
           </button>
         }
         @for (option of options(); track option.id) {
           <button
             type="button"
             role="option"
-            class="block w-full truncate px-3 py-2 text-left hover:bg-surfaceHover aria-selected:bg-accentSelectedBg"
+            class="flex w-full items-center justify-between rounded-sm px-3 py-2 text-left text-on-surface transition-colors hover:bg-ios-blue-tint/50 aria-selected:bg-ios-blue-tint aria-selected:text-ios-blue-hover"
             [attr.aria-selected]="option.id === value()"
             (click)="choose(option.id)"
           >
-            {{ option.label }}
+            <span class="truncate">{{ option.label }}</span>
+            @if (option.id === value()) {
+              <app-icon name="check" [size]="16" />
+            }
           </button>
         }
         @if (error()) {
-          <p class="p-3 text-statusError" role="alert">{{ error() }}</p>
-          <button type="button" class="w-full p-2 text-accentBlue" (click)="more.emit()">
+          <p class="px-3 py-2 text-error" role="alert">{{ error() }}</p>
+          <button
+            type="button"
+            class="w-full rounded-sm px-3 py-2 text-center font-medium text-ios-blue-hover hover:bg-ios-blue-tint/50"
+            (click)="more.emit()"
+          >
             Retry
           </button>
         } @else if (loading()) {
-          <p class="p-3 text-textMuted" role="status">Loading…</p>
+          <p class="px-3 py-2 text-text-muted" role="status">Loading…</p>
         } @else if (hasMore()) {
           <div appVisible (appVisible)="more.emit()" class="h-6" aria-hidden="true"></div>
         } @else if (!options().length) {
-          <p class="p-3 text-textMuted" role="status">Nothing to choose from.</p>
+          <p class="px-3 py-2 text-text-muted" role="status">Nothing to choose from.</p>
         }
       </div>
     }
@@ -92,9 +109,7 @@ export class LazySelectComponent {
   readonly options = input.required<SelectOption[]>();
   readonly value = input('');
   readonly placeholder = input('Select');
-  /** Adds a first option with an empty id, such as "All sections". Leave unset for none. */
   readonly emptyLabel = input<string | null>(null);
-  /** Shown when the chosen id is not among the options loaded so far. */
   readonly fallbackLabel = input('Selected item');
   readonly hasMore = input(false);
   readonly loading = input(false);
@@ -104,7 +119,6 @@ export class LazySelectComponent {
   readonly ariaLabel = input('');
 
   readonly chosen = output<string>();
-  /** Asks for the next page. Emitted when the end of the list becomes visible. */
   readonly more = output<void>();
 
   protected readonly open = signal(false);

@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Contracts;
 using StepByStepCoding.Controllers;
 using StepByStepCoding.Security.Contracts.Services;
 using StepByStepCoding.Security.DTOs.Auth;
@@ -79,6 +78,27 @@ public sealed class AuthControllerTests : TestBase
         result.Should().BeOfType<UnauthenticatedException>();
         auth.VerifyNoOtherCalls();
         cookies.Verify(service => service.RegisterTokens(It.IsAny<TokensDTO>()), Times.Never);
+    }
+
+    #endregion
+
+    #region Logout
+
+    [Fact]
+    public async Task Logout_DelegatesToAuthServiceAndReturnsNoContent()
+    {
+        // Arrange
+        var auth = new Mock<IAuthService>();
+        var cookies = new Mock<ICookieService>();
+        var controller = new AuthController(auth.Object, cookies.Object, new CommitActions());
+
+        // Act
+        var result = await controller.Logout(CancellationToken.None);
+
+        // Assert
+        result.Should().BeOfType<NoContentResult>();
+        auth.Verify(service => service.LogoutAsync(CancellationToken.None), Times.Once());
+        cookies.VerifyNoOtherCalls();
     }
 
     #endregion

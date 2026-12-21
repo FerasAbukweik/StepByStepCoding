@@ -6,14 +6,18 @@
   <form [formGroup]="form" (ngSubmit)="save()" class="space-y-5">
     <div formArrayName="questions" class="space-y-6">
       @for (row of questions.controls; track row; let i = $index) {
-        <fieldset [formGroupName]="i" [disabled]="questionsData.saving()" class="min-w-0 space-y-4">
+        <fieldset
+          [formGroupName]="i"
+          [disabled]="questionsData.saving()"
+          class="glass-surface min-w-0 space-y-4 rounded-card p-5"
+        >
           @if (!question()) {
-            <div class="flex items-center justify-between border-b border-borderSubtle pb-2">
-              <h3 class="font-semibold">Question {{ i + 1 }}</h3>
+            <div class="flex items-center justify-between border-b glass-divider pb-2.5">
+              <h3 class="text-base font-semibold text-on-surface">Question {{ i + 1 }}</h3>
               @if (questions.length > 1) {
                 <button
                   type="button"
-                  class="text-sm text-statusError"
+                  class="text-sm font-medium text-error hover:underline"
                   (click)="questions.removeAt(i)"
                   [attr.aria-label]="'Remove question ' + (i + 1)"
                 >
@@ -67,7 +71,7 @@
             </label>
           </div>
           @if (row.invalid && row.touched) {
-            <p class="text-sm text-statusError" role="alert">
+            <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
               Enter a title, description, valid mark and display order.
             </p>
           }
@@ -85,14 +89,16 @@
       </button>
     }
     @if (questions.hasError('duplicateOrder')) {
-      <p class="text-sm text-statusError" role="alert">
+      <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
         Each question needs a different display order.
       </p>
     }
     @if (questionsData.actionError()) {
-      <p class="text-sm text-statusError" role="alert">{{ questionsData.actionError() }}</p>
+      <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
+        {{ questionsData.actionError() }}
+      </p>
     }
-    <footer class="flex justify-end gap-3">
+    <footer class="flex justify-end gap-3 border-t glass-divider pt-4">
       <button
         type="button"
         class="button-secondary"

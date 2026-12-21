@@ -117,7 +117,7 @@ export class ExamFormComponent implements OnInit {
       .subscribe((result) => {
         this.sectionPage = page;
         this.sectionCount += result.items.length;
-        this.moreSections.set(this.sectionCount < result.totalCount);
+        this.moreSections.set(this.sectionCount < result.allItemsCount);
         const sections = result.items.filter(
           (section) =>
             this.auth.hasRole(UserRole.Admin) || section.instructorId === this.auth.user()?.id,

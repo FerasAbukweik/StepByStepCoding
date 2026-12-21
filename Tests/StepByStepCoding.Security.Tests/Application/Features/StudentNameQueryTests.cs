@@ -4,7 +4,9 @@ using StepByStepCoding.Application.Contracts.Services.Application;
 using StepByStepCoding.Application.Features.Enrollments.Queries.GetEnrollmentDetail;
 using StepByStepCoding.Application.Features.ExamAttempts.Queries.GetExamAttemptDetail;
 using StepByStepCoding.Application.Models;
+using StepByStepCoding.Application.Results;
 using StepByStepCoding.Domain.Entities;
+using StepByStepCoding.Domain.Enums;
 
 namespace StepByStepCoding.Security.Tests.Application.Features;
 
@@ -43,7 +45,17 @@ public sealed class StudentNameQueryTests(ITestOutputHelper output) : TestBase(o
     {
         // Arrange
         var start = Fixture.Create<DateTimeOffset>();
-        var attempt = new ExamAttempt(Fixture.Create<Guid>(), Fixture.Create<Guid>(), start, start.AddHours(1));
+        var attempt = new ExamAttemptResult
+        {
+            Id = Fixture.Create<Guid>(),
+            Version = Fixture.Create<Guid>(),
+            ExamId = Fixture.Create<Guid>(),
+            StudentId = Fixture.Create<Guid>(),
+            StartedAt = start,
+            ExpiresAt = start.AddHours(1),
+            Status = AttemptStatus.InProgress,
+            Mark = 15.5m
+        };
         var request = new GetExamAttemptDetailQuery { Id = attempt.Id };
         var scope = Fixture.Create<AcademicReadScope>();
         var name = Fixture.Create<string>();
@@ -63,6 +75,7 @@ public sealed class StudentNameQueryTests(ITestOutputHelper output) : TestBase(o
         // Assert
         result.StudentId.Should().Be(attempt.StudentId);
         result.StudentName.Should().Be(name);
+        result.Mark.Should().Be(15.5m);
     }
 
     #endregion

@@ -20,7 +20,7 @@ public sealed class AcademicQueryTests(ITestOutputHelper output) : TestBase(outp
     {
         // Arrange
         var scope = new AcademicReadScope(Fixture.Create<Guid>(), role, Fixture.Create<Guid>());
-        var section = new Section(Fixture.Create<Guid>(), assigned ? scope.UserId : Fixture.Create<Guid>(), "A");
+        var section = new Section(Fixture.Create<Guid>(), assigned ? scope.UserId : Fixture.Create<Guid>(), "A", new TimeOnly(10, 0), [DaysEnum.Sunday]);
         var enrollment = new Enrollment(section.Id, scope.UserId);
         enrollment.Update(active);
         section.Enrollments.Add(enrollment);
@@ -55,7 +55,7 @@ public sealed class AcademicQueryTests(ITestOutputHelper output) : TestBase(outp
         // Arrange
         var now = DateTimeOffset.UtcNow;
         var scope = new AcademicReadScope(Fixture.Create<Guid>(), UserRole.Student, Fixture.Create<Guid>());
-        var section = new Section(Fixture.Create<Guid>(), Fixture.Create<Guid>(), "A");
+        var section = new Section(Fixture.Create<Guid>(), Fixture.Create<Guid>(), "A", new TimeOnly(10, 0), [DaysEnum.Sunday]);
         var enrollment = new Enrollment(section.Id, scope.UserId);
         enrollment.Update(active);
         section.Enrollments.Add(enrollment);
@@ -120,12 +120,12 @@ public sealed class AcademicQueryTests(ITestOutputHelper output) : TestBase(outp
     {
         // Arrange
         var scope = new AcademicReadScope(Fixture.Create<Guid>(), role, Fixture.Create<Guid>());
-        var section = new Section(Fixture.Create<Guid>(), assigned ? scope.UserId : Fixture.Create<Guid>(), "A");
+        var section = new Section(Fixture.Create<Guid>(), assigned ? scope.UserId : Fixture.Create<Guid>(), "A", new TimeOnly(10, 0), [DaysEnum.Sunday]);
         if (enrolled)
             section.Enrollments.Add(new Enrollment(section.Id, scope.UserId));
 
         var now = DateTimeOffset.UtcNow;
-        var lecture = new Lecture(section.Id, "Lecture", now);
+        var lecture = new Lecture(section.Id, "Lecture");
         if (status != LectureStatus.Scheduled)
             lecture.Start(now);
         if (status == LectureStatus.Ended)

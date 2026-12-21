@@ -4,8 +4,8 @@ using Microsoft.Extensions.Options;
 using Serilog;
 using StepByStepCoding.Application.Contracts.Security;
 using StepByStepCoding.Application.ExtensionMethods;
-using StepByStepCoding.Contracts;
 using StepByStepCoding.Options;
+using StepByStepCoding.Security.Contracts.Services;
 using StepByStepCoding.Services;
 
 namespace StepByStepCoding.ExtensionMethods;

@@ -2,7 +2,6 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Contracts;
 using StepByStepCoding.Controllers;
 using StepByStepCoding.Security.Contracts.Services;
 using StepByStepCoding.Security.DTOs.Account;

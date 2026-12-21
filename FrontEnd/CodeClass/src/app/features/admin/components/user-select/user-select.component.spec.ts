@@ -64,12 +64,12 @@ describe('UserSelectComponent', () => {
       id: String(id),
       fullName: 'Student ' + id,
     }));
-    page(1).flush({ items, totalCount: 21 });
+    page(1).flush({ items, allItemsCount: 21 });
     fixture.detectChanges();
 
     intersect();
     intersect();
-    page(2).flush({ items: [{ id: '20', fullName: 'Last student' }], totalCount: 21 });
+    page(2).flush({ items: [{ id: '20', fullName: 'Last student' }], allItemsCount: 21 });
     fixture.detectChanges();
 
     expect(root.querySelectorAll('[aria-pressed]')).toHaveLength(21);
@@ -93,7 +93,7 @@ describe('UserSelectComponent', () => {
     root.querySelector('input')!.value = '  Firas  ';
     root.querySelector('button')!.click();
     expect(previous.cancelled).toBe(true);
-    page(1, 'Firas').flush({ items: [], totalCount: 0 });
+    page(1, 'Firas').flush({ items: [], allItemsCount: 0 });
     fixture.detectChanges();
     expect(root.textContent).toContain('No matching accounts.');
   });

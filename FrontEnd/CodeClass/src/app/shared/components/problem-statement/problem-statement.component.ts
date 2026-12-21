@@ -7,17 +7,17 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     @for (block of blocks(); track $index) {
       @if (block.code) {
         <pre
-          class="overflow-auto rounded-lg border border-borderPrimary bg-editor p-4 font-mono text-sm whitespace-pre-wrap break-words"
+          class="overflow-auto rounded-control border border-borderPrimary bg-surface-card p-4 font-mono text-code-sm text-on-surface whitespace-pre-wrap break-words"
           >{{ block.text }}</pre>
       } @else {
-        <p class="whitespace-pre-wrap break-words leading-relaxed">{{ block.text }}</p>
+        <p class="whitespace-pre-wrap break-words text-body-md text-on-surface">{{ block.text }}</p>
       }
     }
     @if (image()) {
       <img
         [src]="image()"
         alt="Question illustration"
-        class="max-h-80 max-w-full rounded-lg object-contain"
+        class="max-h-80 max-w-full rounded-control object-contain"
       />
     }
   </div>`,

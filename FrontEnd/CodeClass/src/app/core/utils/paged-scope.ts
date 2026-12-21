@@ -25,7 +25,7 @@ export class PagedScope<T extends { id: string }> {
   append(page: PageDTO<T>): void {
     const known = new Set(this.items().map((item) => item.id));
     this.items.update((items) => [...items, ...page.items.filter((item) => !known.has(item.id))]);
-    this.total.set(page.totalCount);
+    this.total.set(page.allItemsCount);
     this.loaded.set(true);
   }
 
@@ -37,7 +37,7 @@ export class PagedScope<T extends { id: string }> {
       const fresh = new Set(page.items.map((item) => item.id));
       this.items.update((items) => [...page.items, ...items.filter((item) => !fresh.has(item.id))]);
     }
-    this.total.set(page.totalCount);
+    this.total.set(page.allItemsCount);
     this.loaded.set(true);
   }
 }

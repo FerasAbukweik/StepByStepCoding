@@ -6,10 +6,12 @@ import { RouterLink } from '@angular/router';
 import { UsersService } from '../../../core/services/data/users-service';
 import { AuthService } from '../../../core/services/data/auth-service';
 import { UserRole } from '../../../core/enums/user-role';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-users',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PageHeaderComponent, IconComponent],
   providers: [UsersService],
   templateUrl: './users.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

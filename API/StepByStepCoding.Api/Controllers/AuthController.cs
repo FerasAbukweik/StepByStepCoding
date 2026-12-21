@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Exceptions;
 using StepByStepCoding.Application.Utilities;
-using StepByStepCoding.Contracts;
 using StepByStepCoding.Filters;
 using StepByStepCoding.Security.Contracts.Services;
 using StepByStepCoding.Security.DTOs.Auth;
@@ -48,5 +47,13 @@ public sealed class AuthController(IAuthService auth, ICookieService cookies, Co
         var tokens = await auth.RefreshTokenAsync(refreshToken, ct);
         actions.Enqueue(() => cookies.RegisterTokens(tokens));
         return Ok();
+    }
+
+    [SecurityTransactional]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout(CancellationToken ct)
+    {
+        await auth.LogoutAsync(ct);
+        return NoContent();
     }
 }

@@ -1,111 +1,105 @@
-<div class="min-h-dvh bg-app flex flex-col">
-  <div class="h-14 px-6 border-b border-borderPrimary flex items-center justify-between">
-    <span class="font-mono font-semibold">
-      CodeClass
-      <span class="text-textMuted font-normal ml-2 text-xs">/ Account access</span>
-    </span>
-    <button class="icon-button" (click)="theme.toggle()" aria-label="Change color theme">
-      <app-icon name="light_mode" />
-    </button>
-  </div>
-  <main class="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-14">
-    <div class="w-full max-w-md">
-      <div class="mb-7 text-center">
-        <div class="font-semibold text-2xl font-mono tracking-tight">CodeClass</div>
-        <div class="text-textSecondary text-sm mt-2">Department of Computer Science</div>
+<div class="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-6">
+  <app-ambient-blobs />
+
+  <main class="w-full max-w-[420px]">
+    <!-- Brand -->
+    <div class="mb-8 flex flex-col items-center gap-3 text-center">
+      <span
+        class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-ios-blue text-white"
+        style="box-shadow: var(--primary-shadow)"
+        aria-hidden="true"
+      >
+        <app-icon name="code" [size]="24" />
+      </span>
+      <span class="text-headline-md font-semibold tracking-tight text-on-surface">CodeClass</span>
+    </div>
+
+    <!-- Frosted Glass Auth Card -->
+    <section class="glass-surface rounded-card p-6 sm:p-8">
+      <div class="mb-6">
+        <h1 class="text-headline-lg font-semibold text-on-surface">Welcome back</h1>
+        <p class="mt-1.5 text-body-md text-text-secondary">Sign in with your university account.</p>
       </div>
-      <div class="w-full bg-pane border border-border rounded-lg p-6 shadow-sm sm:p-8">
-        <div class="mb-5">
-          <h1 class="text-3xl font-semibold text-text-primary tracking-tight">Sign in</h1>
-          <p class="text-text-secondary text-base mt-2">Use your university account.</p>
+
+      <form autocomplete="off" class="space-y-5" [formGroup]="form" (ngSubmit)="submit()">
+        @if (passwordChanged()) {
+          <div class="rounded-control bg-ios-blue-tint px-4 py-3 text-body-sm text-ios-blue-hover">
+            Password changed. Sign in with your new password.
+          </div>
+        }
+        @if (expired()) {
+          <div class="rounded-control bg-ios-blue-tint px-4 py-3 text-body-sm text-ios-blue-hover">
+            Your session expired. Sign in again to continue.
+          </div>
+        }
+
+        <div>
+          <label class="form-label mb-2" for="student-id">Student ID or Email</label>
+          <input
+            class="form-input"
+            [class.has-error]="form.controls.studentId.invalid && form.controls.studentId.touched"
+            id="student-id"
+            type="text"
+            formControlName="studentId"
+            autocomplete="off"
+            placeholder="e.g. 202301234"
+            [readOnly]="loading()"
+          />
         </div>
 
-        <form autocomplete="off" class="space-y-5" [formGroup]="form" (ngSubmit)="submit()">
-          @if (passwordChanged()) {
-            <div
-              class="border border-accentBlue/40 bg-accentSelectedBg text-focusOutline text-xs p-3"
-            >
-              Password changed. Sign in with your new password.
-            </div>
-          }
-          @if (expired()) {
-            <div
-              class="border border-accentBlue/40 bg-accentSelectedBg text-focusOutline text-xs p-3"
-            >
-              Your session expired. Sign in again to continue.
-            </div>
-          }
-
-          <div>
-            <label class="block text-sm font-medium text-text-primary mb-1.5" for="student-id">
-              Student ID or admin email
-            </label>
+        <div>
+          <label class="form-label mb-2" for="password">Password</label>
+          <div class="relative flex items-center">
             <input
-              class="w-full bg-editor border border-border rounded-[4px] px-3 py-3 text-base text-text-primary placeholder:text-text-muted focus-ring"
-              id="student-id"
-              type="text"
-              formControlName="studentId"
+              class="form-input pr-12"
+              [class.has-error]="form.controls.password.invalid && form.controls.password.touched"
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
               autocomplete="off"
               [readOnly]="loading()"
             />
+            <button
+              type="button"
+              class="icon-button absolute right-1.5 h-8 w-8"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              (click)="showPassword.update(toggle)"
+            >
+              <app-icon [name]="showPassword() ? 'visibility_off' : 'visibility'" [size]="18" />
+            </button>
           </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="block text-sm font-medium text-text-primary" for="password">
-                Password
-              </label>
-            </div>
-            <div class="relative flex items-center focus-ring-within rounded-[4px]">
-              <input
-                class="w-full bg-editor border border-border rounded-[4px] px-3 py-3 pr-14 text-base text-text-primary placeholder:text-text-muted focus:outline-none"
-                id="password"
-                [type]="showPassword() ? 'text' : 'password'"
-                formControlName="password"
-                autocomplete="off"
-                [readOnly]="loading()"
-              />
-              <button
-                type="button"
-                class="absolute right-2 text-sm text-text-secondary hover:text-text-primary font-medium px-1.5 py-0.5 rounded focus-ring"
-                (click)="showPassword.update(toggle)"
-              >
-                {{ showPassword() ? 'Hide' : 'Show' }}
-              </button>
-            </div>
-            <div class="mt-1.5">
-              <a class="text-sm text-btn-primary hover:underline" routerLink="/account-help">
-                Forgot password?
-              </a>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            class="w-full bg-btn-primary hover:bg-btn-primary-hover text-white font-medium text-base min-h-12 py-3 px-4 rounded-[4px] transition-colors focus-ring"
-            [disabled]="loading()"
-          >
-            {{ loading() ? 'Signing in…' : 'Sign in' }}
-          </button>
-          @if (form.invalid && form.touched) {
-            <p class="text-statusError text-xs">Enter your student ID or admin email and password.</p>
-          }
-        </form>
-
-        <div class="mt-6 pt-4 border-t border-subtle-divider text-sm text-text-secondary space-y-1">
-          <p>Accounts are created by your department administrator.</p>
-          <p>
-            <a class="text-btn-primary hover:underline" routerLink="/account-help">
-              Need help signing in?
+          <div class="mt-2">
+            <a
+              class="text-sm font-medium text-ios-blue-hover transition-colors hover:text-ios-blue"
+              routerLink="/account-help"
+            >
+              Forgot password?
             </a>
-          </p>
+          </div>
         </div>
+
+        @if (form.invalid && form.touched) {
+          <p class="text-body-sm text-error" role="alert">
+            Enter your student ID or email and password.
+          </p>
+        }
+
+        <button type="submit" class="button-primary w-full" [disabled]="loading()">
+          {{ loading() ? 'Signing in…' : 'Sign in' }}
+        </button>
+      </form>
+
+      <div class="mt-6 border-t glass-divider pt-5 text-center text-body-sm text-text-secondary">
+        <p>Accounts are created by your department administrator.</p>
+        <p class="mt-1">
+          <a
+            class="font-medium text-ios-blue-hover transition-colors hover:text-ios-blue"
+            routerLink="/account-help"
+          >
+            Need help signing in?
+          </a>
+        </p>
       </div>
-    </div>
+    </section>
   </main>
-  <footer
-    class="border-t border-borderSubtle px-6 py-4 text-xs text-center text-textMuted font-mono"
-  >
-    CodeClass · Computer Science learning environment
-  </footer>
 </div>

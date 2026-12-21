@@ -1,5 +1,4 @@
 import { LazySelectComponent, SelectOption } from '../../shared/components/lazy-select/lazy-select.component';
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,11 +10,15 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { ExamsService } from '../../core/services/data/exams-service';
 import { AuthService } from '../../core/services/data/auth-service';
 import { SectionsService } from '../../core/services/data/sections-service';
 import { ExamDTO } from '../../core/DTO/exams/exam.dto';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { ExamRowComponent } from '../../shared/components/exam-row/exam-row.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatePanelComponent } from '../../shared/components/state-panel/state-panel.component';
 import { VisibleDirective } from '../../shared/directives/visible.directive';
 import { ExamFormComponent } from '../admin/components/exam-form/exam-form.component';
@@ -23,8 +26,10 @@ import { ExamFormComponent } from '../admin/components/exam-form/exam-form.compo
 @Component({
   selector: 'app-exams',
   imports: [
-    DatePipe,
-    RouterLink,
+    PageHeaderComponent,
+    ExamRowComponent,
+    EmptyStateComponent,
+    IconComponent,
     StatePanelComponent,
     VisibleDirective,
     ExamFormComponent,

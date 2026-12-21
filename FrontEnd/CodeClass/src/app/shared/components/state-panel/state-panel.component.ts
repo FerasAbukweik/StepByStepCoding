@@ -1,18 +1,35 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { IconComponent } from '../icon/icon.component';
 
 @Component({
   selector: 'app-state-panel',
+  imports: [IconComponent],
   template: `@if (loading()) {
-      <div class="py-5 space-y-4" role="status" aria-label="Loading">
-        <div class="h-3 w-2/3 bg-borderSubtle rounded"></div>
-        <div class="h-3 w-full bg-borderSubtle rounded"></div>
-        <div class="h-3 w-4/5 bg-borderSubtle rounded"></div>
+      <div class="glass-surface rounded-card p-6 space-y-3" role="status" aria-label="Loading">
+        <div class="skeleton-pulse h-4 w-2/5 rounded-full"></div>
+        <div class="skeleton-pulse h-3.5 w-full rounded-full"></div>
+        <div class="skeleton-pulse h-3.5 w-4/5 rounded-full"></div>
       </div>
     } @else {
-      <div class="border-l-2 border-statusError bg-surface px-5 py-5 my-4" role="alert">
-        <h2 class="text-sm font-semibold mb-2">Couldn't load this page.</h2>
-        <p class="text-sm text-textSecondary mb-4">{{ message() }}</p>
-        <button type="button" class="button-secondary" (click)="retry.emit()">Try again</button>
+      <div
+        class="glass-surface flex flex-col items-start gap-4 rounded-card p-6 sm:flex-row sm:items-center sm:justify-between"
+        role="alert"
+      >
+        <div class="flex items-start gap-3">
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-error-tint text-error"
+            aria-hidden="true"
+          >
+            <app-icon name="error" [size]="20" />
+          </div>
+          <div>
+            <h2 class="text-base font-semibold text-on-surface">Something went wrong</h2>
+            <p class="mt-1 text-body-sm text-text-secondary">{{ message() }}</p>
+          </div>
+        </div>
+        <button type="button" class="button-secondary shrink-0" (click)="retry.emit()">
+          Try again
+        </button>
       </div>
     }`,
   changeDetection: ChangeDetectionStrategy.OnPush,

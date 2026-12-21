@@ -1,20 +1,23 @@
 <div class="page-container">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">CodeClass / Users</p>
-      <h1>Create an account</h1>
-      <p class="page-description">Add an account without signing out of your current session.</p>
-    </div>
-  </header>
+  <app-page-header
+    [crumbs]="[{ label: 'CodeClass', link: '/' }, { label: 'Users' }]"
+    title="Create an account"
+    description="Add an account without signing out of your current session."
+  />
+
   <section class="panel max-w-2xl">
     @if (created()) {
-      <p
-        class="mb-5 rounded-lg border border-statusLive bg-statusLiveBg p-4 text-statusLive"
+      <div
+        class="mb-6 flex items-start gap-3 rounded-control bg-success-tint px-4 py-3.5 text-success"
         role="status"
       >
-        Account created for {{ created() }}. You can now assign this user to a section.
-      </p>
+        <app-icon name="check_circle" [size]="20" class="mt-0.5 shrink-0" />
+        <p class="text-body-sm font-medium">
+          Account created for {{ created() }}. You can now assign this user to a section.
+        </p>
+      </div>
     }
+
     <form [formGroup]="form" (ngSubmit)="save()" class="space-y-5">
       <label class="form-label">
         Full name
@@ -43,11 +46,6 @@
           autocomplete="off"
           maxlength="256"
         />
-        @if (form.controls.role.value === studentRole) {
-          <span class="mt-1 block text-sm text-textSecondary">
-            The student signs in with this number.
-          </span>
-        }
       </label>
       <label class="form-label">
         Password
@@ -59,53 +57,66 @@
           maxlength="128"
         />
       </label>
-      <p class="text-sm text-textSecondary">
+      <p class="text-body-sm text-text-muted">
         Use at least 8 characters with uppercase and lowercase letters, a number, and a symbol.
       </p>
-      <fieldset class="space-y-3 rounded-lg border border-borderPrimary p-4">
-        <legend class="px-2 font-medium">Role</legend>
+
+      <fieldset class="space-y-3">
+        <legend class="form-label mb-2">Role</legend>
         @if (auth.hasRole(UserRole.Admin)) {
-          <label class="flex items-start gap-3">
+          <label
+            class="glass-interactive flex cursor-pointer items-start gap-3 rounded-control p-4"
+            [class.bg-ios-blue-tint]="form.controls.role.value === instructorRole"
+          >
             <input
               type="radio"
               formControlName="role"
               [value]="instructorRole"
-              class="mt-1 h-4 w-4 accent-accentBlue"
+              class="mt-1 h-4 w-4 accent-ios-blue"
             />
             <span>
-              Instructor
-              <span class="mt-1 block text-sm text-textSecondary">
+              <span class="font-medium text-on-surface">Instructor</span>
+              <span class="mt-0.5 block text-body-sm text-text-secondary">
                 Manage assigned sections, lectures, exams and grading.
               </span>
             </span>
           </label>
         }
-        <label class="flex items-start gap-3">
+        <label
+          class="glass-interactive flex cursor-pointer items-start gap-3 rounded-control p-4"
+          [class.bg-ios-blue-tint]="form.controls.role.value === studentRole"
+        >
           <input
             type="radio"
             formControlName="role"
             [value]="studentRole"
-            class="mt-1 h-4 w-4 accent-accentBlue"
+            class="mt-1 h-4 w-4 accent-ios-blue"
           />
           <span>
-            Student
-            <span class="mt-1 block text-sm text-textSecondary">
+            <span class="font-medium text-on-surface">Student</span>
+            <span class="mt-0.5 block text-body-sm text-text-secondary">
               Attend enrolled sections and submit exam answers.
             </span>
           </span>
         </label>
       </fieldset>
+
       @if (form.invalid && form.touched) {
-        <p class="text-sm text-statusError" role="alert">
+        <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
           Complete the required account details.
         </p>
       }
       @if (service.actionError()) {
-        <p class="text-sm text-statusError" role="alert">{{ service.actionError() }}</p>
+        <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
+          {{ service.actionError() }}
+        </p>
       }
+
       <footer class="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <a routerLink="/courses" class="text-accentBlue">Manage course sections →</a>
-        <button class="button-primary" [disabled]="service.saving()">
+        <a routerLink="/courses" class="text-sm font-medium text-ios-blue-hover hover:text-ios-blue">
+          Manage course sections →
+        </a>
+        <button type="submit" class="button-primary" [disabled]="service.saving()">
           {{ service.saving() ? 'Creating…' : 'Create account' }}
         </button>
       </footer>

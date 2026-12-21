@@ -13,20 +13,24 @@ import {
 } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, finalize, forkJoin, takeUntil, tap } from 'rxjs';
+import { Subject, Subscription, finalize, forkJoin, takeUntil, tap } from 'rxjs';
 import { ExamsService } from '../../../../core/services/data/exams-service';
 import { ExamQuestionsService } from '../../../../core/services/data/exam-questions-service';
 import { AttemptsService } from '../../../../core/services/data/attempts-service';
 import { SubmissionsService } from '../../../../core/services/data/submissions-service';
+import { FilesService } from '../../../../core/services/data/files-service';
 import { AuthService } from '../../../../core/services/data/auth-service';
 import { ToastService } from '../../../../core/services/local/toast-service';
 import { ProgrammingLanguage } from '../../../../core/enums/programming-language';
+import { CodeExecutionResultDTO } from '../../../../core/DTO/execution/code-execution-result.dto';
 import { catchErrorToast } from '../../../../core/Utilities/catch-error-toast';
 import { apiError } from '../../../../core/utils/api-error';
 import { AnswerDraft } from '../../models/answer-draft';
 import { CodeEditorComponent } from '../../../../shared/components/code-editor/code-editor.component';
+import { CodeExecutionPanelComponent } from '../../../../shared/components/code-execution-panel/code-execution-panel.component';
 import { ProblemStatementComponent } from '../../../../shared/components/problem-statement/problem-statement.component';
 import { StatePanelComponent } from '../../../../shared/components/state-panel/state-panel.component';
+import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge.component';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import {
   LazySelectComponent,
@@ -40,8 +44,10 @@ import {
     FormsModule,
     ReactiveFormsModule,
     CodeEditorComponent,
+    CodeExecutionPanelComponent,
     ProblemStatementComponent,
     StatePanelComponent,
+    StatusBadgeComponent,
     ConfirmDialogComponent,
     LazySelectComponent,
   ],
@@ -58,6 +64,7 @@ export class ExamWorkAreaComponent implements OnInit {
   protected readonly questionsData = inject(ExamQuestionsService);
   private readonly attemptsData = inject(AttemptsService);
   private readonly submissionsData = inject(SubmissionsService);
+  private readonly filesData = inject(FilesService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly destroy = inject(DestroyRef);
@@ -70,6 +77,10 @@ export class ExamWorkAreaComponent implements OnInit {
   protected readonly submission = this.submissionsData.current;
   protected readonly code = signal('');
   protected readonly language = signal<ProgrammingLanguage>(ProgrammingLanguage.Cpp);
+  protected readonly running = signal(false);
+  protected readonly stdin = signal('');
+  protected readonly output = signal<CodeExecutionResultDTO | null>(null);
+  private runRequest?: Subscription;
   protected readonly questionLoading = signal(false);
   protected readonly questionError = signal('');
   protected readonly confirm = signal<'submit' | 'finish' | null>(null);
@@ -150,6 +161,7 @@ export class ExamWorkAreaComponent implements OnInit {
     const timer = setInterval(() => this.now.set(Date.now()), 1000);
     this.destroy.onDestroy(() => {
       clearInterval(timer);
+      this.runRequest?.unsubscribe();
       this.selectionCancelled.next();
       this.selectionCancelled.complete();
     });
@@ -172,6 +184,9 @@ export class ExamWorkAreaComponent implements OnInit {
   }
 
   select(id: string): void {
+    this.runRequest?.unsubscribe();
+    this.running.set(false);
+    this.output.set(null);
     this.selectionCancelled.next();
     this.selectedQuestion.set(id);
     this.questionLoading.set(true);
@@ -283,6 +298,33 @@ export class ExamWorkAreaComponent implements OnInit {
   confirmAction(): void {
     if (this.confirm() === 'submit') this.submit();
     else this.finish();
+  }
+
+  run(): void {
+    const source = this.code();
+    if (!source.trim() || this.running() || this.questionLoading()) return;
+    const fileNames = { 1: 'main.cpp', 2: 'Main.java', 3: 'main.py' } as const;
+    const questionId = this.selectedQuestion();
+    this.runRequest?.unsubscribe();
+    this.running.set(true);
+    this.output.set(null);
+
+    this.runRequest = this.filesData
+      .run({
+        language: this.language(),
+        fileName: fileNames[this.language()],
+        code: source,
+        stdin: this.stdin(),
+      })
+      .pipe(
+        finalize(() => {
+          if (this.selectedQuestion() === questionId) this.running.set(false);
+        }),
+        takeUntilDestroyed(this.destroy),
+      )
+      .subscribe((result) => {
+        if (this.selectedQuestion() === questionId) this.output.set(result);
+      });
   }
 
   download(): void {

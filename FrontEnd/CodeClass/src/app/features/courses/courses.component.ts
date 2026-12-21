@@ -8,6 +8,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CourseListComponent } from '../../shared/components/course-list/course-list.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatePanelComponent } from '../../shared/components/state-panel/state-panel.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { CatalogFormComponent } from '../admin/components/catalog-form/catalog-form.component';
@@ -23,7 +26,10 @@ import { UserRole } from '../../core/enums/user-role';
 @Component({
   selector: 'app-courses',
   imports: [
+    PageHeaderComponent,
     CourseListComponent,
+    EmptyStateComponent,
+    IconComponent,
     StatePanelComponent,
     ConfirmDialogComponent,
     CatalogFormComponent,

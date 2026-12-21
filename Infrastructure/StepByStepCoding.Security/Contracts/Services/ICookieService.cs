@@ -1,6 +1,6 @@
 using StepByStepCoding.Security.DTOs.Tokens;
 
-namespace StepByStepCoding.Contracts;
+namespace StepByStepCoding.Security.Contracts.Services;
 
 public interface ICookieService
 {

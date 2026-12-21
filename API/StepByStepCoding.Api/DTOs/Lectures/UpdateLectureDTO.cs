@@ -22,6 +22,4 @@ public sealed class UpdateLectureDTO
 
     [MaxLength(250)]
     public string? Title { get; set; }
-
-    public DateTimeOffset? ScheduledStart { get; set; }
 }

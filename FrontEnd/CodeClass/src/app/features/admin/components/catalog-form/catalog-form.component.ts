@@ -1,5 +1,6 @@
 import { LazySelectComponent, SelectOption } from '../../../../shared/components/lazy-select/lazy-select.component';
 import { changedFields } from '../../../../core/Utilities/changed-fields';
+import { DAYS_OPTIONS, DaysEnum } from '../../../../core/enums/days.enum';
 import {
   computed,
   ChangeDetectionStrategy,
@@ -35,7 +36,7 @@ import { ToastService } from '../../../../core/services/local/toast-service';
   >
     <form [formGroup]="form" (ngSubmit)="save()" class="space-y-5">
       @if (type() === 'section' && !item()) {
-        <div class="form-label">
+        <div class="form-label relative z-30">
           Course
           <app-lazy-select
             placeholder="Select a course"
@@ -55,6 +56,30 @@ import { ToastService } from '../../../../core/services/local/toast-service';
         }}<input class="form-input mt-2" formControlName="name" maxlength="150"
       /></label>
       @if (type() === 'section') {
+        <label class="form-label">
+          Start time
+          <input type="time" class="form-input mt-2" formControlName="startTime" />
+        </label>
+        <fieldset class="space-y-2">
+          <legend class="form-label">Days</legend>
+          <div class="flex flex-wrap gap-2">
+            @for (day of dayOptions; track day.value) {
+              <button
+                type="button"
+                class="rounded-pill px-3.5 py-1.5 text-sm font-medium transition-colors"
+                [class]="
+                  isDaySelected(day.value)
+                    ? 'bg-ios-blue text-white'
+                    : 'glass-interactive text-text-secondary hover:text-on-surface'
+                "
+                [attr.aria-pressed]="isDaySelected(day.value)"
+                (click)="toggleDay(day.value)"
+              >
+                {{ day.short }}
+              </button>
+            }
+          </div>
+        </fieldset>
         <app-user-select
           [role]="UserRole.Instructor"
           [selectedId]="form.controls.instructorId.value"
@@ -63,12 +88,16 @@ import { ToastService } from '../../../../core/services/local/toast-service';
         />
       }
       @if (form.invalid && form.touched) {
-        <p class="text-sm text-statusError" role="alert">Complete the required fields.</p>
+        <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
+          Complete the required fields.
+        </p>
       }
       @if (error()) {
-        <p class="text-sm text-statusError" role="alert">{{ error() }}</p>
+        <p class="rounded-control bg-error-tint px-4 py-3 text-body-sm text-error" role="alert">
+          {{ error() }}
+        </p>
       }
-      <footer class="flex justify-end gap-3">
+      <footer class="flex justify-end gap-3 border-t glass-divider pt-4">
         <button
           type="button"
           class="button-secondary"
@@ -85,6 +114,7 @@ import { ToastService } from '../../../../core/services/local/toast-service';
 })
 export class CatalogFormComponent implements OnInit {
   protected readonly UserRole = UserRole;
+  protected readonly dayOptions = DAYS_OPTIONS;
   readonly type = input.required<'course' | 'section'>();
   readonly item = input<CourseDTO | SectionDTO | null>(null);
   readonly closed = output<void>();
@@ -110,19 +140,46 @@ export class CatalogFormComponent implements OnInit {
     name: ['', [Validators.required, Validators.maxLength(150)]],
     courseId: '',
     instructorId: '',
+    startTime: '',
+    days: this.formBuilder.control<DaysEnum[]>([]),
   });
 
   ngOnInit(): void {
     const item = this.item();
-    if (item) this.form.patchValue(item);
+    if (item) {
+      this.form.patchValue(item);
+      if (this.type() === 'section') {
+        const section = item as SectionDTO;
+        this.form.controls.startTime.setValue(section.startTime ? section.startTime.slice(0, 5) : '');
+        this.form.controls.days.setValue([...(section.days ?? [])]);
+      }
+    }
     if (this.type() === 'section') {
       this.form.controls.instructorId.addValidators(Validators.required);
       this.form.controls.instructorId.updateValueAndValidity();
+      this.form.controls.startTime.addValidators(Validators.required);
+      this.form.controls.startTime.updateValueAndValidity();
+      this.form.controls.days.addValidators(Validators.required);
+      this.form.controls.days.updateValueAndValidity();
       if (!item) {
         this.form.controls.courseId.addValidators(Validators.required);
         this.form.controls.courseId.updateValueAndValidity();
       }
     }
+  }
+
+  protected isDaySelected(day: DaysEnum): boolean {
+    return this.form.controls.days.value.includes(day);
+  }
+
+  protected toggleDay(day: DaysEnum): void {
+    const current = this.form.controls.days.value;
+    const next = current.includes(day)
+      ? current.filter((d) => d !== day)
+      : [...current, day].sort((a, b) => a - b);
+    this.form.controls.days.setValue(next);
+    this.form.controls.days.markAsDirty();
+    this.form.controls.days.markAsTouched();
   }
 
   protected readonly courseOptions = computed<SelectOption[]>(() =>
@@ -148,7 +205,7 @@ export class CatalogFormComponent implements OnInit {
       .subscribe((result) => {
         this.coursePage = page;
         this.courseCount += result.items.length;
-        this.moreCourses.set(this.courseCount < result.totalCount);
+        this.moreCourses.set(this.courseCount < result.allItemsCount);
         this.courses.update((items) => [...items, ...result.items]);
       });
   }
@@ -173,11 +230,36 @@ export class CatalogFormComponent implements OnInit {
           })
         : this.coursesData.create({ name: value.name.trim() });
     } else {
-      const section = { name: value.name.trim(), instructorId: value.instructorId };
-      action = item
-        ? this.sectionsData.update(item.id, {
-            version: item.version,
-            ...changedFields(item, section),
+      const existing = item as SectionDTO | null;
+      const startTime = value.startTime.length === 5 ? `${value.startTime}:00` : value.startTime;
+      const days = [...value.days].sort((a, b) => a - b);
+      const section = {
+        name: value.name.trim(),
+        instructorId: value.instructorId,
+        startTime,
+        days,
+      };
+      const existingDays = [...(existing?.days ?? [])].sort((a, b) => a - b);
+      const daysChanged =
+        existing !== null &&
+        (existingDays.length !== days.length ||
+          existingDays.some((day, index) => day !== days[index]));
+      action = existing
+        ? this.sectionsData.update(existing.id, {
+            version: existing.version,
+            ...changedFields(
+              {
+                name: existing.name,
+                instructorId: existing.instructorId,
+                startTime: existing.startTime,
+              },
+              {
+                name: section.name,
+                instructorId: section.instructorId,
+                startTime: section.startTime,
+              },
+            ),
+            ...(daysChanged ? { days } : {}),
           })
         : this.sectionsData.create({ ...section, courseId: value.courseId });
     }

@@ -47,7 +47,7 @@ export class EnrollmentsService {
     return this.api.list(sectionId, nextPage(this.enrollments().length, this.pageSize), this.pageSize).pipe(
       tap((result) => {
         this.enrollments.update((items) => [...items, ...result.items]);
-        this.total.set(result.totalCount);
+        this.total.set(result.allItemsCount);
         this.loaded.set(true);
       }),
       trackRequest(this.loading, this.error),

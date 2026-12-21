@@ -21,7 +21,7 @@ internal sealed class LectureConfig : IEntityTypeConfiguration<Lecture>
             .HasMaxLength(250)
             .IsRequired();
 
-        builder.HasIndex(entity => new { entity.SectionId, entity.ScheduledStart });
+        builder.HasIndex(entity => entity.SectionId);
 
         builder.HasOne(entity => entity.Section)
             .WithMany(entity => entity.Lectures)

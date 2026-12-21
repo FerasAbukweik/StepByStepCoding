@@ -1,22 +1,13 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>CodeClass · Computer Science</title>
+    <title>CodeClass</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0d1117" />
-    <script>
-      try {
-        const theme = localStorage.getItem('codeclass.theme');
-        document.documentElement.classList.toggle(
-          'dark',
-          theme ? theme === 'dark' : !matchMedia('(prefers-color-scheme: light)').matches,
-        );
-      } catch {}
-    </script>
+    <meta name="theme-color" content="#F5F7FB" />
   </head>
-  <body>
+  <body class="bg-surface text-on-surface antialiased">
     <app-root></app-root>
   </body>
 </html>

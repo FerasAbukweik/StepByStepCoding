@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../../core/services/data/auth-service';
 import { UserRole } from '../../../core/enums/user-role';
 import { apiError } from '../../../core/utils/api-error';
@@ -16,23 +17,29 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import {
   Observable,
   Subject,
+  catchError,
   defer,
   finalize,
-  defaultIfEmpty,
   of,
   switchMap,
   takeUntil,
   tap,
+  throwError,
 } from 'rxjs';
 import { ExamsService } from '../../../core/services/data/exams-service';
 import { ExamQuestionsService } from '../../../core/services/data/exam-questions-service';
 import { AttemptsService } from '../../../core/services/data/attempts-service';
 import { SubmissionsService } from '../../../core/services/data/submissions-service';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatePanelComponent } from '../../../shared/components/state-panel/state-panel.component';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
+import { UserAvatarComponent } from '../../../shared/components/user-avatar/user-avatar.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { VisibleDirective } from '../../../shared/directives/visible.directive';
 import { ExamFormComponent } from '../../admin/components/exam-form/exam-form.component';
@@ -49,7 +56,11 @@ import { ToastService } from '../../../core/services/local/toast-service';
     ProblemStatementComponent,
     DialogComponent,
     DatePipe,
-    RouterLink,
+    PageHeaderComponent,
+    StatusBadgeComponent,
+    UserAvatarComponent,
+    EmptyStateComponent,
+    IconComponent,
     StatePanelComponent,
     ConfirmDialogComponent,
     VisibleDirective,
@@ -293,16 +304,20 @@ export class ExamDetailComponent {
       this.error.set('');
       return this.examsData.refresh(id);
     }).pipe(
-      // Questions load when their `visible` sentinel shows. A student's own attempt decides
-      // what the page offers, so it is read here, and only when it is not already in memory.
-      switchMap(() =>
-        this.manager() ? of(undefined) : this.attemptsData.loadMore(id).pipe(defaultIfEmpty(undefined)),
-      ),
+      // Questions load when their `visible` sentinel shows. A student has at most one attempt per exam,
+      // so fetch it directly by exam ID via GET /api/examattempts/{examId}.
       switchMap(() => {
-        const selected = this.manager()
-          ? this.attempt()
-          : this.attemptsData.attempts().find((item) => item.studentId === this.auth.user()?.id);
-        return selected ? this.readAttempt(selected) : of(undefined);
+        if (this.manager()) {
+          const selected = this.attempt();
+          return selected ? this.readAttempt(selected) : of(undefined);
+        }
+        return this.attemptsData.refresh(id).pipe(
+          catchError((error) =>
+            error instanceof HttpErrorResponse && error.status === 404
+              ? of(undefined)
+              : throwError(() => error),
+          ),
+        );
       }),
       tap({ error: (error) => this.error.set(apiError(error)) }),
       catchErrorToast('Could not load this exam.', this.toast),

@@ -17,12 +17,17 @@ import { EMPTY, finalize, switchMap, tap } from 'rxjs';
 import { SectionsService } from '../../../core/services/data/sections-service';
 import { LecturesService } from '../../../core/services/data/lectures-service';
 import { ExamsService } from '../../../core/services/data/exams-service';
+import { EnrollmentsService } from '../../../core/services/data/enrollments-service';
 import { AuthService } from '../../../core/services/data/auth-service';
 import { UserRole } from '../../../core/enums/user-role';
+import { formatDays, formatTimeOnly } from '../../../core/enums/days.enum';
 import { ToastService } from '../../../core/services/local/toast-service';
 import { LectureDTO } from '../../../core/DTO/lectures/lecture.dto';
 import { LectureTableComponent } from '../../../shared/components/lecture-table/lecture-table.component';
 import { ExamTableComponent } from '../../../shared/components/exam-table/exam-table.component';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { LiveLectureBannerComponent } from '../../../shared/components/live-lecture-banner/live-lecture-banner.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatePanelComponent } from '../../../shared/components/state-panel/state-panel.component';
 import { VisibleDirective } from '../../../shared/directives/visible.directive';
 import { LectureFormComponent } from '../../admin/components/lecture-form/lecture-form.component';
@@ -31,6 +36,9 @@ import { LectureFormComponent } from '../../admin/components/lecture-form/lectur
   selector: 'app-section',
   imports: [
     RouterLink,
+    PageHeaderComponent,
+    LiveLectureBannerComponent,
+    IconComponent,
     LectureTableComponent,
     ExamTableComponent,
     StatePanelComponent,
@@ -47,7 +55,15 @@ export class SectionComponent {
   protected readonly sectionsData = inject(SectionsService);
   protected readonly lecturesData = inject(LecturesService);
   protected readonly examsData = inject(ExamsService);
+  protected readonly enrollmentsData = inject(EnrollmentsService);
   protected readonly section = this.sectionsData.current;
+  protected readonly sectionDescription = computed(() => {
+    const s = this.section();
+    if (!s) return '';
+    return [s.instructorName, formatDays(s.days), formatTimeOnly(s.startTime)]
+      .filter(Boolean)
+      .join(' · ');
+  });
   /** These lists live in the services, so coming back to this section shows them without fetching. */
   protected readonly lectureScope = computed(() =>
     this.lecturesData.scope({ sectionId: this.sectionId() }),

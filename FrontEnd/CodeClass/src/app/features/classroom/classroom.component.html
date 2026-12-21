@@ -1,29 +1,45 @@
 @if (loading() && !lecture()) {
-  <div class="p-6"><app-state-panel [loading]="true" /></div>
+  <div class="w-full px-4 py-5 sm:px-6 lg:px-8"><app-state-panel [loading]="true" /></div>
 } @else if (failed()) {
-  <div class="p-6"><app-state-panel message="Could not load this lecture." (retry)="load()" /></div>
+  <div class="w-full px-4 py-5 sm:px-6 lg:px-8">
+    <app-state-panel message="Could not load this lecture." (retry)="load()" />
+  </div>
 } @else if (lecture(); as lecture) {
   <div class="flex min-h-full flex-col">
-    <header class="bg-surface p-4 md:p-6">
-      <nav class="mb-3 flex flex-wrap items-center gap-2 text-xs text-textMuted">
-        <a routerLink="/courses" class="hover:text-textPrimary">My courses</a>
-        <span>/</span>
-        <span>{{ lecture.courseName }}</span>
-      </nav>
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-xl font-semibold">{{ lecture.title }}</h1>
-          <p class="mt-2 text-sm text-textSecondary">
-            {{ (lecture.instructorName || 'Instructor') }}
-          </p>
-        </div>
-        <app-lecture-status [status]="lecture.status" />
-      </div>
-    </header>
     @if (lecture.fileId; as id) {
-      <app-code-page [fileId]="id" [readOnly]="!auth.canTeach() || lecture.status !== 2" />
+      <app-code-page [fileId]="id" [readOnly]="!auth.canTeach() || lecture.status !== 2">
+        <nav aria-label="Breadcrumb" class="mb-1 flex flex-wrap items-center gap-1 text-xs font-medium text-text-muted">
+          <a routerLink="/" class="transition-colors hover:text-ios-blue-hover">CodeClass</a>
+          <app-icon name="chevron_right" [size]="14" />
+          <a routerLink="/courses" class="transition-colors hover:text-ios-blue-hover">Courses</a>
+          <app-icon name="chevron_right" [size]="14" />
+          <span class="text-text-secondary">{{ lecture.courseName || 'Lecture' }}</span>
+        </nav>
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="text-headline-md font-semibold tracking-tight text-on-surface sm:text-headline-lg">
+            {{ lecture.title }}
+          </h1>
+          <app-lecture-status [status]="lecture.status" />
+        </div>
+        <p class="mt-1 text-body-sm text-text-secondary">
+          {{ lecture.instructorName || 'Instructor' }}
+        </p>
+      </app-code-page>
     } @else {
-      <p class="p-6 text-textSecondary">No file has been added to this lecture yet.</p>
+      <div class="page-container flex flex-col gap-6">
+        <app-page-header
+          [crumbs]="[
+            { label: 'CodeClass', link: '/' },
+            { label: 'Courses', link: '/courses' },
+            { label: lecture.courseName || 'Lecture' },
+          ]"
+          [title]="lecture.title"
+          [description]="lecture.instructorName || 'Instructor'"
+        >
+          <app-lecture-status [status]="lecture.status" />
+        </app-page-header>
+        <app-empty-state icon="code" message="No file has been added to this lecture yet." />
+      </div>
     }
   </div>
 }

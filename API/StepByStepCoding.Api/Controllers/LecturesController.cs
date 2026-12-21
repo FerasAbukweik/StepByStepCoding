@@ -59,8 +59,7 @@ public sealed class LecturesController(IMediator mediator) : ControllerBase
             FileName = request.FileName,
             Language = request.Language,
             SectionId = request.SectionId,
-            Title = request.Title,
-            ScheduledStart = request.ScheduledStart
+            Title = request.Title
         }, cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { id }, new { id });
@@ -80,8 +79,7 @@ public sealed class LecturesController(IMediator mediator) : ControllerBase
             InitialCode = request.InitialCode,
             Id = id,
             Version = request.Version,
-            Title = request.Title,
-            ScheduledStart = request.ScheduledStart
+            Title = request.Title
         }, cancellationToken);
 
         return NoContent();

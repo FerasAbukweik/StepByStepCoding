@@ -22,8 +22,6 @@ public sealed class UpdateLectureCommand : IRequest, IInvalidateCache
 
     public string? Title { get; set; }
 
-    public DateTimeOffset? ScheduledStart { get; set; }
-
     public IEnumerable<string> Groups => FileId is Guid id
         ? [.. CacheGroups.Lecture.ItemAndLists(Id), .. CacheGroups.File.ItemAndLists(id)]
         : FileName is not null

@@ -30,9 +30,11 @@ export class ExamQuestionsService {
 
   /** The parent (section or exam) whose items are held, so returning to it keeps them and switching drops them. */
   private key: string | null = null;
+  private readonly questionsById = new Map<string, ExamQuestionDTO>();
 
   reset(): void {
     this.key = null;
+    this.questionsById.clear();
     this.questions.set([]);
     this.current.set(null);
     this.total.set(0);
@@ -51,8 +53,9 @@ export class ExamQuestionsService {
 
     return this.api.list(examId, nextPage(this.questions().length, this.pageSize), this.pageSize).pipe(
       tap((result) => {
+        for (const item of result.items) this.questionsById.set(item.id, item);
         this.questions.update((items) => [...items, ...result.items]);
-        this.total.set(result.totalCount);
+        this.total.set(result.allItemsCount);
         this.loaded.set(true);
       }),
       trackRequest(this.loading, this.error),
@@ -61,8 +64,14 @@ export class ExamQuestionsService {
   }
 
   get(id: string) {
-    const loaded = this.questions().find((question) => question.id === id);
-    return loaded ? of(loaded) : this.api.get(id);
+    const cached =
+      this.questionsById.get(id) ?? this.questions().find((question) => question.id === id);
+    if (cached) {
+      this.questionsById.set(cached.id, cached);
+      return of(cached);
+    }
+
+    return this.api.get(id).pipe(tap((question) => this.questionsById.set(question.id, question)));
   }
 
   createQuestions(request: CreateExamQuestionsDTO) {

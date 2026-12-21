@@ -107,7 +107,7 @@ public sealed class SaveChangesCommandHandlerTests : TestBase
         // Arrange
         var scope = new AcademicReadScope(Fixture.Create<Guid>(), role, Fixture.Create<Guid>());
         var now = DateTimeOffset.UtcNow;
-        var lecture = new Lecture(Fixture.Create<Guid>(), "Lecture", now);
+        var lecture = new Lecture(Fixture.Create<Guid>(), "Lecture");
         lecture.Start(now);
 
         var file = new LectureFile(lecture.Id, "main.cpp", ProgrammingLanguage.Cpp);

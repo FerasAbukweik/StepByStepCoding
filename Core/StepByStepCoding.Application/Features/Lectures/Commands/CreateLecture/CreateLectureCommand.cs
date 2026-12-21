@@ -14,8 +14,6 @@ public sealed class CreateLectureCommand : IRequest<Guid>, IInvalidateCache
 
     public required string Title { get; set; }
 
-    public required DateTimeOffset ScheduledStart { get; set; }
-
     public IEnumerable<string> Groups => FileName is null
         ? [CacheGroups.Lecture.List]
         : [CacheGroups.Lecture.List, CacheGroups.File.List];

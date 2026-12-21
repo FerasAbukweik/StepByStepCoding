@@ -20,6 +20,7 @@ public sealed class AuthServiceTests : TestBase
     private readonly Mock<ITokensService> tokens = new();
     private readonly Mock<IUserService> currentUser = new();
     private readonly Mock<IUsersRepository> userRepository = new();
+    private readonly Mock<ICookieService> cookies = new();
     private readonly Mock<IUnitOfWork<ApplicationSecurityDbContext>> unitOfWork = new();
     private readonly AuthService service;
 
@@ -34,7 +35,7 @@ public sealed class AuthServiceTests : TestBase
         userRepository.Setup(repository => repository.GetUsedFieldsAsync(It.IsAny<CheckUsedOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ExistingUserResult());
         var accounts = new AccountService(users.Object, userRepository.Object);
-        service = new AuthService(users.Object, tokens.Object, currentUser.Object, accounts, unitOfWork.Object);
+        service = new AuthService(users.Object, tokens.Object, currentUser.Object, accounts, cookies.Object, unitOfWork.Object);
     }
 
     #region Login
@@ -92,6 +93,29 @@ public sealed class AuthServiceTests : TestBase
         unitOfWork.VerifyNoOtherCalls();
         users.Verify(manager => manager.AccessFailedAsync(user),
             scenario == "wrong-password" ? Times.Once() : Times.Never());
+    }
+
+    [Fact]
+    public async Task Login_WithEmail_LooksUpUserByEmail()
+    {
+        // Arrange
+        var request = Fixture.Build<LoginDTO>().With(dto => dto.StudentId, " student@example.org ").Create();
+        var user = Fixture.Build<ApplicationUser>().OmitAutoProperties().With(entity => entity.Id, Fixture.Create<Guid>()).Create();
+        var expected = Fixture.Create<TokensDTO>();
+
+        users.Setup(manager => manager.FindByEmailAsync("student@example.org")).ReturnsAsync(user);
+        users.Setup(manager => manager.IsLockedOutAsync(user)).ReturnsAsync(false);
+        users.Setup(manager => manager.CheckPasswordAsync(user, request.Password)).ReturnsAsync(true);
+        users.Setup(manager => manager.ResetAccessFailedCountAsync(user)).ReturnsAsync(IdentityResult.Success);
+        tokens.Setup(manager => manager.GenerateAsync(user.Id, CancellationToken.None)).ReturnsAsync(expected);
+
+        // Act
+        var result = await service.LoginAsync(request);
+
+        // Assert
+        result.Should().BeSameAs(expected);
+        users.Verify(manager => manager.FindByEmailAsync("student@example.org"), Times.Once);
+        users.Verify(manager => manager.FindByNameAsync(It.IsAny<string>()), Times.Never);
     }
 
     #endregion
@@ -214,6 +238,37 @@ public sealed class AuthServiceTests : TestBase
         // Assert
         result.Should().BeSameAs(expected);
         tokens.Verify(manager => manager.RefreshAsync(token, cancellation.Token), Times.Once);
+    }
+
+    #endregion
+
+    #region Logout
+
+    [Theory]
+    [InlineData("refresh-token", true)]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    public async Task Logout_RemovesCookiesAndRevokesRefreshTokenOnlyWhenPresent(string? refreshToken, bool shouldRevoke)
+    {
+        // Arrange
+        using var cancellation = new CancellationTokenSource();
+        cookies.Setup(service => service.GetRefreshToken()).Returns(refreshToken);
+
+        WriteOutput("Arranged input", (nameof(refreshToken), refreshToken), (nameof(shouldRevoke), shouldRevoke));
+
+        // Act
+        await service.LogoutAsync(cancellation.Token);
+
+        // Assert
+        cookies.Verify(service => service.GetRefreshToken(), Times.Once);
+        cookies.Verify(service => service.RemoveTokens(), Times.Once);
+        tokens.Verify(
+            manager => manager.RevokeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            shouldRevoke ? Times.Once() : Times.Never());
+
+        if (shouldRevoke)
+            tokens.Verify(manager => manager.RevokeAsync(refreshToken!, cancellation.Token), Times.Once);
     }
 
     #endregion

@@ -42,7 +42,7 @@ export class SectionsService {
     return this.api.list(nextPage(this.sections().length, this.pageSize), this.pageSize, filters).pipe(
       tap((result) => {
         this.sections.update((items) => [...items, ...result.items]);
-        this.total.set(result.totalCount);
+        this.total.set(result.allItemsCount);
         this.loaded.set(true);
       }),
       trackRequest(this.loading, this.error),

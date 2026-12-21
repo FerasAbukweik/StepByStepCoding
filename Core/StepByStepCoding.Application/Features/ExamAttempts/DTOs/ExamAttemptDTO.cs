@@ -19,4 +19,6 @@ public sealed class ExamAttemptDTO
     public required DateTimeOffset ExpiresAt { get; init; }
 
     public required AttemptStatus Status { get; init; }
+
+    public decimal? Mark { get; init; }
 }

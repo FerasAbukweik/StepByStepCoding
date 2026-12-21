@@ -20,12 +20,23 @@ import { SignalRService } from '../../core/services/signalr/signalr-service';
 import { LectureDTO } from '../../core/DTO/lectures/lecture.dto';
 import { catchErrorToast } from '../../core/Utilities/catch-error-toast';
 import { CodePageComponent } from '../../shared/components/code-page/code-page.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatePanelComponent } from '../../shared/components/state-panel/state-panel.component';
 import { LectureStatusComponent } from '../../shared/components/lecture-status/lecture-status.component';
 
 @Component({
   selector: 'app-classroom',
-  imports: [RouterLink, CodePageComponent, StatePanelComponent, LectureStatusComponent],
+  imports: [
+    RouterLink,
+    IconComponent,
+    PageHeaderComponent,
+    EmptyStateComponent,
+    CodePageComponent,
+    StatePanelComponent,
+    LectureStatusComponent,
+  ],
   templateUrl: './classroom.component.html',
   host: { class: 'block min-h-full' },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -33,7 +33,7 @@ public sealed class CreateSectionCommandHandler(
         if (errors.Count > 0)
             throw new ValidationException(string.Join(" ", errors));
 
-        var entity = new Section(request.CourseId, request.InstructorId, request.Name);
+        var entity = new Section(request.CourseId, request.InstructorId, request.Name, request.StartTime, request.Days);
 
         repository.Add(entity);
 

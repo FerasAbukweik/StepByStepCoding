@@ -14,6 +14,8 @@ internal static class SectionDTOExtensionMethods
             CourseId = entity.CourseId,
             InstructorId = entity.InstructorId,
             Name = entity.Name,
+            StartTime = entity.StartTime,
+            Days = entity.Days,
             CourseName = entity.CourseName,
             InstructorName = instructorName
         };

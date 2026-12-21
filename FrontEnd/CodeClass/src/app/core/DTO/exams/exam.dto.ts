@@ -13,4 +13,5 @@ export interface ExamDTO {
   status: ExamStatus;
   courseName: string;
   sectionName: string;
+  totalMark: number;
 }

@@ -1,5 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap, tap, throwError } from 'rxjs';
 import { SubmissionDetailDTO } from '../../DTO/submissions/submission-detail.dto';
 import { SubmitCodeDTO } from '../../DTO/submissions/submit-code.dto';
 import { GradeSubmissionDTO } from '../../DTO/submissions/grade-submission.dto';
@@ -15,15 +16,16 @@ export class SubmissionsService {
   private readonly attempts = inject(AttemptsService);
   private readonly toast = inject(ToastService);
 
-  private readonly pageSize = 20;
-
   readonly submissions = signal<SubmissionDetailDTO[]>([]);
   readonly current = signal<SubmissionDetailDTO | null>(null);
   readonly refreshRequired = signal(false);
   readonly saving = signal(false);
   readonly actionError = signal('');
 
+  private readonly byQuestion = new Map<string, SubmissionDetailDTO>();
+
   reset(): void {
+    this.byQuestion.clear();
     this.submissions.set([]);
     this.current.set(null);
     this.refreshRequired.set(false);
@@ -34,13 +36,26 @@ export class SubmissionsService {
     return this.api.get(id);
   }
 
-  /** Reads only the submission for one question instead of every page. */
+  /** Reads the single submission for (attemptId, questionId) directly, using the in-memory map once loaded. */
   forQuestion(attemptId: string, questionId: string) {
-    return this.api.list(attemptId, 1, this.pageSize, questionId).pipe(
-      switchMap((result) => {
-        const submission = result.items.find((item) => item.questionId === questionId);
-        return submission ? this.api.get(submission.id) : of(null);
-      }),
+    const key = `${attemptId}:${questionId}`;
+    const cached =
+      this.byQuestion.get(key) ??
+      this.submissions().find(
+        (item) => item.attemptId === attemptId && item.questionId === questionId,
+      );
+    if (cached) {
+      this.byQuestion.set(key, cached);
+      this.current.set(cached);
+      return of(cached);
+    }
+
+    return this.api.forQuestion(attemptId, questionId).pipe(
+      catchError((error) =>
+        error instanceof HttpErrorResponse && error.status === 404
+          ? of(null)
+          : throwError(() => error),
+      ),
       tap((submission) => {
         if (submission) this.accept(submission);
       }),
@@ -69,6 +84,7 @@ export class SubmissionsService {
       tap(() => this.refreshRequired.set(true)),
       switchMap(() => this.api.get(id)),
       tap((submission) => this.accept(submission)),
+      switchMap((submission) => this.attempts.refresh(submission.attemptId)),
       map(() => undefined),
       trackRequest(this.saving, this.actionError),
       catchErrorToast('Could not save this mark.', this.toast),
@@ -76,6 +92,7 @@ export class SubmissionsService {
   }
 
   private accept(submission: SubmissionDetailDTO): void {
+    this.byQuestion.set(`${submission.attemptId}:${submission.questionId}`, submission);
     const known = this.submissions().some((item) => item.id === submission.id);
     this.submissions.update((items) =>
       known ? items.map((item) => (item.id === submission.id ? submission : item)) : [submission],

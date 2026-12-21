@@ -25,4 +25,5 @@ public sealed class ExamDTO
     public required ExamStatus Status { get; init; }
     public required string CourseName { get; init; }
     public required string SectionName { get; init; }
+    public decimal TotalMark { get; init; }
 }

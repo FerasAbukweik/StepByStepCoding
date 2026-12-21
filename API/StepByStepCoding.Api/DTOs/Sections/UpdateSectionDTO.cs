@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using StepByStepCoding.Domain.Enums;
 
 namespace StepByStepCoding.DTOs.Sections;
 
@@ -10,4 +11,8 @@ public sealed class UpdateSectionDTO
 
     [MaxLength(150)]
     public string? Name { get; set; }
+
+    public TimeOnly? StartTime { get; set; }
+
+    public IReadOnlyList<DaysEnum>? Days { get; set; }
 }

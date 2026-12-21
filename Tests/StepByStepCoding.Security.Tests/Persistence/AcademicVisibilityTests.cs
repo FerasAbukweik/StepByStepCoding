@@ -1,6 +1,7 @@
 using StepByStepCoding.Application.Enums;
 using StepByStepCoding.Application.Models;
 using StepByStepCoding.Domain.Entities;
+using StepByStepCoding.Domain.Enums;
 using StepByStepCoding.Persistence.ExtensionMethods;
 
 namespace StepByStepCoding.Security.Tests.Persistence;
@@ -22,9 +23,11 @@ public sealed class AcademicVisibilityTests(ITestOutputHelper output) : TestBase
         var empty = new Course("Algorithms");
         var courses = new[] { first, second, empty }.AsQueryable();
 
-        var assigned = new Section(first.Id, scope.UserId, "Assigned");
-        var enrolled = new Section(second.Id, Fixture.Create<Guid>(), "Enrolled");
-        var unrelated = new Section(first.Id, Fixture.Create<Guid>(), "Unrelated");
+        var time = new TimeOnly(10, 0);
+        DaysEnum[] days = [DaysEnum.Sunday, DaysEnum.Tuesday];
+        var assigned = new Section(first.Id, scope.UserId, "Assigned", time, days);
+        var enrolled = new Section(second.Id, Fixture.Create<Guid>(), "Enrolled", time, days);
+        var unrelated = new Section(first.Id, Fixture.Create<Guid>(), "Unrelated", time, days);
         var inactive = new Enrollment(unrelated.Id, scope.UserId);
         inactive.Update(false);
         unrelated.Enrollments.Add(inactive);

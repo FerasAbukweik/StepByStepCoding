@@ -37,12 +37,14 @@ namespace StepByStepCoding.Security.Tests.Domain
         {
             // Arrange
             var instructorId = Fixture.Create<Guid>();
-            var section = new Section(Fixture.Create<Guid>(), instructorId, "A");
+            var start = new TimeOnly(10, 0);
+            DaysEnum[] days = [DaysEnum.Sunday, DaysEnum.Tuesday];
+            var section = new Section(Fixture.Create<Guid>(), instructorId, "A", start, days);
 
             WriteOutput("Arranged input", (nameof(instructorId), instructorId), ("name", ""));
 
             // Act
-            var error = Record.Exception(() => section.Update(Fixture.Create<Guid>(), ""));
+            var error = Record.Exception(() => section.Update(Fixture.Create<Guid>(), "", start, days));
 
             WriteOutput("Act result", (nameof(error), error));
 
@@ -105,7 +107,7 @@ namespace StepByStepCoding.Security.Tests.Domain
         {
             // Arrange
             var now = DateTimeOffset.UtcNow;
-            var lecture = new Lecture(Fixture.Create<Guid>(), Fixture.Create<string>(), now);
+            var lecture = new Lecture(Fixture.Create<Guid>(), Fixture.Create<string>());
             if (started)
                 lecture.Start(now);
 
@@ -128,7 +130,7 @@ namespace StepByStepCoding.Security.Tests.Domain
         {
             // Arrange
             var now = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(3));
-            var lecture = new Lecture(Fixture.Create<Guid>(), Fixture.Create<string>(), now);
+            var lecture = new Lecture(Fixture.Create<Guid>(), Fixture.Create<string>());
 
             WriteOutput("Arranged input", (nameof(now), now), (nameof(lecture), lecture));
 
@@ -149,7 +151,7 @@ namespace StepByStepCoding.Security.Tests.Domain
         public void Lecture_EndBeforeStart_Throws()
         {
             // Arrange
-            var lecture = new Lecture(Fixture.Create<Guid>(), Fixture.Create<string>(), DateTimeOffset.UtcNow);
+            var lecture = new Lecture(Fixture.Create<Guid>(), Fixture.Create<string>());
             var now = DateTimeOffset.UtcNow;
 
             WriteOutput("Arranged input", (nameof(lecture), lecture), (nameof(now), now));

@@ -41,4 +41,12 @@ public sealed class AuthServiceLoggingDecorator : LoggingDecorator, IAuthService
             () => inner.RefreshTokenAsync(refreshToken, cancellationToken),
             cancellationToken: cancellationToken);
     }
+
+    public Task LogoutAsync(CancellationToken cancellationToken = default)
+    {
+        return LogOperation(
+            $"{nameof(AuthService)}.{nameof(AuthService.LogoutAsync)}",
+            () => inner.LogoutAsync(cancellationToken),
+            cancellationToken: cancellationToken);
+    }
 }

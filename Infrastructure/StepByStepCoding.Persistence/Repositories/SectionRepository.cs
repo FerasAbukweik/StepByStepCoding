@@ -39,6 +39,8 @@ public sealed class SectionRepository(ApplicationDbContext context) : Repository
                 CourseId = entity.CourseId,
                 InstructorId = entity.InstructorId,
                 Name = entity.Name,
+                StartTime = entity.StartTime,
+                Days = entity.Days,
                 CourseName = entity.Course!.Name
             });
     }

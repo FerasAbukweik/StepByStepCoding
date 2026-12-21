@@ -44,7 +44,7 @@ describe('Resource data services', () => {
     expect(courseRequest.request.params.get('RecordsPerPage')).toBe('20');
     courseRequest.flush({
       items: [{ id: 'course', version: 'v1', name: 'Programming' }],
-      totalCount: 25,
+      allItemsCount: 25,
     });
     expect(courses.loading()).toBe(false);
     expect(sections.loading()).toBe(true);
@@ -62,7 +62,7 @@ describe('Resource data services', () => {
             instructorName: 'Instructor',
           },
         ],
-        totalCount: 1,
+        allItemsCount: 1,
       });
     expect(courses.courses()[0].name).toBe('Programming');
     expect(courses.total()).toBe(25);
@@ -81,7 +81,7 @@ describe('Resource data services', () => {
     const first = requests.expectOne((request) => request.url === '/api/examquestions');
     expect(first.request.params.get('Page')).toBe('1');
     expect(first.request.params.get('RecordsPerPage')).toBe('20');
-    first.flush({ items: firstPage, totalCount: 25 });
+    first.flush({ items: firstPage, allItemsCount: 25 });
     expect(questions.hasMore()).toBe(true);
     requests.expectNone((request) => request.url === '/api/examquestions');
 
@@ -89,7 +89,7 @@ describe('Resource data services', () => {
     const second = requests.expectOne((request) => request.url === '/api/examquestions');
     expect(second.request.params.get('Page')).toBe('2');
     expect(second.request.params.get('examId')).toBe('exam');
-    second.flush({ items: [{ id: 'q21', examId: 'exam', title: 'Next' }], totalCount: 25 });
+    second.flush({ items: [{ id: 'q21', examId: 'exam', title: 'Next' }], allItemsCount: 25 });
     expect(questions.questions()).toHaveLength(21);
     expect(questions.questions()[20].id).toBe('q21');
   });
@@ -99,17 +99,17 @@ describe('Resource data services', () => {
     courses.loadMore().subscribe();
     requests
       .expectOne((request) => request.url === '/api/courses')
-      .flush({ items: full, totalCount: 45 });
+      .flush({ items: full, allItemsCount: 45 });
 
     courses.loadMore().subscribe();
     const second = requests.expectOne((request) => request.url === '/api/courses');
     expect(second.request.params.get('Page')).toBe('2');
-    second.flush({ items: full.map((item) => ({ id: `${item.id}-b` })), totalCount: 45 });
+    second.flush({ items: full.map((item) => ({ id: `${item.id}-b` })), allItemsCount: 45 });
 
     courses.loadMore().subscribe();
     const third = requests.expectOne((request) => request.url === '/api/courses');
     expect(third.request.params.get('Page')).toBe('3');
-    third.flush({ items: [{ id: 'last' }], totalCount: 45 });
+    third.flush({ items: [{ id: 'last' }], allItemsCount: 45 });
     expect(courses.courses()).toHaveLength(41);
   });
 
@@ -117,21 +117,17 @@ describe('Resource data services', () => {
     courses.loadMore().subscribe();
     requests
       .expectOne((request) => request.url === '/api/courses')
-      .flush({ items: [{ id: 'only' }], totalCount: 1 });
+      .flush({ items: [{ id: 'only' }], allItemsCount: 1 });
     courses.loadMore().subscribe();
     requests.expectNone((request) => request.url === '/api/courses');
   });
 
-  it('finds the selected question submission without downloading every submission page', () => {
+  it('reads the selected question submission directly without paginating submissions', () => {
     const submissions = TestBed.inject(SubmissionsService);
     const result = vi.fn();
     submissions.forQuestion('attempt', 'later-question').subscribe(result);
-    const request = requests.expectOne((request) => request.url === '/api/submissions');
-    expect(request.request.params.get('attemptId')).toBe('attempt');
-    expect(request.request.params.get('questionId')).toBe('later-question');
-    request.flush({ items: [{ id: 'submission', questionId: 'later-question' }], totalCount: 1 });
     requests
-      .expectOne('/api/submissions/submission')
+      .expectOne('/api/submissions/attempt/attempt/question/later-question')
       .flush({ id: 'submission', questionId: 'later-question', score: 0 });
     expect(result).toHaveBeenCalledWith(expect.objectContaining({ id: 'submission', score: 0 }));
     expect(submissions.current()?.id).toBe('submission');
@@ -142,12 +138,12 @@ describe('Resource data services', () => {
     sections.loadMore({ courseId: 'first' }).subscribe();
     requests
       .expectOne((request) => request.url === '/api/sections')
-      .flush({ items: [{ id: 'first-section' }], totalCount: 1 });
+      .flush({ items: [{ id: 'first-section' }], allItemsCount: 1 });
     sections.reset();
     sections.loadMore({ courseId: 'second' }).subscribe();
     const request = requests.expectOne((request) => request.url === '/api/sections');
     expect(request.request.params.get('courseId')).toBe('second');
-    request.flush({ items: [{ id: 'second-section' }], totalCount: 1 });
+    request.flush({ items: [{ id: 'second-section' }], allItemsCount: 1 });
     expect(sections.sections().map((item) => item.id)).toEqual(['second-section']);
   });
 
@@ -155,7 +151,7 @@ describe('Resource data services', () => {
     courses.list(3).subscribe();
     const request = requests.expectOne((request) => request.url === '/api/courses');
     expect(request.request.params.get('Page')).toBe('3');
-    request.flush({ items: [{ id: 'form-course' }], totalCount: 50 });
+    request.flush({ items: [{ id: 'form-course' }], allItemsCount: 50 });
     expect(courses.courses()).toEqual([]);
     expect(courses.loading()).toBe(false);
   });
@@ -164,16 +160,22 @@ describe('Resource data services', () => {
     courses.loadMore().subscribe();
     requests
       .expectOne((request) => request.url === '/api/courses')
-      .flush({ items: [{ id: 'old-course' }], totalCount: 1 });
+      .flush({ items: [{ id: 'old-course' }], allItemsCount: 1 });
     sections
-      .create({ courseId: 'course', name: 'New section', instructorId: 'teacher' })
+      .create({
+        courseId: 'course',
+        name: 'New section',
+        instructorId: 'teacher',
+        startTime: '10:00:00',
+        days: [0],
+      })
       .subscribe();
     requests.expectOne((request) => request.url === '/api/sections').flush({ id: 'new-section' });
     courses.reset();
     courses.loadMore().subscribe();
     requests
       .expectOne((request) => request.url === '/api/courses')
-      .flush({ items: [{ id: 'updated-course' }], totalCount: 1 });
+      .flush({ items: [{ id: 'updated-course' }], allItemsCount: 1 });
     expect(courses.courses().map((item) => item.id)).toEqual(['updated-course']);
   });
 
@@ -181,7 +183,7 @@ describe('Resource data services', () => {
     courses.loadMore().subscribe();
     requests
       .expectOne((request) => request.url === '/api/courses')
-      .flush({ items: [{ id: 'course', name: 'Original' }], totalCount: 1 });
+      .flush({ items: [{ id: 'course', name: 'Original' }], allItemsCount: 1 });
     courses.update('course', { version: 'v1', name: 'Rejected' }).subscribe();
     requests
       .expectOne('/api/courses/course')
@@ -201,7 +203,7 @@ describe('Resource data services', () => {
     expect(courses.error()).toBe('');
     requests
       .expectOne((request) => request.url === '/api/courses')
-      .flush({ items: [{ id: 'retried' }], totalCount: 1 });
+      .flush({ items: [{ id: 'retried' }], allItemsCount: 1 });
     expect(courses.courses()[0].id).toBe('retried');
   });
 
@@ -235,7 +237,7 @@ describe('Resource data services', () => {
     requests.expectOne('/api/exams/exam').flush({ id: 'exam', version: 'v2' });
     requests
       .expectOne((request) => request.url === '/api/examquestions')
-      .flush({ items: [{ id: 'question', examId: 'exam' }], totalCount: 1 });
+      .flush({ items: [{ id: 'question', examId: 'exam' }], allItemsCount: 1 });
     expect(saved).toHaveBeenCalledWith({ ids: ['question'] });
     expect(questions.saving()).toBe(false);
     expect(questions.questions()[0].id).toBe('question');
@@ -253,6 +255,6 @@ describe('Resource data services', () => {
     requests.expectOne('/api/exams/exam').flush({ id: 'exam', version: 'v2' });
     requests
       .expectOne((request) => request.url === '/api/examquestions')
-      .flush({ items: [], totalCount: 0 });
+      .flush({ items: [], allItemsCount: 0 });
   });
 });
